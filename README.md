@@ -1,6 +1,6 @@
 # Arena
 
-Juego de disparos en primera persona, rápido y arcade, en el navegador, sin conexión y contra bots. Nombre provisional. Va por el paso 2 de 4: movimiento, una pistola y un bot. El diseño está en [docs/specs/2026-12-27-arena.md](docs/specs/2026-12-27-arena.md) y el estado de cada paso, en [docs/plans/README.md](docs/plans/README.md).
+Juego de disparos en primera persona, rápido y arcade, en el navegador, sin conexión y contra bots. Nombre provisional. Va por el paso 3 de 4: una partida completa contra tres bots, con pistola, botiquines y armadura. El diseño está en [docs/specs/2026-12-27-arena.md](docs/specs/2026-12-27-arena.md) y el estado de cada paso, en [docs/plans/README.md](docs/plans/README.md).
 
 ## Jugar
 
@@ -17,6 +17,7 @@ También se puede abrir `dist/arena.html` directamente: no necesita servidor ni 
 | Ratón | Mirar |
 | Clic | Disparar; pulsando varias veces va más rápido que manteniendo |
 | Espacio | Saltar; mantenido, encadena saltos y coge velocidad |
+| Tab | Clasificación, mientras se mantiene |
 | Esc | Pausa |
 
 Para ir aún más rápido: en el aire, suelta W, mantén A o D y gira el ratón hacia ese mismo lado.
@@ -26,11 +27,12 @@ Para ir aún más rápido: en el aire, suelta W, mantén A o D y gira el ratón 
 ```bash
 npm run check                    # tipos y pruebas
 node scripts/look.ts <carpeta>   # abre el juego de verdad, lo maneja y hace capturas
+node scripts/matches.ts normal   # veinte partidas enteras de cuatro bots: que acaben, que nadie se atasque y que sean justas
 ```
 
 ## Cómo está hecho
 
-- `sim/`: las reglas, sin pantalla. `map.ts`, el mapa; `move.ts`, el movimiento y los choques; `game.ts`, disparos, daño y muertes; `bot.ts`, lo que decide el bot; `nav.ts`, por dónde puede ir. Los números que cambian el tacto están al principio de `move.ts`; los de la pistola, en `PISTOL` (`game.ts`), y los de cada dificultad, en `SKILL` (`bot.ts`).
+- `sim/`: las reglas, sin pantalla. `map.ts`, el mapa; `move.ts`, el movimiento y los choques; `game.ts`, disparos, daño y muertes; `items.ts`, botiquines y armadura; `match.ts`, fases, reloj y quién gana; `bot.ts`, lo que decide el bot; `nav.ts`, por dónde puede ir. Los números que cambian el tacto están al principio de `move.ts`; los de la pistola, en `PISTOL` (`game.ts`), y los de cada dificultad, en `SKILL` (`bot.ts`).
 - `view/`: dibujo con Three.js, teclado, ratón, marcador, menú y sonidos.
 - `scripts/`: empaquetar y probar.
 
@@ -58,6 +60,7 @@ La etiqueta anotada `vX.Y.Z` es la referencia de cada versión. Cada paso que se
 |---|---|
 | `v0.1.0` | Mapa de cajas grises y movimiento |
 | `v0.2.0` | Pistola y un bot |
+| `v0.3.0` | Partida completa contra tres bots, con botiquines y armadura |
 
 Cómo sale una versión:
 

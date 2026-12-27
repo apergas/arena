@@ -30,7 +30,7 @@ Cada bloque marcado con `fichero` es el fichero entero. Los marcados con `cambio
 - Usa: `Fighter`, `Game`, `Happening` y `advance` de `sim/game.ts`; `Vec` de `sim/map.ts`.
 - Da: `ItemKind`, `Item { kind, at, wait }`, `GIVES`, `makeItems(): Item[]`, `wants(kind, who): boolean`, `collect(items, who): ItemKind[]`, `restock(items, dt)`; en `Fighter`, `armour`, `shots` y `hits`; en `Game`, `items`; la noticia `{ type: 'take', who, kind }`; `hurt(f, damage)`.
 
-- [ ] **Paso 1: escribir la prueba**
+- [x] **Paso 1: escribir la prueba**
 
 ```ts fichero tests/items.test.ts
 import { test } from 'node:test';
@@ -76,9 +76,9 @@ test('la armadura para dos tercios hasta gastarse, siempre en enteros', () => {
 test('un muerto no recoge nada', () => { const { g, me } = alone(), item = g.items[0]!; stand(me, item.at); me.health = 0; me.dead = 1; run(g, .5); assert.equal(item.wait, 0); });
 ```
 
-- [ ] **Paso 2:** `node --test tests/items.test.ts`. Tiene que fallar: no existe `sim/items.ts`.
+- [x] **Paso 2:** `node --test tests/items.test.ts`. Tiene que fallar: no existe `sim/items.ts`.
 
-- [ ] **Paso 3: escribir los objetos y la armadura**
+- [x] **Paso 3: escribir los objetos y la armadura**
 
 ```ts fichero sim/items.ts
 /** Lo que se recoge por el mapa: dónde está, qué da y cuándo vuelve. */
@@ -184,8 +184,8 @@ want = f.mind ? think(g, f) : player; if (!want) continue;
 want = f.mind ? think(g, f) : player; if (!want) { for (const kind of collect(g.items, f)) g.news.push({ type: 'take', who: f.id, kind }); continue; }
 ```
 
-- [ ] **Paso 4:** `npm run check`. Todo tiene que pasar, también lo de los pasos 1 y 2.
-- [ ] **Paso 5:** commit `[ARENA-F3-T1]: Add health packs and armour`.
+- [x] **Paso 4:** `npm run check`. Todo tiene que pasar, también lo de los pasos 1 y 2.
+- [x] **Paso 5:** commit `[ARENA-F3-T1]: Add health packs and armour`.
 
 ---
 
@@ -197,7 +197,7 @@ want = f.mind ? think(g, f) : player; if (!want) { for (const kind of collect(g.
 - Usa: `makeGame`, `advance`, `Game`, `Fighter`, `Intent` de `sim/game.ts`; `Level` de `sim/bot.ts`.
 - Da: `Phase`, `Match { game, phase, left, rules, winner }`, `RULES`, `BOTS`, `makeMatch(arena, nav, level, seed, player?)`, `play(match, intent)`, `ranking(game): Fighter[]`, `accuracy(f): number`.
 
-- [ ] **Paso 1: escribir la prueba**
+- [x] **Paso 1: escribir la prueba**
 
 ```ts fichero tests/match.test.ts
 import { test } from 'node:test';
@@ -240,8 +240,8 @@ test('la clasificación va por bajas y, a igualdad, por menos muertes', () => {
 });
 ```
 
-- [ ] **Paso 2:** `node --test tests/match.test.ts`. Tiene que fallar: no existe `sim/match.ts`.
-- [ ] **Paso 3: escribir la partida**
+- [x] **Paso 2:** `node --test tests/match.test.ts`. Tiene que fallar: no existe `sim/match.ts`.
+- [x] **Paso 3: escribir la partida**
 
 ```ts fichero sim/match.ts
 /** Una partida: salida, juego, desempate y final. */
@@ -281,8 +281,8 @@ export const play = (m: Match, player: Intent | null): void => {
 };
 ```
 
-- [ ] **Paso 4:** `npm run check`. Todo tiene que pasar.
-- [ ] **Paso 5:** commit `[ARENA-F3-T2]: Add the match rules and clock`.
+- [x] **Paso 4:** `npm run check`. Todo tiene que pasar.
+- [x] **Paso 5:** commit `[ARENA-F3-T2]: Add the match rules and clock`.
 
 ---
 
@@ -294,7 +294,7 @@ export const play = (m: Match, player: Intent | null): void => {
 - Usa: `Item`, `GIVES`, `near`, `wants` de `sim/items.ts`; `makeMatch`, `play`, `ranking` de `sim/match.ts`.
 - Da: `survey(nav, from): { cost: Float64Array; path(to): Link[] }`; en `Mind`, `foe`, `fetch`, `gone` y `pick`.
 
-- [ ] **Paso 1: escribir la prueba**
+- [x] **Paso 1: escribir la prueba**
 
 ```ts fichero tests/bots.test.ts
 import { test } from 'node:test';
@@ -335,8 +335,8 @@ test('sigue con su rival salvo que otro esté a menos de la mitad', () => {
 test('con el jugador quieto, los bots también se matan entre ellos', () => { const m = makeMatch(arena, nav, 'normal', 8); for (let k = 0; k < 120 / TICK; k++) play(m, null); const [me, ...rest] = m.game.fighters; const between = rest.reduce((s, f) => s + f.kills, 0) - me!.deaths; console.log(`entre bots, ${between} bajas; al jugador quieto, ${me!.deaths}`); assert.ok(between >= 3); });
 ```
 
-- [ ] **Paso 2:** `node --test tests/bots.test.ts`. Tiene que fallar: no existe `survey`.
-- [ ] **Paso 3: escribir los cambios**
+- [x] **Paso 2:** `node --test tests/bots.test.ts`. Tiene que fallar: no existe `survey`.
+- [x] **Paso 3: escribir los cambios**
 
 ```ts cambio sim/nav.ts
 <<<<
@@ -479,8 +479,8 @@ console.log('bajas por vida según dónde se aparece', rate.map(r => r.toFixed(2
 if (stuck || share > .3 || rate.some(r => r > mean * 1.6)) process.exitCode = 1;
 ```
 
-- [ ] **Paso 4:** `npm run check` y, a la vez en tres terminales, `node scripts/matches.ts easy`, `… normal` y `… hard`. Todo tiene que pasar y ninguna partida quedarse sin acabar.
-- [ ] **Paso 5:** commit `[ARENA-F3-T3]: Make three bots look after themselves and pick targets`.
+- [x] **Paso 4:** `npm run check` y, a la vez en tres terminales, `node scripts/matches.ts easy`, `… normal` y `… hard`. Todo tiene que pasar y ninguna partida quedarse sin acabar.
+- [x] **Paso 5:** commit `[ARENA-F3-T3]: Make three bots look after themselves and pick targets`.
 
 ---
 
@@ -492,7 +492,7 @@ if (stuck || share > .3 || rate.some(r => r > mean * 1.6)) process.exitCode = 1;
 - Usa: `Match`, `makeMatch`, `play`, `ranking`, `accuracy`, `RULES` de `sim/match.ts`; `Item`, `GIVES` de `sim/items.ts`.
 - Da: `makeShelf(scene, items): (items, time) => void` y `makeBoard(): { frame(match), end(match) }`.
 
-- [ ] **Paso 1: ampliar la prueba del navegador** (`scripts/look.ts`)
+- [x] **Paso 1: ampliar la prueba del navegador** (`scripts/look.ts`)
 
 ```ts cambio scripts/look.ts
 <<<<
@@ -536,8 +536,8 @@ type Hook = { match: { phase: string; left: number; rules: { kills: number } }; 
 
 ```
 
-- [ ] **Paso 2:** `node scripts/look.ts dist/capturas`. Tiene que fallar: no hay cuenta atrás.
-- [ ] **Paso 3: escribir la pantalla**
+- [x] **Paso 2:** `node scripts/look.ts dist/capturas`. Tiene que fallar: no hay cuenta atrás.
+- [x] **Paso 3: escribir la pantalla**
 
 ```ts fichero view/items.ts
 /** Dibuja botiquines y armadura: flotan y giran, y dejan la base cuando faltan. */
@@ -750,12 +750,12 @@ game.news.length = 0; requestAnimationFrame
 { arena: { get match() { return match; }, get game() { return game; }, get me() { return me; }, get yaw()
 ```
 
-- [ ] **Paso 4:** `npm run check`, `npm run build` y `node scripts/look.ts dist/capturas`. «Todo bien», y mirar las capturas.
-- [ ] **Paso 5:** commit `[ARENA-F3-T4]: Add the scoreboard, the ending and the pickups on screen`.
+- [x] **Paso 4:** `npm run check`, `npm run build` y `node scripts/look.ts dist/capturas`. «Todo bien», y mirar las capturas.
+- [x] **Paso 5:** commit `[ARENA-F3-T4]: Add the scoreboard, the ending and the pickups on screen`.
 
 ---
 
 ### Tarea 5: documentos y versión 0.3.0
 
-- [ ] README (paso 3, tecla Tab, partidas simuladas y tabla de versiones), `CHANGELOG.md`, `docs/plans/README.md` y el diseño general.
-- [ ] Commit `[ARENA-F3-T5]: Record the full match`; integrar en `develop` con `--no-ff`; `develop` a `main` según el README; etiqueta `v0.3.0`; `main` vuelve a `develop`. Sin subir nada.
+- [x] README (paso 3, tecla Tab, partidas simuladas y tabla de versiones), `CHANGELOG.md`, `docs/plans/README.md` y el diseño general.
+- [x] Commit `[ARENA-F3-T5]: Record the full match`; integrar en `develop` con `--no-ff`; `develop` a `main` según el README; etiqueta `v0.3.0`; `main` vuelve a `develop`. Sin subir nada.
