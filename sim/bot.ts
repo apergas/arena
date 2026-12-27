@@ -1,9 +1,10 @@
 /** Lo que decide un bot. Solo sabe lo que ve, lo que oye y quién le ha dado: nunca mira a través de las paredes. */
 import { eyeOf, random, sees } from './game.ts';
 import type { Fighter, Game, Intent } from './game.ts';
+import { ARMOUR, near, wants } from './items.ts';
 import type { Vec } from './map.ts';
 import { TICK } from './move.ts';
-import { nearest, route } from './nav.ts';
+import { nearest, route, survey } from './nav.ts';
 import type { Link } from './nav.ts';
 
 export type Level = 'easy' | 'normal' | 'hard';
@@ -14,9 +15,11 @@ export const SKILL: Record<Level, { react: number; miss: number; pace: number; t
   hard: { react: .24, miss: .045, pace: .38, turn: 10, hop: .4 },
 };
 const VIEW = 1.05, HEARING = 32, MEMORY = 6;
+/** Con menos vida que HUNGRY busca un botiquín si está a solas; con menos que WEAK, aunque esté peleando. */
+const HUNGRY = 60, WEAK = 35, FORGET = 10;
 
-export interface Mind { level: Level; path: Link[]; plan: number; /** Tiempo viendo sin parar al rival. */ seen: number; /** Dónde cree que está, y desde hace cuánto. */ last: Vec | null; age: number; off: [number, number]; aim: [number, number]; shift: number; side: number; swap: number; jump: number; rest: number; slow: number; /** Lo que lleva con el paso actual. */ spent: number }
-export const makeMind = (level: Level): Mind => ({ level, path: [], plan: 0, seen: 0, last: null, age: 99, off: [0, 0], aim: [0, 0], shift: 0, side: 1, swap: 0, jump: 0, rest: 0, slow: 0, spent: 0 });
+export interface Mind { level: Level; path: Link[]; plan: number; /** Tiempo viendo sin parar al rival. */ seen: number; /** Dónde cree que está, y desde hace cuánto. */ last: Vec | null; age: number; off: [number, number]; aim: [number, number]; shift: number; side: number; swap: number; jump: number; rest: number; slow: number; /** Lo que lleva con el paso actual. */ spent: number; /** Con quién pelea. */ foe: number | null; /** Objeto al que va; -1 si a ninguno. */ fetch: number; /** Objetos que encontró vacíos, y cuánto falta para volver a probar. */ gone: Map<number, number>; pick: number }
+export const makeMind = (level: Level): Mind => ({ level, path: [], plan: 0, seen: 0, last: null, age: 99, off: [0, 0], aim: [0, 0], shift: 0, side: 1, swap: 0, jump: 0, rest: 0, slow: 0, spent: 0, foe: null, fetch: -1, gone: new Map(), pick: 0 });
 
 const wrap = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
 const bell = (g: Game): number => Math.sqrt(-2 * Math.log(1 - random(g))) * Math.cos(2 * Math.PI * random(g));
@@ -27,18 +30,33 @@ export const hear = (me: Fighter, by: Fighter, hurt: boolean): void => {
   m.last = [...by.body.pos]; m.age = 0; m.plan = 0;
 };
 
+/** El objeto útil al que antes se llega, sin contar los que encontró vacíos. */
+const choose = (g: Game, me: Fighter, armour: boolean): number => {
+  const { cost } = survey(g.nav, nearest(g.nav, me.body.pos)); let best = -1, least = Infinity;
+  g.items.forEach((i, k) => { if ((i.kind === 'armour') !== armour || me.mind!.gone.has(k) || !wants(i.kind, me)) return; const c = cost[nearest(g.nav, i.at)]!; if (c < least) { least = c; best = k; } });
+  return best;
+};
+
 export const think = (g: Game, me: Fighter): Intent => {
-  const m = me.mind!, skill = SKILL[m.level], eye = eyeOf(me), p = me.body.pos; let foe: Fighter | null = null, dist = Infinity;
+  const m = me.mind!, skill = SKILL[m.level], eye = eyeOf(me), p = me.body.pos; let foe: Fighter | null = null, dist = Infinity, kept: Fighter | null = null, far = 0;
   for (const f of g.fighters) if (f !== me && !f.dead) {
-    const dx = f.body.pos[0] - p[0], dz = f.body.pos[2] - p[2], d = Math.hypot(dx, dz, f.body.pos[1] - p[1]); if (d >= dist) continue;
-    if ((m.seen || Math.abs(wrap(Math.atan2(-dx, -dz) - me.look)) < VIEW) && sees(g, me, f)) { foe = f; dist = d; }
+    const dx = f.body.pos[0] - p[0], dz = f.body.pos[2] - p[2], d = Math.hypot(dx, dz, f.body.pos[1] - p[1]), mine = f.id === m.foe; if (d >= dist && !mine) continue;
+    if ((mine || Math.abs(wrap(Math.atan2(-dx, -dz) - me.look)) < VIEW) && sees(g, me, f)) { if (mine) { kept = f; far = d; } if (d < dist) { foe = f; dist = d; } }
   }
+  if (kept && dist >= far / 2) { foe = kept; dist = far; }
+  // Con un rival nuevo hay que volver a reaccionar.
+  if ((foe?.id ?? null) !== m.foe) { m.foe = foe?.id ?? null; m.seen = 0; }
   if (foe) { m.seen += TICK; m.last = [...foe.body.pos]; m.age = 0; } else { m.seen = 0; m.age += TICK; if (m.age > MEMORY) m.last = null; }
-  m.rest -= TICK; m.jump -= TICK;
+  m.rest -= TICK; m.jump -= TICK; m.pick -= TICK; for (const [k, t] of m.gone) if (t > TICK) m.gone.set(k, t - TICK); else m.gone.delete(k);
+
+  // Objetos: si ya no le sirve lo olvida; si llega y no está, lo apunta y prueba con otro.
+  const goal = g.items[m.fetch]; if (goal) { if (!wants(goal.kind, me)) m.fetch = -1; else if (goal.wait && near(goal, p)) { m.gone.set(m.fetch, FORGET); m.fetch = -1; } if (m.fetch < 0) m.path = []; }
+  if (me.health < (foe ? WEAK : HUNGRY) && m.pick <= 0 && (m.fetch < 0 || g.items[m.fetch]!.kind === 'armour')) { const k = choose(g, me, false); m.pick = .5; if (k >= 0) { m.fetch = k; m.path = []; } }
+  const flee = foe !== null && me.health < WEAK && m.fetch >= 0;
 
   // Por dónde va: de lado mientras pelea; si no, a donde lo vio u oyó, o de ronda.
   let x = 0, z = 0, jump = m.jump > 0;
-  if (foe) {
+  if (foe && !flee) {
     m.path = []; m.plan = 0; m.swap -= TICK; m.slow = Math.hypot(me.body.vel[0], me.body.vel[2]) < 2.5 ? m.slow + TICK : 0;
     if (m.swap <= 0 || m.slow > .25) { m.side = m.slow > .25 ? -m.side : random(g) < .7 ? -m.side : m.side; m.swap = .35 + random(g) * .8; m.slow = 0; if (random(g) < skill.hop) m.jump = .1; }
     const dx = (foe.body.pos[0] - p[0]) / dist, dz = (foe.body.pos[2] - p[2]) / dist, near = dist > 14 ? .9 : dist < 6 ? -.8 : 0; x = -dz * m.side + dx * near; z = dx * m.side + dz * near;
@@ -47,10 +65,14 @@ export const think = (g: Game, me: Fighter): Intent => {
     if (!m.path.length || m.plan <= 0) {
       // En el aire se sigue con lo que se llevaba.
       if (me.body.ground) {
-        const here = nearest(g.nav, p); let to = m.last ? nearest(g.nav, m.last) : -1; if (to === here) { m.last = null; to = -1; }
-        if (to < 0) to = nearest(g.nav, g.arena.spawns[Math.floor(random(g) * g.arena.spawns.length)]!.at);
-        if (m.last || !m.path.length) { m.path = route(g.nav, here, to); m.spent = 0; }
-        m.plan = m.last ? .8 : 4;
+        const here = nearest(g.nav, p); let to = m.fetch >= 0 ? nearest(g.nav, g.items[m.fetch]!.at) : m.last ? nearest(g.nav, m.last) : -1; if (to === here && m.fetch < 0) { m.last = null; to = -1; }
+        if (to < 0) {
+          // De ronda: una de cada tres veces, a por la armadura.
+          if (!m.path.length && me.armour < ARMOUR && random(g) < 1 / 3) m.fetch = choose(g, me, true);
+          to = nearest(g.nav, m.fetch >= 0 ? g.items[m.fetch]!.at : g.arena.spawns[Math.floor(random(g) * g.arena.spawns.length)]!.at);
+        }
+        if (m.last || m.fetch >= 0 || !m.path.length) { m.path = route(g.nav, here, to); m.spent = 0; }
+        m.plan = m.fetch < 0 && m.last ? .8 : 4;
       }
     }
     const next = m.path[0]; if (next) {
@@ -62,6 +84,9 @@ export const think = (g: Game, me: Fighter): Intent => {
       m.slow = me.body.ground && Math.hypot(me.body.vel[0], me.body.vel[2]) < 2 ? m.slow + TICK : 0; if (m.slow > .6) { m.path = []; m.slow = 0; }
     }
   }
+
+  // El último trecho hasta el objeto, ya sin camino.
+  if (!x && !z && m.fetch >= 0 && !m.path.length) { const q = g.items[m.fetch]!.at; x = q[0] - p[0]; z = q[2] - p[2]; }
 
   // A dónde mira. Apunta con un error que va cambiando, y no gira de golpe.
   m.shift -= TICK; if (m.shift <= 0) { const wild = foe ? 1 + Math.hypot(foe.body.vel[0], foe.body.vel[2]) / 20 : 0; m.shift = .2 + random(g) * .25; m.aim = [bell(g) * skill.miss * wild, bell(g) * skill.miss * .6 * wild]; }

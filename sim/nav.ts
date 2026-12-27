@@ -50,14 +50,15 @@ export const nearest = (nav: Nav, p: Vec): number => {
   return best;
 };
 
-/** El camino más rápido, sin contar el punto de salida. Vacío si ya se está o no se llega. */
-export const route = (nav: Nav, from: number, to: number): Link[] => {
+/** Lo que cuesta llegar a cada punto desde uno, y cómo. */
+export const survey = (nav: Nav, from: number): { cost: Float64Array; path: (to: number) => Link[] } => {
   const cost = new Float64Array(nav.at.length).fill(Infinity), by: ({ from: number; link: Link } | undefined)[] = [], buckets: number[][] = [[from]]; cost[from] = 0;
   // Los costes son pasos enteros: en vez de ordenar, una casilla por coste.
   for (let c = 0; c < buckets.length; c++) for (const k of buckets[c] ?? []) {
-    if (cost[k] !== c) continue; if (k === to) { c = buckets.length; break; }
+    if (cost[k] !== c) continue;
     for (const link of nav.links[k]!) { const next = c + link.cost; if (next < cost[link.to]!) { cost[link.to] = next; by[link.to] = { from: k, link }; (buckets[next] ??= []).push(link.to); } }
   }
-  const out: Link[] = []; for (let k = to; k !== from; ) { const b = by[k]; if (!b) return []; out.push(b.link); k = b.from; }
-  return out.reverse();
+  return { cost, path: to => { const out: Link[] = []; for (let k = to; k !== from; ) { const b = by[k]; if (!b) return []; out.push(b.link); k = b.from; } return out.reverse(); } };
 };
+/** El camino más rápido, sin contar el punto de salida. Vacío si ya se está o no se llega. */
+export const route = (nav: Nav, from: number, to: number): Link[] => survey(nav, from).path(to);
