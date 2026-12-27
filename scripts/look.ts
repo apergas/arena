@@ -10,7 +10,7 @@ const url = pathToFileURL(join(import.meta.dirname, '../dist/arena.html')).href;
 const browser = await chromium.launch({ channel: 'chromium', args: ['--use-angle=metal', '--enable-gpu'] });
 let bad = 0; const fail = (what: string): void => { bad++; console.log('MAL', what); };
 type Mob = { body: { pos: number[]; vel: number[] }; before: number[]; look: number; pitch: number; health: number; dead: number; kills: number; mind: unknown };
-type Hook = { match: { phase: string; left: number; rules: { kills: number } }; game: { fighters: Mob[]; items: { kind: string; wait: number }[] }; me: Mob; yaw: number; frames: number; fight: { hands: { clearance(height: number): number }; shot(n: object, me: number): void }; look(at: number[], yaw: number, pitch: number): void };
+type Hook = { match: { phase: string; left: number; rules: { kills: number } }; game: { fighters: Mob[]; items: { kind: string; wait: number }[] }; me: Mob; yaw: number; frames: number; sound: { meter(): { peak: number; voices: number } }; fight: { hands: { clearance(height: number): number }; shot(n: object, me: number): void }; look(at: number[], yaw: number, pitch: number): void };
 try {
   const page = await browser.newPage({ viewport: { width: 1600, height: 900 } });
   page.on('pageerror', e => fail(e.message)); page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') fail(m.text()); });
@@ -21,6 +21,8 @@ try {
   const pin = (at: number[], look: number) => page.evaluate(([a, l]) => { const it = (window as unknown as { arena: Hook }).arena.game.fighters[1]!; it.mind = null; it.dead = 0; it.health = 100; it.look = l as number; it.body.pos.splice(0, 3, ...a as number[]); it.before = [...a as number[]]; }, [at, look]);
   /** Se salta la salida y manda a los demás a un rincón, sin cabeza. */
   const calm = () => page.evaluate(() => { const g = (window as unknown as { arena: Hook }).arena; g.match.phase = 'play'; g.match.left = 300; g.game.fighters.slice(1).forEach((f, i) => { f.mind = null; const at = [i % 2 ? 21 : -21, 6.01, i % 2 ? 6 + i : -6 - i]; f.body.pos.splice(0, 3, ...at); f.before = [...at]; }); });
+  /** Lo más alto que suena en los próximos milisegundos. */
+  const hear = (ms: number) => page.evaluate(ms => new Promise<number>(ok => { const g = (window as unknown as { arena: Hook }).arena, t = performance.now(); let top = 0; const id = setInterval(() => { top = Math.max(top, g.sound.meter().peak); if (performance.now() - t > ms) { clearInterval(id); ok(top); } }, 15); }), ms);
   const shown = (q: string) => page.locator(q).isVisible();
   const shot = (name: string) => page.screenshot({ path: join(dir, `${name}.png`) });
   await page.click('#play'); await page.waitForTimeout(300);
@@ -49,6 +51,9 @@ try {
   await page.evaluate(() => { (window as unknown as { arena: Hook }).arena.me.health = 40; }); await go([0, .01, 5], 0, -.1); await page.waitForTimeout(300); await shot('botiquin'); await page.keyboard.down('KeyW'); await page.waitForTimeout(700); await page.keyboard.up('KeyW'); if ((await see()).health !== 90) fail(`el botiquín grande deja ${(await see()).health}`);
   await go([0, 3.01, 3], 0, -.2); await page.waitForTimeout(300); await shot('armadura'); await page.keyboard.down('KeyW'); await page.waitForTimeout(500); await page.keyboard.up('KeyW'); if (!(await page.textContent('#health'))?.includes('50 armadura')) fail('no se ve la armadura');
   await page.keyboard.down('Tab'); await page.waitForTimeout(100); if (!await shown('#table')) fail('el tabulador no enseña la clasificación'); await shot('tabulador'); await page.keyboard.up('Tab'); await page.waitForTimeout(100); if (await shown('#table')) fail('la clasificación no se quita');
+  // Sonido: el disparo se oye bien por encima del ambiente, y nada satura.
+  await go([0, .01, 14], Math.PI, 0); await page.waitForTimeout(1800); const calmly = await hear(400); await page.mouse.down(); await page.waitForTimeout(30); await page.mouse.up(); const bang = await hear(300);
+  if (calmly <= 0 || calmly > .06) fail(`el ambiente suena a ${calmly}`); if (bang < .2 || bang < calmly * 5 || bang > 1) fail(`el disparo suena a ${bang}`);
   // Pausa: el reloj se para y la dificultad no se toca.
   await page.evaluate(() => document.exitPointerLock()); await page.waitForTimeout(200); const clock = await page.evaluate(() => (window as unknown as { arena: Hook }).arena.match.left); await page.waitForTimeout(1200); if (clock !== await page.evaluate(() => (window as unknown as { arena: Hook }).arena.match.left)) fail('el reloj sigue en pausa');
   if (await page.isEnabled('[value=hard]')) fail('la dificultad se puede cambiar a mitad'); await shot('pausa'); await page.click('#play'); await page.waitForTimeout(300);
@@ -67,5 +72,9 @@ try {
   const busy = await page.evaluate(() => new Promise<number>(ok => { const { arena: g } = window as unknown as { arena: Hook }, t = performance.now(), n = g.frames; const id = setInterval(() => { for (let k = 0; k < 4; k++) { const a = Math.random() * 6.3; g.fight.shot({ type: 'shot', who: k, from: [0, 4.6, 0], to: [Math.cos(a) * 21.9, 1 + Math.random() * 8, Math.sin(a) * 21.9], normal: [-Math.sign(Math.cos(a)), 0, 0], hit: null, head: false }, 0); } if (performance.now() - t > 10000) { clearInterval(id); ok((g.frames - n) / 10); } }, 150); }));
   console.log(`${busy.toFixed(0)} con los cuatro disparando`); if (busy < 55) fail('los disparos lo hacen ir lento');
   await page.evaluate(() => document.exitPointerLock()); await page.waitForTimeout(200); if (await page.evaluate(() => document.body.classList.contains('playing'))) fail('no se pausa');
+  // Con el volumen a cero no suena nada, y se recuerda al recargar.
+  await page.locator('#volume').fill('0'); await page.waitForTimeout(1300); await page.click('#play'); await page.waitForTimeout(500); await page.mouse.down(); await page.waitForTimeout(30); await page.mouse.up(); const mute = await hear(300); if (mute > 1e-6) fail(`a cero suena a ${mute}`);
+  await page.reload(); await page.waitForSelector('#play:enabled'); if (await page.inputValue('#volume') !== '0') fail('el volumen no se guarda');
+  console.log(`ambiente ${calmly.toFixed(3)} · disparo ${bang.toFixed(2)} · a cero ${mute.toFixed(3)}`);
 } finally { await browser.close(); }
 console.log(bad ? `${bad} fallos` : 'Todo bien'); process.exitCode = bad ? 1 : 0;

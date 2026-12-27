@@ -345,7 +345,7 @@ test('cada cara tiene su trozo, dentro y con dos píxeles de margen', () => {
 - Da: `makePicker(random: () => number): (name: string, count: number) => number`.
 - `sound` conserva sus avisos (`hit`, `kill`, `take`, `count`, `pad`) y cambia: `shot(at: Vec | null)`, `impact(at, surface)`, `step(at: Vec | null, surface)`, `land(at, surface, k)`, `jump(at)`, `casing(at)`, `hurt(at)`, `die(at)`; suma `listen(at: Vec, yaw: number)` y `volume(v: number)`. `null` es el propio jugador.
 
-- [ ] **Paso 1: escribir la prueba**
+- [x] **Paso 1: escribir la prueba**
 
 ```ts fichero tests/takes.test.ts
 import { test } from 'node:test';
@@ -359,8 +359,8 @@ test('no repite la misma toma seguida, usa todas y no mezcla sonidos', () => {
 });
 ```
 
-- [ ] **Paso 2:** ejecutarla; debe fallar.
-- [ ] **Paso 3: escribirlo**
+- [x] **Paso 2:** ejecutarla; debe fallar.
+- [x] **Paso 3: escribirlo**
 
 ```ts fichero view/takes.ts
 /** Elige toma de cada sonido sin repetir la anterior. */
@@ -370,12 +370,18 @@ export const makePicker = (random: () => number): (name: string, count: number) 
 };
 ```
 
-- [ ] **Paso 4:** ejecutarla; debe pasar.
-- [ ] **Paso 5: `scripts/sounds.ts`.** Corta, iguala el volumen y guarda en WAV mono de 16 bits a 44,1 kHz: 4 disparos, 3 impactos por material, 5 pasos de hormigón y 5 de metal, 2 caídas, 4 casquillos, 4 quejidos y 3 muertes. El ambiente se queda en OGG. No se usa AAC: el navegador de las pruebas no lo lee.
-- [ ] **Paso 6: `sound.ts`.** Un `PannerNode` HRTF por sonido con sitio (referencia, 4 m; máximo, 60 m); eco de nave de 1,1 s hecho con código, al 18 %; ambiente a -32 dB; compresor a la salida, como ahora. Pasos cada 2,9 m, propios y de los rivales; los de los rivales no se oyen a más de 25 m. Como mucho, 24 sonidos a la vez.
-- [ ] **Paso 7:** control «Volumen» de 0 a 100 en el menú, guardado como `arena.volume`, 80 por defecto.
-- [ ] **Paso 8:** en `look.ts`, con un `AnalyserNode` a la salida: hay señal al disparar, ninguna con el volumen a 0 y el valor se conserva al recargar.
-- [ ] **Paso 9:** commit `[ARENA-F4-T7]: Replace the synthetic sounds with recordings`. El usuario tiene que oírlo: ninguna prueba dice si suena bien.
+- [x] **Paso 4:** ejecutarla; debe pasar.
+- [x] **Paso 5: `scripts/sounds.ts`.** Corta, iguala el volumen y guarda en WAV mono de 16 bits a 44,1 kHz: 4 disparos, 3 impactos por material, 5 pasos de hormigón y 5 de metal, 2 caídas, 4 casquillos, 4 quejidos y 3 muertes. El ambiente se queda en OGG. No se usa AAC: el navegador de las pruebas no lo lee.
+- [x] **Paso 6: `sound.ts`.** Un `PannerNode` HRTF por sonido con sitio (referencia, 4 m; máximo, 60 m); eco de nave de 1,1 s hecho con código, al 18 %; ambiente a -32 dB; compresor a la salida, como ahora. Pasos cada 2,9 m, propios y de los rivales; los de los rivales no se oyen a más de 25 m. Como mucho, 24 sonidos a la vez.
+- [x] **Paso 7:** control «Volumen» de 0 a 100 en el menú, guardado como `arena.volume`, 80 por defecto.
+- [x] **Paso 8:** en `look.ts`, con un `AnalyserNode` a la salida: hay señal al disparar, ninguna con el volumen a 0 y el valor se conserva al recargar.
+- [x] **Paso 9:** commit `[ARENA-F4-T7]: Replace the synthetic sounds with recordings`. El usuario tiene que oírlo: ninguna prueba dice si suena bien.
+
+**Cambios al hacerla:**
+- Cada sonido va en un solo fichero, con sus tomas seguidas en huecos iguales (`TAKES`, en `view/takes.ts`). Hay además 5 pasos de madera.
+- El disparo junta la toma cercana de una Walther PPQ con el cuerpo de otra pistola algo más lejana, y se comprime: grabado al aire libre era solo un chasquido.
+- `scripts/sounds.ts` descodifica con el navegador de las pruebas. `afconvert`, al pasar a mono los de Kenney, casi los anulaba.
+- Las voces suenan algo más graves que la grabación, y lo lejano pierde agudos.
 
 ### Tarea 8: ajuste y versión 0.4.0
 

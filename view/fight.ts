@@ -7,6 +7,7 @@ import { makeEffects } from './effects.ts';
 import { makeHands } from './hands.ts';
 import { makeSoldier } from './soldier.ts';
 import type { Soldier } from './soldier.ts';
+import { sound } from './sound.ts';
 import { stopShot, surfaceAt } from './surface.ts';
 
 /** `sunAt` dice cuánto sol da en un punto, de 0 a 1. */
@@ -31,9 +32,9 @@ export const makeFight = (scene: T.Scene, camera: T.PerspectiveCamera, kit: Kit,
       effects.muzzle(a, dir, mine); // La propia empieza algo más allá: pegada a la vista sería un tablón.
       if (mine) vel.copy(a).lerp(b, Math.min(1, 2.5 / a.distanceTo(b))); effects.trace(mine ? vel : a, b);
       if (mine) hands.eject(a); else a.addScaledVector(dir, -.1);
-      effects.casing(a, vel.copy(side).multiplyScalar(2.2 + Math.random()).addScaledVector(dir, -.4).setY(1.7 + Math.random() * .7));
+      effects.casing(a, vel.copy(side).multiplyScalar(2.2 + Math.random()).addScaledVector(dir, -.4).setY(1.7 + Math.random() * .7), sound.casing);
       if (hit !== null) { if (hit !== me) { const c = crew(hit); c.pair[c.on].flinch(head); effects.blood(to, dir); } }
-      else if (normal) effects.impact(to, normal, to[1] > arena.top ? 'metal' : surfaceAt(arena.boxes, to));
+      else if (normal) { const s = to[1] > arena.top ? 'metal' : surfaceAt(arena.boxes, to); effects.impact(to, normal, s); sound.impact(to, s); }
     },
     /** Polvo de una caída. `force` va de 0 a 1. */
     land(at: Vec, force: number): void { if (surfaceAt(arena.boxes, at) === 'concrete') effects.dust(at, force); },

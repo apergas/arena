@@ -30,6 +30,18 @@ Los originales se descargan en `assets/source/`, que no se guarda en git. Aquí 
 | `map/planks_map.jpg` | [weathered_planks](https://polyhaven.com/a/weathered_planks), con `scripts/maps.py` | Poly Haven | CC0 1.0 | 2026-12-27 | af176d438fa18b74 |
 | `map/planks_normal.jpg` | [weathered_planks](https://polyhaven.com/a/weathered_planks), con `scripts/maps.py` | Poly Haven | CC0 1.0 | 2026-12-27 | fbf4be415f88714b |
 | `map/planks_arm.jpg` | [weathered_planks](https://polyhaven.com/a/weathered_planks), con `scripts/maps.py` | Poly Haven | CC0 1.0 | 2026-12-27 | 72a7d8b336a434a8 |
+| `sound/ambient.ogg` | [Technical room of an industry](https://bigsoundbank.com/technical-room-of-an-industry-s0504.html), sin cambios | Joseph Sardin, BigSoundBank | CC0 1.0 | 2026-12-27 | 94253c57d8abf6f3 |
+| `sound/casing.wav` | [Bullet case 9 mm on concrete, 1 a 4](https://bigsoundbank.com/bullet-case-9-mm-on-concrete-1-s1355.html), con `scripts/sounds.ts` | Joseph Sardin, BigSoundBank | CC0 1.0 | 2026-12-27 | f3aa548ec0dc75da |
+| `sound/concrete.wav` | [Impact Sounds](https://kenney.nl/assets/impact-sounds), con `scripts/sounds.ts` | Kenney | CC0 1.0 | 2026-12-27 | 7a7191dbd090743a |
+| `sound/die.wav` | [Grunts of male death and pain](https://opengameart.org/content/grunts-male-death-and-pain), con `scripts/sounds.ts` | thebardofblasphemy | CC0 1.0 | 2026-12-27 | 9485057a84a37240 |
+| `sound/hurt.wav` | [Grunts of male death and pain](https://opengameart.org/content/grunts-male-death-and-pain), con `scripts/sounds.ts` | thebardofblasphemy | CC0 1.0 | 2026-12-27 | e66f763655a9896d |
+| `sound/land.wav` | [Impact Sounds](https://kenney.nl/assets/impact-sounds), con `scripts/sounds.ts` | Kenney | CC0 1.0 | 2026-12-27 | 94464ffcd49fda92 |
+| `sound/metal.wav` | [Impact Sounds](https://kenney.nl/assets/impact-sounds), con `scripts/sounds.ts` | Kenney | CC0 1.0 | 2026-12-27 | ac14923b2d2a39fa |
+| `sound/shot.wav` | [The Free Firearm Sound Library](https://opengameart.org/content/the-free-firearm-sound-library), con `scripts/sounds.ts` | Ben Jaszczak y otros | CC0 1.0 | 2026-12-27 | 42614e0866719a81 |
+| `sound/step_concrete.wav` | [Impact Sounds](https://kenney.nl/assets/impact-sounds), con `scripts/sounds.ts` | Kenney | CC0 1.0 | 2026-12-27 | c034c6476a9c5cdd |
+| `sound/step_metal.wav` | [Metal footsteps on concrete](https://opengameart.org/content/metal-footsteps-on-concrete), con `scripts/sounds.ts` | Thimras | CC0 1.0 | 2026-12-27 | bed6faaf24a42409 |
+| `sound/step_wood.wav` | [Impact Sounds](https://kenney.nl/assets/impact-sounds), con `scripts/sounds.ts` | Kenney | CC0 1.0 | 2026-12-27 | c4786e70263d346c |
+| `sound/wood.wav` | [Impact Sounds](https://kenney.nl/assets/impact-sounds), con `scripts/sounds.ts` | Kenney | CC0 1.0 | 2026-12-27 | 5fbe4f5b12d54508 |
 
 | Original | Huella |
 |---|---|

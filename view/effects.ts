@@ -8,9 +8,9 @@ export interface Effects {
   muzzle(at: T.Vector3, dir: T.Vector3, mine: boolean): void; trace(from: T.Vector3, to: T.Vector3): void;
   /** `quiet`: solo la marca, sin lo que salta. */
   impact(at: Vec, normal: Vec, surface: Surface, quiet?: boolean): void;
-  blood(at: Vec, dir: T.Vector3): void; casing(at: T.Vector3, vel: T.Vector3): void; dust(at: Vec, force: number): void; frame(dt: number): void; reset(): void;
+  blood(at: Vec, dir: T.Vector3): void; /** `fell` avisa del primer golpe contra el suelo. */ casing(at: T.Vector3, vel: T.Vector3, fell: (at: Vec) => void): void; dust(at: Vec, force: number): void; frame(dt: number): void; reset(): void;
 }
-interface Bit { life: number; span: number; pos: T.Vector3; vel: T.Vector3; size: T.Vector3; turn: T.Quaternion; spin: T.Vector3; colour: T.Color; bounce: number; fall: number }
+interface Bit { life: number; span: number; pos: T.Vector3; vel: T.Vector3; size: T.Vector3; turn: T.Quaternion; spin: T.Vector3; colour: T.Color; bounce: number; fall: number; fell: ((at: Vec) => void) | null }
 const { random, max, min, PI } = Math, any = (k: number): number => (random() - .5) * 2 * k, UP = new T.Vector3(0, 1, 0), FRONT = new T.Vector3(0, 0, 1);
 
 const canvas = (size: number, paint: (g: CanvasRenderingContext2D) => void): T.Texture => { const c = document.createElement('canvas'); c.width = c.height = size; paint(c.getContext('2d')!); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t; };
@@ -28,8 +28,8 @@ export const makeEffects = (scene: T.Scene, boxes: Box[]): Effects => {
   /** Reserva fija: disparar no crea nada. */
   const pool = (count: number, shape: T.BufferGeometry, skin: T.Material, shadow = false) => {
     const mesh = new T.InstancedMesh(shape, skin, count); mesh.frustumCulled = false; mesh.castShadow = shadow; for (let k = 0; k < count; k++) { mesh.setMatrixAt(k, none); mesh.setColorAt(k, tint.set(0xffffff)); } scene.add(mesh);
-    const bits: Bit[] = Array.from({ length: count }, () => ({ life: 0, span: 1, pos: new T.Vector3(), vel: new T.Vector3(), size: new T.Vector3(1, 1, 1), turn: new T.Quaternion(), spin: new T.Vector3(), colour: new T.Color(), bounce: 0, fall: 0 })); let k = 0;
-    return { mesh, bits, next(life: number): Bit { const b = bits[k++ % count]!; b.life = b.span = life; b.spin.set(0, 0, 0); b.vel.set(0, 0, 0); b.turn.identity(); b.bounce = 0; b.fall = 0; return b; } };
+    const bits: Bit[] = Array.from({ length: count }, () => ({ life: 0, span: 1, pos: new T.Vector3(), vel: new T.Vector3(), size: new T.Vector3(1, 1, 1), turn: new T.Quaternion(), spin: new T.Vector3(), colour: new T.Color(), bounce: 0, fall: 0, fell: null })); let k = 0;
+    return { mesh, bits, next(life: number): Bit { const b = bits[k++ % count]!; b.life = b.span = life; b.spin.set(0, 0, 0); b.vel.set(0, 0, 0); b.turn.identity(); b.bounce = 0; b.fall = 0; b.fell = null; return b; } };
   };
   const glow = (map: T.Texture | null): T.Material => new T.MeshBasicMaterial({ map, transparent: true, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, toneMapped: false });
   const mark = (metal: boolean): T.Material => new T.MeshStandardMaterial({ map: hole(metal), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, roughness: metal ? .35 : .95, metalness: metal ? .5 : 0 });
@@ -60,7 +60,7 @@ export const makeEffects = (scene: T.Scene, boxes: Box[]): Effects => {
     return false;
   };
   const fly = (p: ReturnType<typeof pool>, dt: number, draw: (b: Bit, part: number) => void): void => {
-    let live = false; p.bits.forEach((b, k) => { if (b.life <= 0) return; live = true; b.life -= dt; if (b.life <= 0) { p.mesh.setMatrixAt(k, none); return; } if (b.fall || b.vel.lengthSq()) { b.vel.y -= b.fall * dt; b.pos.addScaledVector(b.vel, dt); if (b.bounce) hit(b); } if (b.spin.lengthSq()) { q.setFromEuler(new T.Euler(b.spin.x * dt, b.spin.y * dt, b.spin.z * dt)); b.turn.premultiply(q); } draw(b, b.life / b.span); p.mesh.setMatrixAt(k, m); p.mesh.setColorAt(k, tint); });
+    let live = false; p.bits.forEach((b, k) => { if (b.life <= 0) return; live = true; b.life -= dt; if (b.life <= 0) { p.mesh.setMatrixAt(k, none); return; } if (b.fall || b.vel.lengthSq()) { b.vel.y -= b.fall * dt; b.pos.addScaledVector(b.vel, dt); if (b.bounce && hit(b) && b.fell) { b.fell(b.pos.toArray()); b.fell = null; } } if (b.spin.lengthSq()) { q.setFromEuler(new T.Euler(b.spin.x * dt, b.spin.y * dt, b.spin.z * dt)); b.turn.premultiply(q); } draw(b, b.life / b.span); p.mesh.setMatrixAt(k, m); p.mesh.setColorAt(k, tint); });
     p.mesh.visible = live; if (live) { p.mesh.instanceMatrix.needsUpdate = true; p.mesh.instanceColor!.needsUpdate = true; }
   };
   const chip = (at: Vec, n: Vec, colour: number, size: [number, number, number], life: number, speed: number): void => { const b = solid.next(life * (.7 + random() * .6)); b.pos.set(at[0] + n[0] * .03, at[1] + n[1] * .03, at[2] + n[2] * .03); b.vel.set(n[0] * speed + any(speed * .6), n[1] * speed + any(speed * .6) + 1, n[2] * speed + any(speed * .6)); b.size.set(...size).multiplyScalar(.6 + random() * .8); b.turn.set(any(1), any(1), any(1), 1).normalize(); b.spin.set(any(20), any(20), any(20)); b.colour.set(colour).multiplyScalar(.75 + random() * .5); b.bounce = .35; b.fall = 14; };
@@ -81,7 +81,7 @@ export const makeEffects = (scene: T.Scene, boxes: Box[]): Effects => {
       else { for (let k = 0; k < 6; k++) chip(at, n, 0x9b978f, [.05, .04, .045], .6, 3.2); for (let k = 0; k < 3; k++) { const f = .5 + k * .8; cloud(at[0] + n[0] * .05, at[1] + n[1] * .05, at[2] + n[2] * .05, n[0] * f + any(.3), n[1] * f + any(.3) + .15, n[2] * f + any(.3), .16, .8 + k * .2, .75, 0xb4afa5, .7); } }
     },
     blood(at, dir) { for (let k = 0; k < 8; k++) { chip(at, [dir.x * .4, dir.y * .4 + .1, dir.z * .4], 0x4a0806, [.03, .03, .045], .35, 3); } cloud(at[0], at[1], at[2], dir.x * .8, dir.y * .8, dir.z * .8, .14, .5, .8, 0x4d0b08, .35); },
-    casing(at, vel) { const s = shells.next(3); s.pos.copy(at); s.vel.copy(vel); s.size.setScalar(.8); s.colour.set(0xffffff); s.turn.set(any(1), any(1), any(1), 1).normalize(); s.spin.set(any(28), any(28), any(28)); s.bounce = .42; s.fall = 9.8; },
+    casing(at, vel, fell) { const s = shells.next(3); s.pos.copy(at); s.vel.copy(vel); s.size.setScalar(.8); s.colour.set(0xffffff); s.turn.set(any(1), any(1), any(1), 1).normalize(); s.spin.set(any(28), any(28), any(28)); s.bounce = .42; s.fall = 9.8; s.fell = fell; },
     dust(at, force) { const n = Math.round(4 + force * 6); for (let k = 0; k < n; k++) { const a = k / n * PI * 2 + random() * .5, s = (.7 + random()) * (.6 + force); cloud(at[0] + Math.cos(a) * .2, at[1] + .06, at[2] + Math.sin(a) * .2, Math.cos(a) * s, .2 + random() * .2, Math.sin(a) * s, .14, .55 + force * .3, .16 + force * .2, 0xa8a196, .5 + random() * .3); } },
     frame(dt) {
       light.intensity *= Math.exp(-dt * 38); if (light.intensity < .01) light.intensity = 0;

@@ -29,11 +29,26 @@ import containerArm from '../assets/map/container_arm.jpg';
 import planksMap from '../assets/map/planks_map.jpg';
 import planksNormal from '../assets/map/planks_normal.jpg';
 import planksArm from '../assets/map/planks_arm.jpg';
+import ambient from '../assets/sound/ambient.ogg';
+import casing from '../assets/sound/casing.wav';
+import concrete from '../assets/sound/concrete.wav';
+import die from '../assets/sound/die.wav';
+import hurt from '../assets/sound/hurt.wav';
+import land from '../assets/sound/land.wav';
+import metal from '../assets/sound/metal.wav';
+import shot from '../assets/sound/shot.wav';
+import stepConcrete from '../assets/sound/step_concrete.wav';
+import stepMetal from '../assets/sound/step_metal.wav';
+import stepWood from '../assets/sound/step_wood.wav';
+import wood from '../assets/sound/wood.wav';
 import type { Skin } from './dressing.ts';
+import type { Sounds } from './sound.ts';
+import { TAKES } from './takes.ts';
+import type { Noise } from './takes.ts';
 
 /** Color, relieve y, en una sola imagen, sombra, brillo y metal. */
 export interface Sheets { map: T.Texture; normal: T.Texture; arm: T.Texture }
-export interface Kit { soldier: GLTF; hands: GLTF; sky: T.DataTexture; items: GLTF; maps: Record<Skin, Sheets>; /** Luz rebotada, ya calculada. */ light: T.Texture }
+export interface Kit { soldier: GLTF; hands: GLTF; sky: T.DataTexture; items: GLTF; maps: Record<Skin, Sheets>; /** Luz rebotada, ya calculada. */ light: T.Texture; sounds: Sounds }
 export const bytes = (d: Uint8Array<ArrayBuffer>): ArrayBuffer => d.buffer.slice(d.byteOffset, d.byteOffset + d.byteLength);
 const model = (d: Uint8Array<ArrayBuffer>): Promise<GLTF> => new GLTFLoader().parseAsync(bytes(d), '');
 
@@ -52,9 +67,19 @@ const SHEETS: Record<Skin, [Uint8Array<ArrayBuffer>, Uint8Array<ArrayBuffer>, Ui
 };
 const sheets = async (): Promise<Kit['maps']> => Object.fromEntries(await Promise.all(Object.entries(SHEETS).map(async ([n, [map, normal, arm]]) => [n, { map: await picture(map, true), normal: await picture(normal, false), arm: await picture(arm, false) }]))) as Kit['maps'];
 
+const NOISES: Record<Noise, Uint8Array<ArrayBuffer>> = { shot, concrete, metal, wood, step_concrete: stepConcrete, step_metal: stepMetal, step_wood: stepWood, land, casing, hurt, die };
+const sounds = async (): Promise<Sounds> => {
+  const c = new OfflineAudioContext(1, 1, 44100), read = (d: Uint8Array<ArrayBuffer>): Promise<AudioBuffer> => c.decodeAudioData(bytes(d));
+  const cut = async (n: Noise): Promise<AudioBuffer[]> => { const b = await read(NOISES[n]), size = Math.floor(b.length / TAKES[n]); return Array.from({ length: TAKES[n] }, (_, k) => { const t = c.createBuffer(1, size, b.sampleRate); t.copyToChannel(b.getChannelData(0).slice(k * size, (k + 1) * size), 0); return t; }); };
+  // El ambiente se repite: los dos últimos segundos se funden con los dos primeros para que no se note el salto.
+  const loop = async (): Promise<AudioBuffer> => { const d = (await read(ambient)).getChannelData(0), n = 88200, size = d.length - n, t = c.createBuffer(1, size, 44100), o = d.slice(0, size); for (let i = 0; i < n; i++) { const k = i / n * Math.PI / 2; o[i] = d[i]! * Math.sin(k) + d[size + i]! * Math.cos(k); } t.copyToChannel(o, 0); return t; };
+  const names = Object.keys(NOISES) as Noise[], [bed, ...cuts] = await Promise.all([loop(), ...names.map(cut)]);
+  return { ...Object.fromEntries(names.map((n, i) => [n, cuts[i]!])) as Record<Noise, AudioBuffer[]>, ambient: bed };
+};
+
 /** `progress` va de 0 a 1. Si algo falla, dice qué. */
 export const loadKit = async (progress: (part: number) => void): Promise<Kit> => {
-  const jobs = { soldier: () => model(soldier), hands: () => model(hands), sky: () => around(sky), items: () => model(items), maps: sheets, light: async () => { const t = await picture(light, true, false); t.channel = 1; t.generateMipmaps = false; t.minFilter = T.LinearFilter; return t; } }, names = Object.keys(jobs) as (keyof typeof jobs)[], kit: Record<string, unknown> = {}; let done = 0;
+  const jobs = { soldier: () => model(soldier), hands: () => model(hands), sky: () => around(sky), items: () => model(items), maps: sheets, sounds, light: async () => { const t = await picture(light, true, false); t.channel = 1; t.generateMipmaps = false; t.minFilter = T.LinearFilter; return t; } }, names = Object.keys(jobs) as (keyof typeof jobs)[], kit: Record<string, unknown> = {}; let done = 0;
   await Promise.all(names.map(async n => { try { kit[n] = await jobs[n](); } catch (e) { throw new Error(`No se ha podido cargar «${n}»`, { cause: e }); } progress(++done / names.length); }));
   return kit as unknown as Kit;
 };

@@ -35,7 +35,7 @@ node scripts/matches.ts normal   # veinte partidas enteras de cuatro bots: que a
 
 - `sim/`: las reglas, sin pantalla. `map.ts`, el mapa; `move.ts`, el movimiento y los choques; `game.ts`, disparos, daño y muertes; `items.ts`, botiquines y armadura; `match.ts`, fases, reloj y quién gana; `bot.ts`, lo que decide el bot; `nav.ts`, por dónde puede ir. Los números que cambian el tacto están al principio de `move.ts`; los de la pistola, en `PISTOL` (`game.ts`), y los de cada dificultad, en `SKILL` (`bot.ts`).
 - `view/`: dibujo con Three.js, teclado, ratón, marcador, menú y sonidos.
-- `scripts/`: empaquetar y probar.
+- `scripts/`: empaquetar, probar y preparar los recursos (modelos, texturas, luz y sonidos) desde `assets/source/`.
 
 Identificadores en inglés; pantalla y documentos en español.
 
