@@ -1,6 +1,6 @@
 # Paso 4: aspecto realista
 
-Diseño del paso 4 de [Arena](2026-12-27-arena.md). Versión prevista: `0.4.0`. Pendiente de que el usuario lo apruebe.
+Diseño del paso 4 de [Arena](2026-12-27-arena.md). Versión prevista: `0.4.0`. Aprobado por el usuario el 27 de diciembre de 2026.
 
 ## Qué se consigue
 
