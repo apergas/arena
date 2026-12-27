@@ -48,7 +48,7 @@ export const makeHands = (kit: Kit, eye: T.PerspectiveCamera): Hands => {
       // La corredera va y vuelve antes de que el brazo haya bajado.
       slide.position.z = shut + .03 * (since < .02 ? since / .02 : max(0, 1 - (since - .02) / .05)); trigger.rotation.x = since < .09 ? .25 : 0;
       flash.visible = since < .05; fire.intensity = flash.visible ? .5 : 0;
-      light += (lit - light) * (1 - exp(-dt * 9)); sun.intensity = 2.4 * light; fill.intensity = .35 + .25 * light; scene.environmentIntensity = .55 + .25 * light;
+      light += (lit - light) * (1 - exp(-dt * 9)); sun.intensity = 2.4 * light; fill.intensity = .35 + .25 * light; scene.environmentIntensity = .95 + .3 * light;
       // La luz viene de donde el sol, visto desde el jugador.
       v.set(18, 40, 12).normalize().applyQuaternion(eye.quaternion.clone().invert()); sun.position.copy(v); scene.environmentRotation.copy(new T.Euler().setFromQuaternion(eye.quaternion.clone().invert()));
     },

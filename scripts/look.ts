@@ -14,7 +14,7 @@ type Hook = { match: { phase: string; left: number; rules: { kills: number } }; 
 try {
   const page = await browser.newPage({ viewport: { width: 1600, height: 900 } });
   page.on('pageerror', e => fail(e.message)); page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') fail(m.text()); });
-  await page.goto(url); await page.waitForTimeout(600);
+  const opened = Date.now(); await page.goto(url); await page.waitForSelector('#play:enabled', { timeout: 20000 }); const ready = (Date.now() - opened) / 1000; if (ready > 5) fail(`tarda ${ready.toFixed(1)} s en poder jugarse`); await page.waitForTimeout(600);
   const see = () => page.evaluate(() => { const g = (window as unknown as { arena: Hook }).arena, it = g.game.fighters[1]!; return { pos: [...g.me.body.pos], speed: Math.hypot(g.me.body.vel[0]!, g.me.body.vel[2]!), yaw: g.yaw, health: g.me.health, kills: g.me.kills, bot: it.health, dead: it.dead }; });
   const go = (at: number[], yaw: number, pitch = 0) => page.evaluate(([a, y, p]) => (window as unknown as { arena: Hook }).arena.look(a as number[], y as number, p as number), [at, yaw, pitch]);
   /** Quita la cabeza al bot, para probar lo demás sin que dispare, y lo deja donde se diga. */
@@ -34,14 +34,17 @@ try {
   const c = await see(); if (Math.abs(c.pos[1]! - 6) > .05) fail(`la plataforma no sube al balcón: ${c.pos}`);
   // Pistola: contra un bot quieto a cinco metros, al pecho.
   await go([0, 3.01, 4], 0, -.1); await pin([0, 3.01, -1], Math.PI * .85); await page.waitForTimeout(250); await shot('rival');
-  await page.mouse.down(); await page.waitForTimeout(25); await shot('disparo'); await page.mouse.up(); await page.waitForTimeout(150); const h = await see(); if (h.bot !== 75) fail(`un tiro al pecho deja ${h.bot}`);
+  // Se suelta antes de la captura: tarda más que la cadencia y saldría otro tiro.
+  await page.mouse.down(); await page.waitForTimeout(25); await page.mouse.up(); await shot('disparo'); await page.waitForTimeout(150); const h = await see(); if (h.bot !== 75) fail(`un tiro al pecho deja ${h.bot}`);
   for (let k = 0; k < 3; k++) { await page.mouse.down(); await page.waitForTimeout(40); await page.mouse.up(); await page.waitForTimeout(170); } await shot('baja');
   const e = await see(); if (e.kills !== 1 || !e.dead) fail(`cuatro tiros no eliminan: ${JSON.stringify(e)}`);
   await go([0, 3.01, 4], Math.PI / 2, -.4); await page.mouse.down(); await page.waitForTimeout(1000); await page.mouse.up(); await shot('agujeros');
   // Los brazos: no tapan el centro ni se meten en la pared. Y un tiro a cada material.
   const gap = await page.evaluate(() => (window as unknown as { arena: Hook }).arena.fight.hands.clearance(innerHeight)); if (gap < 40) fail(`la pistola pasa a ${gap.toFixed(0)} píxeles del centro`);
   await go([-21.6, .01, 9], Math.PI / 2); await page.waitForTimeout(200); await shot('pegado');
-  for (const [name, at, yaw, pitch] of [['hormigon', [0, .01, 19], Math.PI, 0], ['metal', [10, .01, -1.5], 0, -.4], ['madera', [10, 1.21, -2], 0, 0]] as const) { await go([...at], yaw, pitch); await page.waitForTimeout(150); await page.mouse.down(); await page.waitForTimeout(60); await page.mouse.up(); await shot(`tiro-${name}`); await page.waitForTimeout(200); }
+  for (const [name, at, yaw, pitch] of [['hormigon', [0, .01, 19], Math.PI, 0], ['metal', [10, .01, -1.5], 0, -.4], ['madera', [10, 1.21, -2], 0, 0]] as const) { await go([...at], yaw, pitch); await page.waitForTimeout(150); await page.mouse.down(); await page.waitForTimeout(40); await page.mouse.up(); await shot(`tiro-${name}`); await page.waitForTimeout(200); }
+  // La nave, desde las esquinas, el centro y los balcones.
+  for (const [name, at, yaw, pitch] of [['esquina-1', [-20.5, .01, 14.5], -.9, .05], ['esquina-2', [20.5, .01, -14.5], 2.3, .05], ['esquina-3', [-20.5, 3.01, -20.5], -2.5, -.05], ['esquina-4', [20.8, 6.01, 12.5], .95, -.15], ['centro', [0, 3.01, 4.4], 0, .05], ['debajo', [0, .01, 9], 0, 0], ['balcon-este', [20.5, 6.01, 0], 1.57, -.12], ['balcon-oeste', [-20.5, 6.01, 0], -1.57, -.12]] as const) { await go([...at], yaw, pitch); await page.waitForTimeout(200); await shot(`nave-${name}`); }
   // Botiquín, armadura y tabulador.
   await page.evaluate(() => { (window as unknown as { arena: Hook }).arena.me.health = 40; }); await go([0, .01, 5], 0, -.1); await page.waitForTimeout(300); await shot('botiquin'); await page.keyboard.down('KeyW'); await page.waitForTimeout(700); await page.keyboard.up('KeyW'); if ((await see()).health !== 90) fail(`el botiquín grande deja ${(await see()).health}`);
   await go([0, 3.01, 3], 0, -.2); await page.waitForTimeout(300); await shot('armadura'); await page.keyboard.down('KeyW'); await page.waitForTimeout(500); await page.keyboard.up('KeyW'); if (!(await page.textContent('#health'))?.includes('50 armadura')) fail('no se ve la armadura');
@@ -59,7 +62,7 @@ try {
   await page.evaluate(() => { const g = (window as unknown as { arena: Hook }).arena, it = g.game.fighters[1]!; it.body.pos.splice(0, 3, 0, 3.01, -8); it.look = Math.PI; it.dead = 0; g.me.health = 100; g.me.dead = 0; });
   await go([0, 3.01, 4], 0, 0); let hurt = 0; for (let k = 0; k < 60 && !hurt; k++) { await page.waitForTimeout(100); if ((await see()).health < 100) { hurt = 1; await shot('herido'); } } if (!hurt) fail('el bot no acierta en seis segundos a quien se queda quieto');
   const rate = await page.evaluate(() => new Promise<number>(ok => { let n = 0; const t = performance.now(); const f = () => { n++; if (performance.now() - t > 2000) ok(n / 2); else requestAnimationFrame(f); }; requestAnimationFrame(f); }));
-  console.log(`${rate.toFixed(0)} imágenes por segundo a 1600×900; saltando, ${(b.speed * 3.6).toFixed(0)} km/h`); if (rate < 55) fail('va lento');
+  console.log(`${rate.toFixed(0)} imágenes por segundo a 1600×900; saltando, ${(b.speed * 3.6).toFixed(0)} km/h; lista en ${ready.toFixed(1)} s`); if (rate < 55) fail('va lento');
   // Los cuatro disparando a la vez durante diez segundos.
   const busy = await page.evaluate(() => new Promise<number>(ok => { const { arena: g } = window as unknown as { arena: Hook }, t = performance.now(), n = g.frames; const id = setInterval(() => { for (let k = 0; k < 4; k++) { const a = Math.random() * 6.3; g.fight.shot({ type: 'shot', who: k, from: [0, 4.6, 0], to: [Math.cos(a) * 21.9, 1 + Math.random() * 8, Math.sin(a) * 21.9], normal: [-Math.sign(Math.cos(a)), 0, 0], hit: null, head: false }, 0); } if (performance.now() - t > 10000) { clearInterval(id); ok((g.frames - n) / 10); } }, 150); }));
   console.log(`${busy.toFixed(0)} con los cuatro disparando`); if (busy < 55) fail('los disparos lo hacen ir lento');

@@ -11,7 +11,7 @@ import { stopShot, surfaceAt } from './surface.ts';
 
 /** `sunAt` dice cuánto sol da en un punto, de 0 a 1. */
 export const makeFight = (scene: T.Scene, camera: T.PerspectiveCamera, kit: Kit, arena: Arena, sunAt: (p: Vec) => number) => {
-  const COLORS = [0x3d8ad9, 0xe0561f, 0x7d4bd0, 0x2c9a5c], CORPSE = 5, hands = makeHands(kit, camera), effects = makeEffects(scene, arena.boxes);
+  const COLORS = [0x3d8ad9, 0xe0561f, 0x7434d8, 0x1d9448], CORPSE = 5, hands = makeHands(kit, camera), effects = makeEffects(scene, arena.boxes);
   /** Dos cuerpos por rival: mientras uno sigue en el suelo, el otro ya ha vuelto. */
   const squad = new Map<number, { pair: [Soldier, Soldier]; on: 0 | 1; gone: [number, number]; fall: number }>();
   const crew = (id: number) => { let c = squad.get(id); if (!c) { const pair: [Soldier, Soldier] = [makeSoldier(kit, COLORS[id % COLORS.length]!), makeSoldier(kit, COLORS[id % COLORS.length]!)]; for (const s of pair) { s.root.visible = false; scene.add(s.root); } squad.set(id, c = { pair, on: 0, gone: [0, 0], fall: 0 }); } return c; };
@@ -28,7 +28,8 @@ export const makeFight = (scene: T.Scene, camera: T.PerspectiveCamera, kit: Kit,
       if (hit === null && !normal) { const end = stopShot(from, to, arena.half); if (end) ({ to, normal } = end); }
       b.set(...to); dir.set(to[0] - from[0], to[1] - from[1], to[2] - from[2]).normalize(); side.crossVectors(dir, camera.up).normalize();
       if (mine) { hands.shoot(); hands.muzzle(a); } else { const c = crew(who), s = c.pair[c.on]; s.shoot(); s.muzzle(a); }
-      effects.muzzle(a, dir, mine); effects.trace(a, b);
+      effects.muzzle(a, dir, mine); // La propia empieza algo más allá: pegada a la vista sería un tablón.
+      if (mine) vel.copy(a).lerp(b, Math.min(1, 2.5 / a.distanceTo(b))); effects.trace(mine ? vel : a, b);
       if (mine) hands.eject(a); else a.addScaledVector(dir, -.1);
       effects.casing(a, vel.copy(side).multiplyScalar(2.2 + Math.random()).addScaledVector(dir, -.4).setY(1.7 + Math.random() * .7));
       if (hit !== null) { if (hit !== me) { const c = crew(hit); c.pair[c.on].flinch(head); effects.blood(to, dir); } }

@@ -19,9 +19,9 @@ import { hush, sound, wake } from './sound.ts';
 const $ = <E extends HTMLElement>(q: string): E => document.querySelector<E>(q)!;
 /** Hasta que no está todo cargado no se puede jugar. */
 const kit = await loadKit(part => { $('#play').textContent = `Cargando ${Math.round(part * 100)} %`; }).catch((e: Error) => { $('#play').textContent = 'No se puede jugar'; $('#note').textContent = `${e.message}. Recarga la página para volver a intentarlo.`; throw e; });
-const arena = makeArena(), { scene, frame, sunAt } = makeScene(arena), canvas = $<HTMLCanvasElement>('#screen'), note = $('#note');
+const arena = makeArena(), { scene, frame, sunAt } = makeScene(arena, kit), canvas = $<HTMLCanvasElement>('#screen'), note = $('#note');
 const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFShadowMap; renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = .95;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFShadowMap; renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15;
 const camera = new T.PerspectiveCamera(75, 1, .08, 200); camera.rotation.order = 'YXZ';
 
 /** Se guarda lo que elige cada uno. Si el navegador no deja, se juega igual. */
@@ -44,7 +44,7 @@ const keys = new Set<string>(), held = (...codes: string[]): number => Number(co
 const word = (): Level => { try { const v = localStorage.getItem('arena.level'); return v && v in SKILL ? v as Level : 'normal'; } catch { return 'normal'; } };
 let level = word();
 const nav = makeNav(arena), start = () => makeMatch(arena, nav, level, (Math.random() * 2 ** 31) | 0), fight = makeFight(scene, camera, kit, arena, sunAt), board = makeBoard();
-let match = start(), game = match.game, me = game.fighters[0]!; const shelf = makeShelf(scene, game.items);
+let match = start(), game = match.game, me = game.fighters[0]!; const shelf = makeShelf(scene, game.items, kit);
 let yaw = me.look, pitch = 0, playing = false, hold = false, tap = 0;
 const release = (): void => { keys.clear(); hold = false; tap = 0; document.body.classList.remove('tab'); };
 /** Se ha empezado a jugar: hasta que acabe o se deje, la dificultad no se toca. */

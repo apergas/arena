@@ -3,6 +3,10 @@
 ## Sin publicar
 
 - **Soldados realistas** en vez de muñecos de cajas: andan, corren, saltan, apuntan, acusan los tiros y caen.
+- **Brazos y pistola** en primera persona, con balanceo, retroceso y corredera.
+- **Efectos de tiro**: fogonazo, humo, casquillos, y polvo, chispas o astillas según el material.
+- **Nave industrial** con techo, claraboyas, vigas y texturas de hormigón, chapa y madera, y luz calculada de antemano.
+- **Botiquines y chaleco** con modelo realista.
 
 ## 0.3.0 (2026-12-27)
 

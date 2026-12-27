@@ -224,7 +224,7 @@ import { surfaceAt } from '../view/surface.ts';
 const { boxes } = makeArena();
 test('cada sitio suena y salta como lo que es', () => {
   assert.equal(surfaceAt(boxes, [0, 0, 8]), 'concrete'); assert.equal(surfaceAt(boxes, [0, 3, 0]), 'metal'); assert.equal(surfaceAt(boxes, [20, 6, 5]), 'metal');
-  assert.equal(surfaceAt(boxes, [-22, 5, 0]), 'concrete'); assert.equal(surfaceAt(boxes, [10, 1.2, -5.9]), 'wood'); assert.equal(surfaceAt(boxes, [10, .375, 10.9]), 'metal');
+  assert.equal(surfaceAt(boxes, [-22, 5, 0]), 'concrete'); assert.equal(surfaceAt(boxes, [10, .375, 10.9]), 'metal'); assert.equal(surfaceAt(boxes, [10, 1, -6]), 'metal'); assert.equal(surfaceAt(boxes, [10, 2.2, -5]), 'wood');
 });
 ```
 
@@ -269,7 +269,7 @@ export const surfaceAt = (boxes: Box[], p: Vec): Surface => {
 - Da: `interface Dress { min: Vec; max: Vec; skin: 'beam' | 'pipe' | 'lamp' | 'grate' | 'trim' | 'edge' }`; `makeDressing(arena: Arena): Dress[]`.
 - Da: `Kit.maps: Record<'floor' | 'wall' | 'sheet' | 'plate' | 'paint' | 'container' | 'planks', { map: Texture; normalMap: Texture; arm: Texture }>`, `Kit.sky: DataTexture` y `Kit.items: GLTF`, con los nodos `small`, `big` y `armour`.
 
-- [ ] **Paso 1: escribir la prueba**
+- [x] **Paso 1: escribir la prueba**
 
 ```ts fichero tests/dressing.test.ts
 import { test } from 'node:test';
@@ -288,12 +288,12 @@ test('los adornos son simétricos, como el mapa', () => {
 });
 ```
 
-- [ ] **Paso 2:** ejecutarla; debe fallar.
-- [ ] **Paso 3: `dressing.ts`.** Zócalo de 25 cm y pilastras cada 5,5 m en las paredes; dos tubos de 9 cm a 8 y 8,4 m; cantoneras en los bordes de balcones y losa; borde amarillo de 4 cm en cada escalón; rejillas bajo los balcones. Por encima de 14 m: siete cerchas, techo a 17 m, seis claraboyas de 3 × 8 m y doce focos.
-- [ ] **Paso 4: `scene.ts`.** `MeshStandardMaterial` con color, relieve y rugosidad; las texturas siguen al mundo, como ahora: suelo 3 m, paredes 4 m, chapa 2 m. Manchas grandes por código para que no se note la repetición. Las cajas de más de 1,5 m de ancho son contenedor y el resto, madera; `SURFACE` se ajusta con el tamaño si el contenedor suena a metal. Adornos de un mismo tipo, en una sola malla repetida.
-- [ ] **Paso 5: `items.py` e `items.ts`.** Botiquín cerrado pintado de blanco con cruz roja, el grande un 60 % mayor, y chaleco con placas sacado del soldado. Mismo aro en el suelo, giro y flotación.
-- [ ] **Paso 6:** `npm run check` y capturas de las cuatro esquinas, el centro, debajo del centro y los dos balcones. Los tres rivales se distinguen a 30 m en cada una; si no, se apaga el mapa.
-- [ ] **Paso 7:** commit `[ARENA-F4-T5]: Turn the grey boxes into an industrial hall`.
+- [x] **Paso 2:** ejecutarla; debe fallar.
+- [x] **Paso 3: `dressing.ts`.** Zócalo de 25 cm y pilastras cada 5,5 m en las paredes; dos tubos de 9 cm a 8 y 8,4 m; cantoneras en los bordes de balcones y losa; borde amarillo de 4 cm en cada escalón; rejillas bajo los balcones. Por encima de 14 m: siete cerchas, techo a 17 m, seis claraboyas de 3 × 8 m y doce focos.
+- [x] **Paso 4: `scene.ts`.** `MeshStandardMaterial` con color, relieve y rugosidad; las texturas siguen al mundo, como ahora: suelo 3 m, paredes 4 m, chapa 2 m. Manchas grandes por código para que no se note la repetición. Las cajas de más de 1,5 m de ancho son contenedor y el resto, madera; `SURFACE` se ajusta con el tamaño si el contenedor suena a metal. Adornos de un mismo tipo, en una sola malla repetida.
+- [x] **Paso 5: `items.py` e `items.ts`.** Botiquín cerrado pintado de blanco con cruz roja, el grande un 60 % mayor, y chaleco con placas sacado del soldado. Mismo aro en el suelo, giro y flotación.
+- [x] **Paso 6:** `npm run check` y capturas de las cuatro esquinas, el centro, debajo del centro y los dos balcones. Los tres rivales se distinguen a 30 m en cada una; si no, se apaga el mapa.
+- [x] **Paso 7:** commit `[ARENA-F4-T5]: Turn the grey boxes into an industrial hall`.
 
 ### Tarea 6: luz
 
@@ -303,7 +303,7 @@ test('los adornos son simétricos, como el mapa', () => {
 - Da: `interface Patch { box: number; face: 0 | 1 | 2 | 3 | 4 | 5; u: number; v: number; w: number; h: number }` (fracciones de 0 a 1; caras en el orden de `BoxGeometry`: +x, -x, +y, -y, +z, -z); `makeAtlas(boxes: Box[], size: number): Patch[]`.
 - Da: `Kit.light: Texture`.
 
-- [ ] **Paso 1: escribir la prueba**
+- [x] **Paso 1: escribir la prueba**
 
 ```ts fichero tests/atlas.test.ts
 import { test } from 'node:test';
@@ -319,13 +319,22 @@ test('cada cara tiene su trozo, dentro y con dos píxeles de margen', () => {
 });
 ```
 
-- [ ] **Paso 2:** ejecutarla; debe fallar.
-- [ ] **Paso 3: `atlas.ts`.** Caras ordenadas de más alta a más baja y puestas en filas; la escala, igual para todas, es la mayor con la que caben, buscada por mitades; mínimo, 4 píxeles por lado.
-- [ ] **Paso 4: `light.py`.** `scripts/atlas.ts` escribe cajas, trozos y claraboyas en un JSON. Blender monta el mapa y calcula con Cycles solo la luz rebotada del sol, el cielo por las claraboyas y los focos: 256 muestras y limpieza de ruido. Sale `light.jpg` de 2048.
-- [ ] **Paso 5: `scene.ts`.** `light.jpg` como `lightMap` en un segundo juego de coordenadas. El sol sigue en directo, para que soldados y mapa den sombra, y no se cuenta dos veces. El reflejo sale de `Kit.sky`. Aro y luz de las plataformas, igual que ahora.
-- [ ] **Paso 6:** repetir las capturas de la tarea 5 y medir: 60 imágenes por segundo y arranque de menos de 5 s. Ninguna zona de paso queda tan oscura que esconda a un rival.
-- [ ] **Paso 7:** commit `[ARENA-F4-T6]: Bake the light of the hall`.
+- [x] **Paso 2:** ejecutarla; debe fallar.
+- [x] **Paso 3: `atlas.ts`.** Caras ordenadas de más alta a más baja y puestas en filas; la escala, igual para todas, es la mayor con la que caben, buscada por mitades; mínimo, 4 píxeles por lado.
+- [x] **Paso 4: `light.py`.** `scripts/atlas.ts` escribe cajas, trozos y claraboyas en un JSON. Blender monta el mapa y calcula con Cycles solo la luz rebotada del sol, el cielo por las claraboyas y los focos: 256 muestras y limpieza de ruido. Sale `light.jpg` de 2048.
+- [x] **Paso 5: `scene.ts`.** `light.jpg` como `lightMap` en un segundo juego de coordenadas. El sol sigue en directo, para que soldados y mapa den sombra, y no se cuenta dos veces. El reflejo sale de `Kit.sky`. Aro y luz de las plataformas, igual que ahora.
+- [x] **Paso 6:** repetir las capturas de la tarea 5 y medir: 60 imágenes por segundo y arranque de menos de 5 s. Ninguna zona de paso queda tan oscura que esconda a un rival.
+- [x] **Paso 7:** commit `[ARENA-F4-T6]: Bake the light of the hall`.
 - [ ] **Parada: el usuario lo prueba.**
+
+
+**Cambios al hacerlas (tareas 3 a 6):**
+- Los brazos salen de la malla fina del soldado, en la postura de apuntar, no modelados aparte: `soldier.py` la deja en `assets/source/soldier/fine.blend`. La muñeca respecto a la pistola va en el nodo `Grip`.
+- Los contenedores (cajas de más de 1,5 m) cuentan como metal, y `surfaceAt` ya no usa solo el tipo. Un tiro que no da en nada acaba en el techo, a 17 m, o en lo alto de la pared (`stopShot`).
+- La piel del mapa se decide en `makeShell` (`view/dressing.ts`) y su malla, con las coordenadas de la luz, en `view/shell.ts`: la comparten el juego y `scripts/atlas.ts`. Las texturas se tiñen con `scripts/maps.py`.
+- `makeAtlas` admite qué caras se ven, para no gastar textura en las de fuera. Se añadieron tubos de luz bajo los balcones y luz calculada con 768 muestras.
+- El botiquín es blanco con cruz blanca en círculo rojo, como su modelo original, y no con la cruz roja sola, que es un emblema protegido.
+- Las tareas 3 y 4 van en un commit, y las 5 y 6 en otro.
 
 ### Tarea 7: sonido
 
