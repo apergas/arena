@@ -188,7 +188,7 @@ export const gait = (vx: number, vz: number, look: number, back: boolean): Gait 
   - Capturas de cada caso en la carpeta que se le pase.
 - [x] **Paso 8:** `npm run check`, `node scripts/look.ts dist/capturas` y `node scripts/soldier.ts dist/capturas`. Todo bien y al menos 60 imágenes por segundo. Mirar las capturas.
 - [x] **Paso 9:** commit `[ARENA-F4-T2]: Replace the boxes with animated soldiers`.
-- [ ] **Parada: el usuario lo prueba.**
+- [x] **Parada: el usuario lo prueba.**
 
 ### Tarea 3: brazos y pistola
 
@@ -326,7 +326,7 @@ test('cada cara tiene su trozo, dentro y con dos píxeles de margen', () => {
 - [x] **Paso 5: `scene.ts`.** `light.jpg` como `lightMap` en un segundo juego de coordenadas. El sol sigue en directo, para que soldados y mapa den sombra, y no se cuenta dos veces. El reflejo sale de `Kit.sky`. Aro y luz de las plataformas, igual que ahora.
 - [x] **Paso 6:** repetir las capturas de la tarea 5 y medir: 60 imágenes por segundo y arranque de menos de 5 s. Ninguna zona de paso queda tan oscura que esconda a un rival.
 - [x] **Paso 7:** commit `[ARENA-F4-T6]: Bake the light of the hall`.
-- [ ] **Parada: el usuario lo prueba.**
+- [x] **Parada: el usuario lo prueba.**
 
 
 **Cambios al hacerlas (tareas 3 a 6):**
@@ -414,7 +414,7 @@ Cada textura son tres JPG de 1K: color, relieve y rugosidad.
 | [green_metal_rust](https://polyhaven.com/a/green_metal_rust) | Balcones altos, repintado en ocre | 0,4 |
 | [container_side](https://polyhaven.com/a/container_side) | Contenedores | 1,6 |
 | [weathered_planks](https://polyhaven.com/a/weathered_planks) | Cajas de madera | 1,8 |
-| [medical_box](https://polyhaven.com/a/medical_box) | Botiquín (modelo) | 2,0 |
+| [medical_box](https://polyhaven.com/a/medical_box) | Botiquín (modelo); al final no se usa, se rehízo con Sculta | 2,0 |
 | [empty_warehouse_01](https://polyhaven.com/a/empty_warehouse_01) | Reflejos (HDR) | 1,7 |
 
 ### Para la tarea 7: sonidos, 201,0 MB más Kenney

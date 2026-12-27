@@ -76,8 +76,8 @@ Las cajas de `sim/map.ts` siguen mandando en los choques; solo cambia lo que se 
 |---|---|---|---|
 | Soldado | [Grab3D](https://grab3d.com/models/characters/soldier/) | CC0 | Probado. La web avisa de que sus modelos detallados parten de mallas hechas con IA |
 | Animaciones | [Quaternius, versión gratuita](https://quaternius.itch.io/universal-animation-library) | CC0 | Probado |
-| Texturas y adornos | [Poly Haven](https://polyhaven.com/license) | CC0 | Por elegir |
-| Sonidos | [OpenGameArt](https://opengameart.org/content/the-free-firearm-sound-library) y similares | CC0 | Por elegir y comprobar |
+| Texturas y reflejos | [Poly Haven](https://polyhaven.com/license) | CC0 | Elegidos; constan en [LICENCIAS.md](../../assets/LICENCIAS.md) |
+| Sonidos | [OpenGameArt](https://opengameart.org/content/the-free-firearm-sound-library) y similares | CC0 | Elegidos y comprobados; constan en [LICENCIAS.md](../../assets/LICENCIAS.md) |
 
 - Solo se admiten CC0 o licencias que permitan usarlo citando al autor. Cada recurso queda en `assets/LICENCIAS.md` con autor, página, licencia, fecha y huella del fichero.
 - Antes de cada descarga se da al usuario la lista exacta con tamaños y se espera su permiso.
