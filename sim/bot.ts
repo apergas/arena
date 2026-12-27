@@ -8,11 +8,12 @@ import { nearest, route, survey } from './nav.ts';
 import type { Link } from './nav.ts';
 
 export type Level = 'easy' | 'normal' | 'hard';
-/** `react`: segundos en disparar desde que ve. `miss`: cuánto se desvía, en radianes. `pace`: entre disparos. `turn`: giro por segundo. `hop`: cuánto salta peleando. */
-export const SKILL: Record<Level, { react: number; miss: number; pace: number; turn: number; hop: number }> = {
-  easy: { react: .75, miss: .12, pace: .75, turn: 3.5, hop: .05 },
-  normal: { react: .42, miss: .07, pace: .5, turn: 6, hop: .2 },
-  hard: { react: .24, miss: .045, pace: .38, turn: 10, hop: .4 },
+/** `react`: segundos en disparar desde que ve. `miss`: cuánto se desvía, en radianes. `pace`: entre disparos. `turn`: giro por segundo. `hop`: cuánto salta peleando.
+ * `run` y `fight`: a qué parte de la carrera del jugador va de ronda y peleando. `swap`: segundos entre cambios de lado. `still`: cuántas veces se para a disparar. */
+export const SKILL: Record<Level, { react: number; miss: number; pace: number; turn: number; hop: number; run: number; fight: number; swap: number; still: number }> = {
+  easy: { react: .75, miss: .12, pace: .75, turn: 3.5, hop: .05, run: .54, fight: .34, swap: 1.4, still: .2 },
+  normal: { react: .42, miss: .07, pace: .5, turn: 6, hop: .2, run: .66, fight: .48, swap: .9, still: .1 },
+  hard: { react: .24, miss: .045, pace: .38, turn: 10, hop: .4, run: .78, fight: .62, swap: .6, still: 0 },
 };
 const VIEW = 1.05, HEARING = 32, MEMORY = 6;
 /** Con menos vida que HUNGRY busca un botiquín si está a solas; con menos que WEAK, aunque esté peleando. */
@@ -55,10 +56,10 @@ export const think = (g: Game, me: Fighter): Intent => {
   const flee = foe !== null && me.health < WEAK && m.fetch >= 0;
 
   // Por dónde va: de lado mientras pelea; si no, a donde lo vio u oyó, o de ronda.
-  let x = 0, z = 0, jump = m.jump > 0;
+  let x = 0, z = 0, jump = m.jump > 0, pace = foe && !flee ? skill.fight : skill.run;
   if (foe && !flee) {
-    m.path = []; m.plan = 0; m.swap -= TICK; m.slow = Math.hypot(me.body.vel[0], me.body.vel[2]) < 2.5 ? m.slow + TICK : 0;
-    if (m.swap <= 0 || m.slow > .25) { m.side = m.slow > .25 ? -m.side : random(g) < .7 ? -m.side : m.side; m.swap = .35 + random(g) * .8; m.slow = 0; if (random(g) < skill.hop) m.jump = .1; }
+    m.path = []; m.plan = 0; m.swap -= TICK; m.slow = m.side && Math.hypot(me.body.vel[0], me.body.vel[2]) < 2.5 * pace ? m.slow + TICK : 0;
+    if (m.swap <= 0 || m.slow > .25) { m.side = m.slow > .25 ? -m.side : random(g) < skill.still ? 0 : m.side ? random(g) < .7 ? -m.side : m.side : random(g) < .5 ? 1 : -1; m.swap = skill.swap * (.6 + random(g) * 1.2); m.slow = 0; if (random(g) < skill.hop) m.jump = .1; }
     const dx = (foe.body.pos[0] - p[0]) / dist, dz = (foe.body.pos[2] - p[2]) / dist, near = dist > 14 ? .9 : dist < 6 ? -.8 : 0; x = -dz * m.side + dx * near; z = dx * m.side + dz * near;
   } else {
     m.plan -= TICK;
@@ -77,11 +78,13 @@ export const think = (g: Game, me: Fighter): Intent => {
     }
     const next = m.path[0]; if (next) {
       const q = g.nav.at[next.to]!, v = me.body.ground ? g.nav.at[next.via]! : q; x = v[0] - p[0]; z = v[2] - p[2]; m.spent += TICK;
+      // Tirarse de un sitio alto se calculó a toda carrera: más despacio caería en otro lado.
+      if (q[1] - p[1] < -.8) pace = 1;
       if (Math.hypot(q[0] - p[0], q[2] - p[2]) < .55 && Math.abs(q[1] - p[1]) < .7) { m.path.shift(); m.spent = 0; }
       // Un paso que no sale (lo han empujado, ha caído en otro sitio) se deja y se piensa otro camino.
-      else if (m.spent > next.cost * TICK * 2 + 1) m.path = [];
+      else if (m.spent > next.cost * TICK * 2 / pace + 1) m.path = [];
       if (next.jump && q[1] - p[1] > .3) jump = true;
-      m.slow = me.body.ground && Math.hypot(me.body.vel[0], me.body.vel[2]) < 2 ? m.slow + TICK : 0; if (m.slow > .6) { m.path = []; m.slow = 0; }
+      m.slow = me.body.ground && Math.hypot(me.body.vel[0], me.body.vel[2]) < 2 * pace ? m.slow + TICK : 0; if (m.slow > .6) { m.path = []; m.slow = 0; }
     }
   }
 
@@ -97,5 +100,5 @@ export const think = (g: Game, me: Fighter): Intent => {
   const lag = Math.hypot(wrap(look - me.look), pitch - me.pitch), top = skill.turn * TICK, ease = (d: number): number => Math.max(-top, Math.min(top, d * 14 * TICK));
   const turned = me.look + ease(wrap(look + (foe ? m.off[0] : 0) - me.look)), raised = me.pitch + ease(pitch + (foe ? m.off[1] : 0) - me.pitch);
   const fire = foe !== null && m.seen > skill.react && m.rest <= 0 && lag < .12 + skill.miss * 2; if (fire) m.rest = skill.pace * (.75 + random(g) * .6);
-  return { forward: x || z ? 1 : 0, side: 0, jump, yaw: Math.atan2(-x, -z), look: wrap(turned), pitch: raised, hold: false, tap: fire };
+  return { forward: x || z ? 1 : 0, side: 0, jump, pace, yaw: Math.atan2(-x, -z), look: wrap(turned), pitch: raised, hold: false, tap: fire };
 };

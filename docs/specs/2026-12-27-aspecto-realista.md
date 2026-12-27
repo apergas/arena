@@ -23,6 +23,8 @@ El listón es un juego clásico con buena luz, no uno actual de gran presupuesto
 | Muerte | Cae y se queda 5 segundos en el suelo, aunque ya haya reaparecido en otro sitio |
 | Manos | Cerradas sobre la pistola. El modelo no tiene dedos: la postura se modela en Blender |
 
+- Decisión del usuario tras probarlo, 27 de diciembre de 2026: los bots iban demasiado rápido y se veían pequeños. Ahora `sim/` sí cambia: van más despacio que el jugador según la dificultad (`SKILL`, en `bot.ts`) y son más grandes que él, dibujados y para los tiros (`BIG`, en `game.ts`).
+- Sin nadie a la vista, corren con el arma baja.
 - Se pasa de un movimiento a otro mezclando, sin saltos.
 - Por encima de 13 m/s la zancada deja de acelerarse: a esas velocidades casi siempre se va por el aire.
 - Lo que se ve coincide con lo que cuenta como impacto. En la prueba, el centro de la cabeza queda siempre dentro de la zona de cabeza actual, también corriendo. Las zonas no se tocan.
@@ -101,7 +103,7 @@ Se han pensado tres maneras:
 | `view/fight.ts` | Se queda en repartir los avisos de la pelea entre las tres anteriores |
 | `view/scene.ts`, `view/items.ts`, `view/sound.ts` | Mapa y luz, objetos y sonidos nuevos |
 
-`sim/` no se toca. Si algo de lo visual lo pidiera, se para y se pregunta.
+`sim/` no se toca, salvo la velocidad y el tamaño de los bots. Si algo de lo visual lo pidiera, se para y se pregunta.
 
 ## Límites
 

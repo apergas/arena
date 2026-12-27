@@ -12,9 +12,11 @@ import type { Nav } from './nav.ts';
 export const PISTOL = { body: 25, head: 50, tap: .15, hold: .28, reach: 120 };
 export const HEALTH = FULL, RESPAWN = 1.5;
 const NECK = 1.42, FACE = .24;
+/** Los bots son más altos y anchos que el jugador, dibujados y para los tiros: así se les ve y se les acierta mejor. Para chocar miden lo mismo. */
+export const BIG = { tall: 1.12, wide: 1.25, /** Donde empieza la cabeza, con sitio para el balanceo de la carrera. */ neck: 1.56 };
 
 export interface Intent extends Input { /** Hacia dónde mira; `yaw` es hacia dónde anda. */ look: number; pitch: number; hold: boolean; tap: boolean }
-export interface Fighter { id: number; name: string; mind: Mind | null; body: Body; before: Vec; look: number; pitch: number; health: number; armour: number; /** Tiros hechos y acertados, para la puntería. */ shots: number; hits: number; /** Segundos desde el último disparo. */ since: number; /** Lo que falta para volver; 0 si vive. */ dead: number; kills: number; deaths: number }
+export interface Fighter { id: number; name: string; mind: Mind | null; /** Con el tamaño de BIG. */ big: boolean; body: Body; before: Vec; look: number; pitch: number; health: number; armour: number; /** Tiros hechos y acertados, para la puntería. */ shots: number; hits: number; /** Segundos desde el último disparo. */ since: number; /** Lo que falta para volver; 0 si vive. */ dead: number; kills: number; deaths: number }
 export type Happening =
   | { type: 'shot'; who: number; from: Vec; to: Vec; normal: Vec | null; hit: number | null; head: boolean }
   | { type: 'kill'; who: number; victim: number; head: boolean }
@@ -53,7 +55,7 @@ const appear = (g: Game, f: Fighter): void => {
 };
 export const makeGame = (arena: Arena, nav: Nav, bots: { name: string; level: Level }[], seed: number, player: string | null = 'Tú'): Game => {
   const g: Game = { arena, nav, fighters: [], items: makeItems(), news: [], seed };
-  const add = (name: string, mind: Mind | null): void => { const f: Fighter = { id: g.fighters.length, name, mind, body: makeBody([0, 0, 0]), before: [0, 0, 0], look: 0, pitch: 0, health: HEALTH, armour: 0, shots: 0, hits: 0, since: 1, dead: 1, kills: 0, deaths: 0 }; appear(g, f); g.fighters.push(f); };
+  const add = (name: string, mind: Mind | null): void => { const f: Fighter = { id: g.fighters.length, name, mind, big: mind !== null, body: makeBody([0, 0, 0]), before: [0, 0, 0], look: 0, pitch: 0, health: HEALTH, armour: 0, shots: 0, hits: 0, since: 1, dead: 1, kills: 0, deaths: 0 }; appear(g, f); g.fighters.push(f); };
   if (player !== null) add(player, null); for (const b of bots) add(b.name, makeMind(b.level));
   return g;
 };
@@ -64,8 +66,8 @@ export const hurt = (f: Fighter, damage: number): void => { const soak = Math.mi
 const shoot = (g: Game, f: Fighter): void => {
   const o = eyeOf(f), d = facing(f.look, f.pitch), stop = wall(o, d, g.arena.boxes, PISTOL.reach); let t = stop.t, hit: Fighter | null = null, head = false;
   for (const e of g.fighters) if (e !== f && !e.dead) {
-    const [x, y, z] = e.body.pos, w = BODY.half;
-    const a = enter(o, d, [x - w, y, z - w], [x + w, y + NECK, z + w]), b = enter(o, d, [x - FACE, y + NECK, z - FACE], [x + FACE, y + BODY.height + .04, z + FACE]);
+    const [x, y, z] = e.body.pos, tall = e.big ? BIG.tall : 1, wide = e.big ? BIG.wide : 1, w = BODY.half * wide, face = FACE * wide, neck = y + (e.big ? BIG.neck : NECK);
+    const a = enter(o, d, [x - w, y, z - w], [x + w, neck, z + w]), b = enter(o, d, [x - face, neck, z - face], [x + face, y + (BODY.height + .04) * tall, z + face]);
     if (a && a.t < t) { t = a.t; hit = e; head = false; } if (b && b.t < t) { t = b.t; hit = e; head = true; }
   }
   f.since = 0; f.shots++; if (hit) f.hits++; g.news.push({ type: 'shot', who: f.id, from: o, to: o.map((v, i) => v + d[i]! * t) as Vec, normal: hit ? null : stop.normal, hit: hit?.id ?? null, head });

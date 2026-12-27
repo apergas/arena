@@ -10,7 +10,7 @@ const FRICTION = 7, STOP = 3, GROUND = 11, AIR = 1.4, STRAFE = 60, STRAFE_WISH =
 /** Se puede pulsar saltar un poco antes de caer y un poco después de salirse de un borde. */
 const COYOTE = .09;
 
-export interface Input { forward: number; side: number; jump: boolean; yaw: number }
+export interface Input { forward: number; side: number; jump: boolean; yaw: number; /** Parte de RUN a la que se corre; 1 si no se dice. */ pace?: number }
 export interface Body { pos: Vec; vel: Vec; ground: boolean; /** Segundos desde que dejó el suelo. */ air: number; /** Ya saltó desde que dejó el suelo. */ jumped: boolean; /** Saltos seguidos. */ chain: number; /** Paso en que pisó una plataforma; para el sonido y el dibujo. */ launched: number; tick: number }
 
 export const makeBody = (at: Vec): Body => ({ pos: [...at], vel: [0, 0, 0], ground: false, air: 1, jumped: false, chain: 0, launched: -1, tick: 0 });
@@ -48,6 +48,7 @@ export const move = (b: Body, input: Input, arena: Arena): void => {
   // Con yaw 0 se mira hacia -z.
   let x = -sin * input.forward + cos * input.side, z = -cos * input.forward - sin * input.side; const size = Math.hypot(x, z);
   if (size) { x /= size; z /= size; }
+  const run = RUN * (input.pace ?? 1);
   b.tick++;
 
   let leaping = false;
@@ -60,13 +61,13 @@ export const move = (b: Body, input: Input, arena: Arena): void => {
   if (b.ground) {
     b.air = 0;
     const s = speed(v), k = s > 0 ? Math.max(0, s - Math.max(s, STOP) * FRICTION * TICK) / s : 0; v[0] *= k; v[2] *= k;
-    if (size) accelerate(v, x, z, RUN, GROUND * RUN);
+    if (size) accelerate(v, x, z, run, GROUND * run);
   } else {
     if (!leaping) b.air += TICK;
     if (size) {
       if (input.side && !input.forward) accelerate(v, x, z, STRAFE_WISH, STRAFE);
       else {
-        accelerate(v, x, z, RUN, AIR * RUN);
+        accelerate(v, x, z, run, AIR * run);
         // Solo con adelante, la carrera gira hacia donde se mira sin perder velocidad.
         const s = speed(v); if (input.forward > 0 && !input.side && s > 1) {
           const dot = (v[0] * x + v[2] * z) / s;

@@ -1,6 +1,7 @@
 /** Un soldado: las piernas siguen lo que se mueve y el torso, lo que apunta. */
 import * as T from 'three';
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
+import { BIG } from '../sim/game.ts';
 import type { Fighter } from '../sim/game.ts';
 import type { Vec } from '../sim/map.ts';
 import type { Kit } from './assets.ts';
@@ -48,7 +49,7 @@ export const makeSoldier = (kit: Kit, team: number): Soldier => {
     if (legs !== null) c.tracks = c.tracks.filter(t => LEGS.test(t.name) === legs); c.name = `${n}/${legs}`;
     if (add) T.AnimationUtils.makeClipAdditive(c); const a = mixer.clipAction(c); a.play(); a.setEffectiveWeight(0); return a;
   };
-  const legs = STEPS.map(n => clip(n, true)), aims = AIMS.map(n => clip(n, false)), kick = clip('Pistol_Shoot', false, true), chest = clip('Hit_Chest', false, true), skull = clip('Hit_Head', false, true), death = clip('Death01', null);
+  const legs = STEPS.map(n => clip(n, true)), aims = AIMS.map(n => clip(n, false)), /** El torso y los brazos de quien corre sin nadie a la vista. */ swing = (['Walk_Loop', 'Jog_Fwd_Loop', 'Sprint_Loop'] as const).map(n => clip(n, false)), kick = clip('Pistol_Shoot', false, true), chest = clip('Hit_Chest', false, true), skull = clip('Hit_Head', false, true), death = clip('Death01', null);
   /** El tiempo de cada animación lo ponemos nosotros: el mezclador solo mezcla. */
   const put = (a: T.AnimationAction, weight: number, time: number): void => { a.setEffectiveWeight(weight); a.time = Math.min(time, a.getClip().duration - 1e-4); };
   const gun = makeGun(kit), tip = gun.getObjectByName('Muzzle')!, held = gun.getObjectByName('Grip')!.position;
@@ -60,22 +61,24 @@ export const makeSoldier = (kit: Kit, team: number): Soldier => {
   const aimed = spine.getWorldQuaternion(new T.Quaternion());
   hand.getWorldPosition(v); hand.add(gun); hand.updateWorldMatrix(true, false); new T.Matrix4().copy(hand.matrixWorld).invert().multiply(new T.Matrix4().makeRotationY(Math.PI).setPosition(v.x + held.x, v.y - held.y, v.z + held.z)).decompose(gun.position, gun.quaternion, gun.scale);
 
+  root.scale.set(BIG.wide, BIG.tall, BIG.wide);
+
   // El mezclador no reescribe un hueso si su animación no cambia: antes de mezclar se quita lo que se le añadió la vez anterior.
   const moved = [hips, spine, ...arms].map(b => ({ b, clean: b.quaternion.clone() }));
   const blend = (): void => { for (const m of moved) m.b.quaternion.copy(m.clean); mixer.update(0); for (const m of moved) m.clean.copy(m.b.quaternion); };
-  const mix = [1, 0, 0, 0, 0, 0]; let phase = 0, back = false, turn = 0, idle = 0, fall = 0, landed = LAND, shot = 9, hurt = 9, struck = false, dead = -1, look = 0, tilt = 0;
+  const mix = [1, 0, 0, 0, 0, 0]; let phase = 0, back = false, turn = 0, idle = 0, fall = 0, landed = LAND, shot = 9, hurt = 9, struck = false, dead = -1, look = 0, tilt = 0, loose = 0;
   const near = (from: number, to: number, k: number): number => from + Math.atan2(Math.sin(to - from), Math.cos(to - from)) * k;
   return {
     root, bone, get fallen() { return dead >= 0; },
     shoot() { shot = 0; }, flinch(head) { hurt = 0; struck = head; },
-    die() { dead = 0; }, rise() { dead = -1; mix.fill(0); mix[0] = 1; turn = 0; back = false; landed = LAND; shot = hurt = 9; fall = 0; },
+    die() { dead = 0; }, rise() { dead = -1; mix.fill(0); mix[0] = 1; turn = 0; back = false; landed = LAND; shot = hurt = 9; fall = 0; loose = 0; },
     muzzle(out) { return tip.getWorldPosition(out); },
     frame(f, at, dt) {
       if (dead >= 0) {
-        dead += dt * 1.6; for (const a of [...legs, ...aims, kick, chest, skull]) a.setEffectiveWeight(0); put(death, 1, dead); blend(); return;
+        dead += dt * 1.6; for (const a of [...legs, ...aims, ...swing, kick, chest, skull]) a.setEffectiveWeight(0); put(death, 1, dead); blend(); return;
       }
       death.setEffectiveWeight(0); if (at) root.position.set(at[0], at[1], at[2]);
-      const b = f.body, g = gait(b.vel[0], b.vel[2], f.look, back), air = !b.ground && b.air > .08; back = g.back;
+      const b = f.body, g = gait(b.vel[0] / BIG.wide, b.vel[2] / BIG.wide, f.look, back), air = !b.ground && b.air > .08; back = g.back;
       if (air) fall = Math.min(fall, b.vel[1]); else { if (fall < -6) landed = 0; fall = 0; } landed += dt;
       const soft = 1 - Math.exp(-dt * 12), dip = air ? 0 : Math.max(0, 1 - landed / LAND) * .8, goal = air ? [0, 0, 0, 0, 1, 0] : [g.idle, g.walk, g.jog, g.sprint, 0, 0].map((x, k) => k === 5 ? dip : x * (1 - dip));
       goal.forEach((x, k) => { mix[k]! += (x - mix[k]!) * (k === 5 ? Math.min(1, dt * 25) : soft); }); const sum = mix.reduce((x, y) => x + y, 0);
@@ -83,13 +86,16 @@ export const makeSoldier = (kit: Kit, team: number): Soldier => {
       legs.forEach((a, k) => { const long = a.getClip().duration; put(a, mix[k]! / sum, k === 0 || k === 4 ? idle % long : k === 5 ? .05 + landed * .8 : phase * long); });
       // La postura de mirar arriba echa la cabeza fuera de donde cuenta el impacto: se usa a medias. Lo que falte se dobla abajo.
       const want = tilt, reach = want > 0 ? high - level : level - low, share = reach > .05 ? Math.min(want > 0 ? .4 : 1, Math.abs(want) / reach) : 0;
-      put(aims[0]!, want < 0 ? share : 0, 0); put(aims[1]!, 1 - share, 0); put(aims[2]!, want > 0 ? share : 0, 0);
+      // Sin nadie a la vista baja el arma y corre con los brazos; al ver a alguien o disparar, apunta enseguida.
+      const m = f.mind, busy = !m || m.foe !== null || m.last !== null && m.age < 1.5 || shot < 1, move = mix[1]! + mix[2]! + mix[3]!, free = busy || air ? 0 : Math.min(1, move / sum); loose += (free - loose) * (1 - Math.exp(-dt * (free < loose ? 14 : 5))); const firm = 1 - loose;
+      swing.forEach((a, k) => put(a, move > .01 ? loose * mix[k + 1]! / move : 0, phase * a.getClip().duration));
+      put(aims[0]!, want < 0 ? share * firm : 0, 0); put(aims[1]!, move > .01 ? (1 - share) * firm : 1, 0); put(aims[2]!, want > 0 ? share * firm : 0, 0);
       shot += dt; hurt += dt; const once = (a: T.AnimationAction, t: number, on: boolean, force: number): void => { const long = a.getClip().duration; put(a, on && t < long ? force : 0, Math.min(t, long)); };
       once(kick, shot, true, 1); once(chest, hurt, !struck, 1); once(skull, hurt, struck, 1);
       blend(); root.rotation.y = look + Math.PI;
       // Todo en el espacio del soldado: la cadera gira hacia donde va y el torso se queda apuntando.
       r.copy(base).multiply(hips.quaternion); s.copy(r).multiply(spine.quaternion); r.premultiply(q.setFromAxisAngle(UP, turn)); hips.quaternion.copy(q.copy(base).invert()).multiply(r);
-      const sway = .15 * Math.max(0, Math.cos(turn)); q.copy(aimed).slerp(s, sway);
+      const sway = Math.max(.15 * Math.max(0, Math.cos(turn)), loose * .75); q.copy(aimed).slerp(s, sway);
       const rest = want - Math.sign(want) * share * reach, bend = Math.max(-.45, Math.min(.1, rest)); q.premultiply(s.setFromAxisAngle(SIDE, -bend)); spine.quaternion.copy(r.invert()).multiply(q);
       // La espalda dobla poco: lo demás lo ponen los dos hombros a la vez, y las manos siguen juntas.
       for (const arm of arms) { r.identity(); for (let o = arm.parent; o && o !== root; o = o.parent) r.premultiply(o.quaternion); q.copy(r).invert().multiply(s.setFromAxisAngle(SIDE, bend - rest)).multiply(r); arm.quaternion.premultiply(q); }
