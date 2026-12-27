@@ -5,6 +5,7 @@ import { BIG } from '../sim/game.ts';
 import type { Fighter } from '../sim/game.ts';
 import type { Vec } from '../sim/map.ts';
 import type { Kit } from './assets.ts';
+import { STRETCH } from './hands.ts';
 import { gait } from './gait.ts';
 
 export interface Soldier {
@@ -59,7 +60,7 @@ export const makeSoldier = (kit: Kit, team: number): Soldier => {
   const pose = (k: number): number => { aims.forEach((a, i) => put(a, Number(i === k), 0)); put(legs[0]!, 1, 0); mixer.update(0); root.updateMatrixWorld(true); hand.getWorldPosition(v); bone('RightArm').getWorldPosition(w); return Math.atan2(v.y - w.y, Math.hypot(v.x - w.x, v.z - w.z)); };
   const low = pose(0), high = pose(2), level = pose(1); body.getWorldQuaternion(base);
   const aimed = spine.getWorldQuaternion(new T.Quaternion());
-  hand.getWorldPosition(v); hand.add(gun); hand.updateWorldMatrix(true, false); new T.Matrix4().copy(hand.matrixWorld).invert().multiply(new T.Matrix4().makeRotationY(Math.PI).setPosition(v.x + held.x, v.y - held.y, v.z + held.z)).decompose(gun.position, gun.quaternion, gun.scale);
+  hand.getWorldPosition(v); hand.add(gun); hand.updateWorldMatrix(true, false); new T.Matrix4().copy(hand.matrixWorld).invert().multiply(new T.Matrix4().makeRotationY(Math.PI).setPosition(v.x + held.x, v.y - held.y, v.z + held.z)).decompose(gun.position, gun.quaternion, gun.scale); const size = gun.scale.clone();
 
   root.scale.set(BIG.wide, BIG.tall, BIG.wide);
 
@@ -77,6 +78,7 @@ export const makeSoldier = (kit: Kit, team: number): Soldier => {
       if (dead >= 0) {
         dead += dt * 1.6; for (const a of [...legs, ...aims, ...swing, kick, chest, skull]) a.setEffectiveWeight(0); put(death, 1, dead); blend(); return;
       }
+      const [wide, tall, long] = STRETCH[f.arms.held]; gun.scale.copy(size).multiply(v.set(wide, tall, long));
       death.setEffectiveWeight(0); if (at) root.position.set(at[0], at[1], at[2]);
       const b = f.body, g = gait(b.vel[0] / BIG.wide, b.vel[2] / BIG.wide, f.look, back), air = !b.ground && b.air > .08; back = g.back;
       if (air) fall = Math.min(fall, b.vel[1]); else { if (fall < -6) landed = 0; fall = 0; } landed += dt;

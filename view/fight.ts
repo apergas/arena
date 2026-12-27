@@ -52,7 +52,7 @@ export const makeFight = (scene: T.Scene, camera: T.PerspectiveCamera, kit: Kit,
         c.pair.forEach((s, k) => { const mine = k === c.on; if (c.gone[k]) { c.gone[k] = Math.max(0, c.gone[k]! - dt); if (!c.gone[k] && !(mine && f.dead)) s.root.visible = false; } if (s.root.visible) s.frame(f, mine && !f.dead ? at(f) : null, dt); });
       }
       if ((look += dt) > .06) { look = 0; const p = camera.position; sun = sunAt([p.x, p.y - .2, p.z]); }
-      hands.show(!fighters[me]!.dead); hands.frame(dt, yaw, pitch, speed, ground, dip, sun); effects.frame(dt);
+      hands.show(!fighters[me]!.dead); hands.wield(fighters[me]!.arms); hands.frame(dt, yaw, pitch, speed, ground, dip, sun); effects.frame(dt);
     },
   };
 };
