@@ -27,6 +27,7 @@ Para ir aún más rápido: en el aire, suelta W, mantén A o D y gira el ratón 
 ```bash
 npm run check                    # tipos y pruebas
 node scripts/look.ts <carpeta>   # abre el juego de verdad, lo maneja y hace capturas
+node scripts/soldier.ts <carpeta> # mide pies, cabeza y caída de los soldados, con capturas
 node scripts/matches.ts normal   # veinte partidas enteras de cuatro bots: que acaben, que nadie se atasque y que sean justas
 ```
 

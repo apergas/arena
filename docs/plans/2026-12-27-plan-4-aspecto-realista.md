@@ -27,7 +27,7 @@
 |---|---|
 | `assets/LICENCIAS.md` | Autor, página, licencia, fecha y huella de cada recurso |
 | `scripts/blender/soldier.py`, `hands.py`, `items.py`, `light.py` | Preparan modelos y luz |
-| `view/assets.ts`, `view/assets.d.ts` | Leen los recursos una vez y avisan del progreso o del fallo |
+| `view/assets.ts`, `view/files.d.ts` | Leen los recursos una vez y avisan del progreso o del fallo |
 | `view/gait.ts` (puro) | De velocidad y mirada a mezcla de zancadas y giro de piernas |
 | `view/soldier.ts` | Un soldado en pantalla |
 | `view/hands.ts` | Brazos y pistola del jugador |
@@ -41,13 +41,13 @@
 
 ### Tarea 1: recursos dentro del fichero único
 
-**Ficheros:** crear `assets/LICENCIAS.md`, `view/assets.ts`, `view/assets.d.ts`, `scripts/blender/soldier.py`, `tests/assets.test.ts`; cambiar `scripts/build.ts`, `view/index.html`, `view/style.css`, `view/main.ts` y `.gitignore`.
+**Ficheros:** crear `assets/LICENCIAS.md`, `view/assets.ts`, `view/files.d.ts`, `scripts/blender/soldier.py`, `tests/assets.test.ts`; cambiar `scripts/build.ts`, `view/index.html`, `view/style.css`, `view/main.ts` y `.gitignore`.
 
 **Interfaces:**
 - Da: `interface Kit { soldier: GLTF }`, que crece en las tareas 3, 5 y 6; `loadKit(progress: (part: number) => void): Promise<Kit>`.
-- Da: `assets/soldier.glb`, con los clips `Idle_Loop`, `Walk_Loop`, `Jog_Fwd_Loop`, `Sprint_Loop`, `Jump_Start`, `Jump_Loop`, `Jump_Land`, `Pistol_Idle_Loop`, `Pistol_Shoot`, `Pistol_Aim_Up`, `Pistol_Aim_Neutral`, `Pistol_Aim_Down`, `Hit_Chest`, `Hit_Head` y `Death01`, y el color de vértice `team`.
+- Da: `assets/soldier.glb`, con los clips `Idle_Loop`, `Walk_Loop`, `Jog_Fwd_Loop`, `Sprint_Loop`, `Jump_Start`, `Jump_Loop`, `Jump_Land`, `Pistol_Idle_Loop`, `Pistol_Shoot`, `Pistol_Aim_Up`, `Pistol_Aim_Neutral`, `Pistol_Aim_Down`, `Hit_Chest`, `Hit_Head` y `Death01`, y la máscara de equipo en `emissiveTexture`.
 
-- [ ] **Paso 1: escribir la prueba**
+- [x] **Paso 1: escribir la prueba**
 
 ```ts fichero tests/assets.test.ts
 import { test } from 'node:test';
@@ -65,21 +65,22 @@ test('todo recurso consta en LICENCIAS.md con la huella del fichero que hay', ()
 });
 
 test('el soldado trae todos los movimientos y no pesa de más', () => {
-  const b = readFileSync(join(root, 'soldier.glb')), j = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString()) as { animations: { name: string }[]; accessors: { count: number }[]; meshes: { primitives: { indices: number; attributes: Record<string, number> }[] }[] };
+  const b = readFileSync(join(root, 'soldier.glb')), j = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString()) as { animations: { name: string }[]; accessors: { count: number }[]; materials: { emissiveTexture?: object }[]; meshes: { primitives: { indices: number }[] }[] };
   const names = j.animations.map(a => a.name);
   for (const n of ['Idle_Loop', 'Walk_Loop', 'Jog_Fwd_Loop', 'Sprint_Loop', 'Jump_Start', 'Jump_Loop', 'Jump_Land', 'Pistol_Idle_Loop', 'Pistol_Shoot', 'Pistol_Aim_Up', 'Pistol_Aim_Neutral', 'Pistol_Aim_Down', 'Hit_Chest', 'Hit_Head', 'Death01']) assert.ok(names.includes(n), `falta ${n}`);
-  const parts = j.meshes.flatMap(m => m.primitives); assert.ok(parts.reduce((n, p) => n + j.accessors[p.indices]!.count / 3, 0) <= 20000); assert.ok(parts.some(p => 'COLOR_0' in p.attributes), 'falta el color de equipo'); assert.ok(b.length < 4e6);
+  const parts = j.meshes.flatMap(m => m.primitives); assert.ok(parts.reduce((n, p) => n + j.accessors[p.indices]!.count / 3, 0) <= 20000); assert.ok(j.materials.some(m => m.emissiveTexture), 'falta la máscara de equipo'); assert.ok(b.length < 4e6);
 });
 ```
 
-- [ ] **Paso 2:** `node --test tests/assets.test.ts`. Debe fallar: no existe `assets/`.
-- [ ] **Paso 3:** pasar los dos programas de la prueba (aligerar y pasar animaciones) a `scripts/blender/soldier.py`, que se llama así: `blender -b --factory-startup -P scripts/blender/soldier.py -- assets/source assets/soldier.glb`. Cambios sobre la prueba:
-  - El chaleco se marca por piezas unidas de la malla original, antes de aligerarla, y la marca se suaviza un anillo de vértices. Así el borde sigue la costura.
+- [x] **Paso 2:** `node --test tests/assets.test.ts`. Debe fallar: no existe `assets/`.
+- [x] **Paso 3:** pasar los dos programas de la prueba (aligerar y pasar animaciones) a `scripts/blender/soldier.py`, que se llama así: `blender -b --factory-startup -P scripts/blender/soldier.py -- assets/source assets/soldier.glb`. Cambios sobre la prueba:
+  - Chaleco y casco se marcan en una textura, píxel a píxel. El plan decía por piezas y por vértices, pero la malla original es una sola pieza.
+  - La malla ligera lleva textura nueva, proyectada desde la original: la de origen se astillaba al aligerarla.
   - La mano derecha se cierra sobre una empuñadura de 3 cm, y la izquierda, sobre la derecha, moviendo los vértices de los dedos alrededor de los nudillos.
   - Solo se guardan los clips de la lista, a 30 imágenes por segundo.
-- [ ] **Paso 4:** cargar los recursos.
+- [x] **Paso 4:** cargar los recursos.
 
-```ts fichero view/assets.d.ts
+```ts fichero view/files.d.ts
 declare module '*.glb' { const data: Uint8Array<ArrayBuffer>; export default data; }
 declare module '*.jpg' { const data: Uint8Array<ArrayBuffer>; export default data; }
 declare module '*.hdr' { const data: Uint8Array<ArrayBuffer>; export default data; }
@@ -106,8 +107,8 @@ export const loadKit = async (progress: (part: number) => void): Promise<Kit> =>
 ```
 
   En `scripts/build.ts`: `loader: { '.glb': 'binary', '.jpg': 'binary', '.hdr': 'binary', '.wav': 'binary', '.ogg': 'binary' }`, `format: 'esm'` y `<script type="module">` en `index.html`, porque `main.ts` pasa a esperar a `loadKit` antes de crear la escena. El botón «Jugar» sale desactivado, con el texto «Cargando 40 %». Si falla, `#note` enseña el mensaje del error.
-- [ ] **Paso 5:** `npm run check` y `npm run build`. Todo pasa y `arena.html` pesa menos de 8 MB. Con `soldier.glb` estropeado a propósito, el menú enseña «No se ha podido cargar «soldier»».
-- [ ] **Paso 6:** commit `[ARENA-F4-T1]: Load the models inside the single file`.
+- [x] **Paso 5:** `npm run check` y `npm run build`. Todo pasa y `arena.html` pesa menos de 8 MB. Con `soldier.glb` estropeado a propósito, el menú enseña «No se ha podido cargar «soldier»».
+- [x] **Paso 6:** commit `[ARENA-F4-T1]: Load the models inside the single file`.
 
 ### Tarea 2: soldados que andan, corren y caen
 
@@ -117,9 +118,9 @@ export const loadKit = async (progress: (part: number) => void): Promise<Kit> =>
 - Usa: `Kit` de `view/assets.ts`; `Fighter` de `sim/game.ts`.
 - Da: `gait(vx, vz, look, back): Gait`.
 - Da: `makeSoldier(kit, team: number): Soldier`, con `root: Group`, `frame(f: Fighter, at: Vec, dt: number): void`, `shoot(): void`, `flinch(head: boolean): void`, `die(): void`, `rise(): void`, `muzzle(out: Vector3): Vector3` y `bone(name: string): Object3D`.
-- `fight` suma `kill(victim: number): void` y `spawn(who: number): void`; `shot` recibe además `head: boolean`.
+- `fight.shot` recibe el aviso entero de `sim/`; `fight.reset()` quita los cuerpos al empezar otra partida. Quién cae y quién vuelve se sabe por `Fighter.dead`, sin avisos aparte.
 
-- [ ] **Paso 1: escribir la prueba**
+- [x] **Paso 1: escribir la prueba**
 
 ```ts fichero tests/gait.test.ts
 import { test } from 'node:test';
@@ -142,8 +143,8 @@ test('las piernas giran hacia donde va', () => {
 test('yendo justo de lado no cambia de adelante a atrás en cada paso', () => { for (const s of [-.3, .3]) { assert.equal(gait(-10, s, 0, false).back, false); assert.equal(gait(-10, s, 0, true).back, true); } });
 ```
 
-- [ ] **Paso 2:** `node --test tests/gait.test.ts`. Debe fallar: no existe `view/gait.ts`.
-- [ ] **Paso 3: escribirlo**
+- [x] **Paso 2:** `node --test tests/gait.test.ts`. Debe fallar: no existe `view/gait.ts`.
+- [x] **Paso 3: escribirlo**
 
 ```ts fichero view/gait.ts
 /** De cómo se mueve un cuerpo a cómo mueve las piernas. Sin pantalla. */
@@ -168,24 +169,24 @@ export const gait = (vx: number, vz: number, look: number, back: boolean): Gait 
 };
 ```
 
-- [ ] **Paso 4:** `node --test tests/gait.test.ts`. Debe pasar.
-- [ ] **Paso 5: `view/soldier.ts`.** Cada clip se parte en piernas (`Hips`, `UpLeg`, `Leg`, `Foot`, `ToeBase`) y torso (lo demás). Por orden, en cada imagen:
+- [x] **Paso 4:** `node --test tests/gait.test.ts`. Debe pasar.
+- [x] **Paso 5: `view/soldier.ts`.** Cada clip se parte en piernas (`Hips`, `UpLeg`, `Leg`, `Foot`, `ToeBase`) y torso (lo demás). Por orden, en cada imagen:
   1. Piernas: los pesos de `gait` se suavizan a 12 por segundo. Andar, trotar y correr comparten fase, que avanza `beat * dt`; no usan el tiempo del mezclador. Al cargar se busca en cada uno en qué fase apoya el pie izquierdo y se corrige, para que casen.
   2. En el aire, tras 0,08 s, entra `Jump_Loop`; al caer a más de 6 m/s, `Jump_Land` durante 0,25 s.
   3. `Hips` gira `turn` alrededor de la vertical y `Spine02` recupera la orientación de apuntar, dejando un 15 % del vaivén de la carrera (nada, si va de lado).
-  4. Altura de la mirada: mezcla de `Pistol_Aim_Up`, `Neutral` y `Down` según `pitch`, más un giro del torso con lo que falte.
+  4. Altura de la mirada: mezcla de `Pistol_Aim_Up`, `Neutral` y `Down` según `pitch`, más un giro de torso y hombros con lo que falte.
   5. `shoot` y `flinch` se suman encima, solo en el torso.
   6. La raíz se gira `look + π`: el modelo mira hacia +Z y el juego, hacia -Z.
   - `die` lanza `Death01` a cuerpo entero, a 1,6 veces su velocidad. `rise` lo devuelve a la postura de apuntar sin mezcla.
-  - El color de equipo entra en el sombreador con la marca `team`, como en la prueba.
-- [ ] **Paso 6: `view/fight.ts`.** Cada bot tiene dos soldados. `kill` hace caer al que se ve y lo deja 5 segundos en el suelo; `spawn` usa el otro. Se borran `makeDoll` y lo que solo usaba él.
-- [ ] **Paso 7: `scripts/soldier.ts`**, que abre el juego y falla si no se cumple:
+  - El color de equipo entra en el sombreador con esa máscara.
+- [x] **Paso 6: `view/fight.ts`.** Cada bot tiene dos soldados. Al morir cae el que se ve y se queda 5 segundos en el suelo; al reaparecer se usa el otro. Se borran `makeDoll` y lo que solo usaba él.
+- [x] **Paso 7: `scripts/soldier.ts`**, que abre el juego y falla si no se cumple:
   - Pie apoyado (el más bajo, a menos de 2 cm de su mínimo) a menos de 1 m/s del suelo a 10 m/s, hacia delante, atrás, a los dos lados y en diagonal; y a menos de 0,2 m/s a 1,5 m/s.
   - Centro de la cabeza, a menos de 0,24 m del eje y entre 1,42 y 1,84 m de alto, en esos casos, quieto y mirando arriba y abajo. En salto y caída se mide y se anota: si no cumple, se corrige la postura, no la zona.
   - Al caer, ningún hueso queda por debajo del suelo ni a más de 0,35 m.
   - Capturas de cada caso en la carpeta que se le pase.
-- [ ] **Paso 8:** `npm run check`, `node scripts/look.ts dist/capturas` y `node scripts/soldier.ts dist/capturas`. Todo bien y al menos 60 imágenes por segundo. Mirar las capturas.
-- [ ] **Paso 9:** commit `[ARENA-F4-T2]: Replace the boxes with animated soldiers`.
+- [x] **Paso 8:** `npm run check`, `node scripts/look.ts dist/capturas` y `node scripts/soldier.ts dist/capturas`. Todo bien y al menos 60 imágenes por segundo. Mirar las capturas.
+- [x] **Paso 9:** commit `[ARENA-F4-T2]: Replace the boxes with animated soldiers`.
 - [ ] **Parada: el usuario lo prueba.**
 
 ### Tarea 3: brazos y pistola

@@ -2,6 +2,8 @@
 
 ## Sin publicar
 
+- **Soldados realistas** en vez de muñecos de cajas: andan, corren, saltan, apuntan, acusan los tiros y caen.
+
 ## 0.3.0 (2026-12-27)
 
 - **Partida completa** contra Nova, Kilo y Brasa: cuenta atrás, 15 bajas o 5 minutos, desempate, clasificación con Tab y pantalla final con la puntería.

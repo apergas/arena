@@ -9,6 +9,7 @@ import { GIVES } from '../sim/items.ts';
 import { makeMatch, play } from '../sim/match.ts';
 import { BODY, MAX, TICK, makeBody } from '../sim/move.ts';
 import { makeNav } from '../sim/nav.ts';
+import { loadKit } from './assets.ts';
 import { makeBoard } from './board.ts';
 import { makeFight } from './fight.ts';
 import { makeShelf } from './items.ts';
@@ -16,6 +17,8 @@ import { makeScene } from './scene.ts';
 import { hush, sound, wake } from './sound.ts';
 
 const $ = <E extends HTMLElement>(q: string): E => document.querySelector<E>(q)!;
+/** Hasta que no está todo cargado no se puede jugar. */
+const kit = await loadKit(part => { $('#play').textContent = `Cargando ${Math.round(part * 100)} %`; }).catch((e: Error) => { $('#play').textContent = 'No se puede jugar'; $('#note').textContent = `${e.message}. Recarga la página para volver a intentarlo.`; throw e; });
 const arena = makeArena(), { scene, frame } = makeScene(arena), canvas = $<HTMLCanvasElement>('#screen'), note = $('#note');
 const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFShadowMap; renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = .95;
@@ -40,13 +43,13 @@ addEventListener('resize', resize); resize();
 const keys = new Set<string>(), held = (...codes: string[]): number => Number(codes.some(c => keys.has(c)));
 const word = (): Level => { try { const v = localStorage.getItem('arena.level'); return v && v in SKILL ? v as Level : 'normal'; } catch { return 'normal'; } };
 let level = word();
-const nav = makeNav(arena), start = () => makeMatch(arena, nav, level, (Math.random() * 2 ** 31) | 0), fight = makeFight(scene, camera), board = makeBoard();
+const nav = makeNav(arena), start = () => makeMatch(arena, nav, level, (Math.random() * 2 ** 31) | 0), fight = makeFight(scene, camera, kit), board = makeBoard();
 let match = start(), game = match.game, me = game.fighters[0]!; const shelf = makeShelf(scene, game.items);
 let yaw = me.look, pitch = 0, playing = false, hold = false, tap = 0;
 const release = (): void => { keys.clear(); hold = false; tap = 0; document.body.classList.remove('tab'); };
 /** Se ha empezado a jugar: hasta que acabe o se deje, la dificultad no se toca. */
 const begun = (on: boolean): void => { document.body.classList.toggle('begun', on); $<HTMLFieldSetElement>('fieldset').disabled = on; $('#play').textContent = on ? 'Seguir' : 'Jugar'; };
-const renew = (): void => { match = start(); game = match.game; me = game.fighters[0]!; game.news.length = 0; yaw = me.look; pitch = 0; eye = me.body.pos[1]; dip = 0; debt = 0; feed.replaceChildren(); document.body.classList.remove('over'); begun(false); };
+const renew = (): void => { match = start(); game = match.game; me = game.fighters[0]!; game.news.length = 0; yaw = me.look; pitch = 0; eye = me.body.pos[1]; dip = 0; debt = 0; feed.replaceChildren(); fight.reset(); document.body.classList.remove('over'); begun(false); };
 const set = (on: boolean): void => { playing = on; release(); document.body.classList.toggle('playing', on); if (on) { begun(true); wake(); } else if (match.phase !== 'end') hush(); };
 for (const r of document.querySelectorAll<HTMLInputElement>('[name=level]')) { r.checked = r.value === level; r.addEventListener('change', () => { level = r.value as Level; renew(); try { localStorage.setItem('arena.level', level); } catch { /* se juega igual */ } }); }
 /** Los botones tardan un segundo en servir: quien acaba disparando no debe pulsarlos sin querer. */
@@ -80,7 +83,7 @@ const bearing = (p: Vec): number => { const a = Math.atan2(me.body.pos[0] - p[0]
 const take = $('#take'), vest = $('#health span');
 const tell = (n: Happening): void => {
   if (n.type === 'shot') {
-    const mine = n.who === me.id; fight.shot(n.from, n.to, n.normal, n.hit !== null, mine, n.who, n.hit === me.id);
+    const mine = n.who === me.id; fight.shot(n, me.id);
     sound.shot(mine ? 0 : Math.hypot(...n.from.map((v, i) => v - me.body.pos[i]!)), mine ? 0 : -Math.sin(bearing(n.from)) * .8);
     if (mine && n.hit !== null) { mark.classList.toggle('head', n.head); pulse(mark, .22); sound.hit(n.head); }
     if (n.hit === me.id) { from.style.rotate = `${-bearing(n.from)}rad`; pulse(from, .9); pulse(blood, .5); sound.hurt(); }
@@ -121,6 +124,7 @@ const tick = (now: number): void => {
   if (playing) { debt += dt; while (debt >= TICK && match.phase !== 'end') { step(); debt -= TICK; } }
   draw(dt);
 };
+begun(false); $<HTMLButtonElement>('#play').disabled = false;
 game.news.length = 0; requestAnimationFrame(t => { last = t; tick(t); });
 // Para las pruebas en el navegador.
-Object.assign(window, { arena: { get match() { return match; }, get game() { return game; }, get me() { return me; }, get yaw() { return yaw; }, get frames() { return frames; }, look(at: Vec, y: number, p: number): void { me.body = makeBody(at); me.before = [...at]; eye = at[1]; yaw = y; pitch = p; } } });
+Object.assign(window, { arena: { fight, get match() { return match; }, get game() { return game; }, get me() { return me; }, get yaw() { return yaw; }, get frames() { return frames; }, look(at: Vec, y: number, p: number): void { me.body = makeBody(at); me.before = [...at]; eye = at[1]; yaw = y; pitch = p; } } });
