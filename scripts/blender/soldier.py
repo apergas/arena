@@ -211,6 +211,8 @@ body.data = fine.data.copy()
 body.name = 'Soldier'
 scene.collection.objects.link(body)
 fine.modifiers.clear()
+# Las manos de cerca se hacen con esta malla, sin aligerar: las usa hands.py.
+bpy.data.libraries.write(f'{SRC}/soldier/fine.blend', {fine}, compress=True)
 keep = body.vertex_groups.new(name='keep')
 groups = {body.vertex_groups[n].index for n in ('LeftHand', 'RightHand', 'Head', 'headfront')}
 for v in body.data.vertices:

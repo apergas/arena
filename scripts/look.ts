@@ -10,7 +10,7 @@ const url = pathToFileURL(join(import.meta.dirname, '../dist/arena.html')).href;
 const browser = await chromium.launch({ channel: 'chromium', args: ['--use-angle=metal', '--enable-gpu'] });
 let bad = 0; const fail = (what: string): void => { bad++; console.log('MAL', what); };
 type Mob = { body: { pos: number[]; vel: number[] }; before: number[]; look: number; pitch: number; health: number; dead: number; kills: number; mind: unknown };
-type Hook = { match: { phase: string; left: number; rules: { kills: number } }; game: { fighters: Mob[]; items: { kind: string; wait: number }[] }; me: Mob; yaw: number; look(at: number[], yaw: number, pitch: number): void };
+type Hook = { match: { phase: string; left: number; rules: { kills: number } }; game: { fighters: Mob[]; items: { kind: string; wait: number }[] }; me: Mob; yaw: number; frames: number; fight: { hands: { clearance(height: number): number }; shot(n: object, me: number): void }; look(at: number[], yaw: number, pitch: number): void };
 try {
   const page = await browser.newPage({ viewport: { width: 1600, height: 900 } });
   page.on('pageerror', e => fail(e.message)); page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') fail(m.text()); });
@@ -38,6 +38,10 @@ try {
   for (let k = 0; k < 3; k++) { await page.mouse.down(); await page.waitForTimeout(40); await page.mouse.up(); await page.waitForTimeout(170); } await shot('baja');
   const e = await see(); if (e.kills !== 1 || !e.dead) fail(`cuatro tiros no eliminan: ${JSON.stringify(e)}`);
   await go([0, 3.01, 4], Math.PI / 2, -.4); await page.mouse.down(); await page.waitForTimeout(1000); await page.mouse.up(); await shot('agujeros');
+  // Los brazos: no tapan el centro ni se meten en la pared. Y un tiro a cada material.
+  const gap = await page.evaluate(() => (window as unknown as { arena: Hook }).arena.fight.hands.clearance(innerHeight)); if (gap < 40) fail(`la pistola pasa a ${gap.toFixed(0)} píxeles del centro`);
+  await go([-21.6, .01, 9], Math.PI / 2); await page.waitForTimeout(200); await shot('pegado');
+  for (const [name, at, yaw, pitch] of [['hormigon', [0, .01, 19], Math.PI, 0], ['metal', [10, .01, -1.5], 0, -.4], ['madera', [10, 1.21, -2], 0, 0]] as const) { await go([...at], yaw, pitch); await page.waitForTimeout(150); await page.mouse.down(); await page.waitForTimeout(60); await page.mouse.up(); await shot(`tiro-${name}`); await page.waitForTimeout(200); }
   // Botiquín, armadura y tabulador.
   await page.evaluate(() => { (window as unknown as { arena: Hook }).arena.me.health = 40; }); await go([0, .01, 5], 0, -.1); await page.waitForTimeout(300); await shot('botiquin'); await page.keyboard.down('KeyW'); await page.waitForTimeout(700); await page.keyboard.up('KeyW'); if ((await see()).health !== 90) fail(`el botiquín grande deja ${(await see()).health}`);
   await go([0, 3.01, 3], 0, -.2); await page.waitForTimeout(300); await shot('armadura'); await page.keyboard.down('KeyW'); await page.waitForTimeout(500); await page.keyboard.up('KeyW'); if (!(await page.textContent('#health'))?.includes('50 armadura')) fail('no se ve la armadura');
@@ -56,6 +60,9 @@ try {
   await go([0, 3.01, 4], 0, 0); let hurt = 0; for (let k = 0; k < 60 && !hurt; k++) { await page.waitForTimeout(100); if ((await see()).health < 100) { hurt = 1; await shot('herido'); } } if (!hurt) fail('el bot no acierta en seis segundos a quien se queda quieto');
   const rate = await page.evaluate(() => new Promise<number>(ok => { let n = 0; const t = performance.now(); const f = () => { n++; if (performance.now() - t > 2000) ok(n / 2); else requestAnimationFrame(f); }; requestAnimationFrame(f); }));
   console.log(`${rate.toFixed(0)} imágenes por segundo a 1600×900; saltando, ${(b.speed * 3.6).toFixed(0)} km/h`); if (rate < 55) fail('va lento');
+  // Los cuatro disparando a la vez durante diez segundos.
+  const busy = await page.evaluate(() => new Promise<number>(ok => { const { arena: g } = window as unknown as { arena: Hook }, t = performance.now(), n = g.frames; const id = setInterval(() => { for (let k = 0; k < 4; k++) { const a = Math.random() * 6.3; g.fight.shot({ type: 'shot', who: k, from: [0, 4.6, 0], to: [Math.cos(a) * 21.9, 1 + Math.random() * 8, Math.sin(a) * 21.9], normal: [-Math.sign(Math.cos(a)), 0, 0], hit: null, head: false }, 0); } if (performance.now() - t > 10000) { clearInterval(id); ok((g.frames - n) / 10); } }, 150); }));
+  console.log(`${busy.toFixed(0)} con los cuatro disparando`); if (busy < 55) fail('los disparos lo hacen ir lento');
   await page.evaluate(() => document.exitPointerLock()); await page.waitForTimeout(200); if (await page.evaluate(() => document.body.classList.contains('playing'))) fail('no se pausa');
 } finally { await browser.close(); }
 console.log(bad ? `${bad} fallos` : 'Todo bien'); process.exitCode = bad ? 1 : 0;

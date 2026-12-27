@@ -198,12 +198,12 @@ export const gait = (vx: number, vz: number, look: number, back: boolean): Gait 
 - Da: `Kit.hands: GLTF`, con los nodos `Gun`, `Slide`, `Trigger`, `Muzzle` y `Eject`.
 - Da: `makeHands(kit, camera): Hands`, con `frame(dt, yaw, pitch, speed, ground, dip)`, `shoot()`, `muzzle(out)`, `eject(out)` y `show(on: boolean)`.
 
-- [ ] **Paso 1:** ampliar `tests/assets.test.ts`: `hands.glb` tiene los cinco nodos, 25.000 triángulos como mucho y menos de 3 MB. Debe fallar.
-- [ ] **Paso 2: `hands.py`.** Pistola propia de 19 cm de largo, 13 de alto y 3 de ancho: corredera con estrías, cañón, armazón, guardamonte, gatillo, empuñadura con textura y miras de tres puntos, con cantos biselados a 0,6 mm. Sin marcas ni copia de un modelo real. Brazos con manga de camuflaje y guantes con dedos de tres falanges, agarrando con las dos manos.
-- [ ] **Paso 3: `hands.ts`.** Balanceo con los pasos (0,7 cm), retraso al girar (5 cm como mucho), bajada al caer y retroceso de 7 cm y 18° que vuelve en 0,15 s. La corredera retrocede 3 cm en 0,04 s. Se dibuja en una capa aparte, después de borrar la profundidad, para no atravesar paredes, y con campo de visión fijo de 55°.
-- [ ] **Paso 4:** los soldados llevan la misma pistola en la mano derecha.
-- [ ] **Paso 5:** en `look.ts`, capturas quieto, corriendo, disparando y pegado a una pared; y comprobar que ningún vértice de la pistola cae a menos de 40 píxeles del centro.
-- [ ] **Paso 6:** `npm run check`, `look.ts`, mirar capturas y commit `[ARENA-F4-T3]: Add first person arms and a detailed pistol`.
+- [x] **Paso 1:** ampliar `tests/assets.test.ts`: `hands.glb` tiene los cinco nodos, 25.000 triángulos como mucho y menos de 3 MB. Debe fallar.
+- [x] **Paso 2: `hands.py`.** Pistola propia de 19 cm de largo, 13 de alto y 3 de ancho: corredera con estrías, cañón, armazón, guardamonte, gatillo, empuñadura con textura y miras de tres puntos, con cantos biselados a 0,6 mm. Sin marcas ni copia de un modelo real. Brazos con manga de camuflaje y guantes con dedos de tres falanges, agarrando con las dos manos.
+- [x] **Paso 3: `hands.ts`.** Balanceo con los pasos (0,7 cm), retraso al girar (5 cm como mucho), bajada al caer y retroceso de 7 cm y 18° que vuelve en 0,15 s. La corredera retrocede 3 cm en 0,04 s. Se dibuja en una capa aparte, después de borrar la profundidad, para no atravesar paredes, y con campo de visión fijo de 55°.
+- [x] **Paso 4:** los soldados llevan la misma pistola en la mano derecha.
+- [x] **Paso 5:** en `look.ts`, capturas quieto, corriendo, disparando y pegado a una pared; y comprobar que ningún vértice de la pistola cae a menos de 40 píxeles del centro.
+- [x] **Paso 6:** `npm run check`, `look.ts`, mirar capturas y commit `[ARENA-F4-T3]: Add first person arms and a detailed pistol`.
 
 ### Tarea 4: efectos
 
@@ -213,7 +213,7 @@ export const gait = (vx: number, vz: number, look: number, back: boolean): Gait 
 - Da: `type Surface = 'concrete' | 'metal' | 'wood'`; `SURFACE: Record<Kind, Surface>`; `surfaceAt(boxes: Box[], p: Vec): Surface`, la de la caja más cercana al punto.
 - Da: `makeEffects(scene): Effects`, con `muzzle(at, dir)`, `trace(from, to)`, `impact(at, normal, surface)`, `blood(at, dir)`, `casing(at, vel, floor)`, `dust(at, force)` y `frame(dt)`.
 
-- [ ] **Paso 1: escribir la prueba**
+- [x] **Paso 1: escribir la prueba**
 
 ```ts fichero tests/surface.test.ts
 import { test } from 'node:test';
@@ -228,8 +228,8 @@ test('cada sitio suena y salta como lo que es', () => {
 });
 ```
 
-- [ ] **Paso 2:** ejecutarla; debe fallar.
-- [ ] **Paso 3: escribirlo**
+- [x] **Paso 2:** ejecutarla; debe fallar.
+- [x] **Paso 3: escribirlo**
 
 ```ts fichero view/surface.ts
 /** De qué material es cada parte del mapa: decide el polvo, las chispas y el sonido. */
@@ -244,8 +244,8 @@ export const surfaceAt = (boxes: Box[], p: Vec): Surface => {
 };
 ```
 
-- [ ] **Paso 4:** ejecutarla; debe pasar.
-- [ ] **Paso 5: `effects.ts`.** Todo sale de reservas fijas, como ahora: disparar no crea nada. Texturas de humo, polvo y agujeros dibujadas con código. Cantidades:
+- [x] **Paso 4:** ejecutarla; debe pasar.
+- [x] **Paso 5: `effects.ts`.** Todo sale de reservas fijas, como ahora: disparar no crea nada. Texturas de humo, polvo y agujeros dibujadas con código. Cantidades:
 
 | Efecto | Qué se ve | Dura |
 |---|---|---|
@@ -258,8 +258,8 @@ export const surfaceAt = (boxes: Box[], p: Vec): Surface => {
 | Casquillo | Sale a la derecha, rebota dos veces | 3 s |
 
   Los tiros que pasan de 14 m de alto se cortan ahí, donde estará el techo.
-- [ ] **Paso 6:** capturas de un tiro a hormigón, metal, madera y rival. Con los cuatro disparando a la vez durante 10 segundos, 60 imágenes por segundo.
-- [ ] **Paso 7:** commit `[ARENA-F4-T4]: Add smoke, sparks, casings and dust`.
+- [x] **Paso 6:** capturas de un tiro a hormigón, metal, madera y rival. Con los cuatro disparando a la vez durante 10 segundos, 60 imágenes por segundo.
+- [x] **Paso 7:** commit `[ARENA-F4-T4]: Add smoke, sparks, casings and dust`.
 
 ### Tarea 5: nave industrial
 

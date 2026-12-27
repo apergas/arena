@@ -19,11 +19,8 @@ const STEPS = ['Pistol_Idle_Loop', 'Walk_Loop', 'Jog_Fwd_Loop', 'Sprint_Loop', '
 /** Segundos de la flexión al caer y de cada sacudida. */
 const LAND = .3;
 
-const makeGun = (): T.Group => {
-  const g = new T.Group(), steel = new T.MeshStandardMaterial({ color: 0x24272b, metalness: .7, roughness: .45 }), grip = new T.MeshStandardMaterial({ color: 0x17181a, roughness: .85 });
-  const part = (w: number, h: number, d: number, y: number, z: number, skin: T.Material): void => { const m = new T.Mesh(new T.BoxGeometry(w, h, d), skin); m.position.set(0, y, z); m.castShadow = true; g.add(m); };
-  part(.028, .034, .19, .045, .055, steel); part(.026, .02, .15, .018, .045, steel); part(.028, .1, .042, -.03, -.012, grip); part(.02, .006, .05, -.012, .045, steel); return g;
-};
+/** La misma pistola que lleva el jugador, sin los brazos. */
+const makeGun = (kit: Kit): T.Object3D => { const g = kit.hands.scene.getObjectByName('Gun')!.clone(); g.getObjectByName('Muzzle')!.clear(); g.traverse(o => { o.castShadow = true; }); return g; };
 
 /** El color va solo donde dice la máscara, que viaja en el hueco de la luz propia. */
 const paint = (from: T.MeshStandardMaterial, team: number): T.MeshStandardMaterial => {
@@ -54,14 +51,14 @@ export const makeSoldier = (kit: Kit, team: number): Soldier => {
   const legs = STEPS.map(n => clip(n, true)), aims = AIMS.map(n => clip(n, false)), kick = clip('Pistol_Shoot', false, true), chest = clip('Hit_Chest', false, true), skull = clip('Hit_Head', false, true), death = clip('Death01', null);
   /** El tiempo de cada animación lo ponemos nosotros: el mezclador solo mezcla. */
   const put = (a: T.AnimationAction, weight: number, time: number): void => { a.setEffectiveWeight(weight); a.time = Math.min(time, a.getClip().duration - 1e-4); };
-  const gun = makeGun(), tip = new T.Object3D(); tip.position.set(0, .045, .16); gun.add(tip);
+  const gun = makeGun(kit), tip = gun.getObjectByName('Muzzle')!, held = gun.getObjectByName('Grip')!.position;
   const base = new T.Quaternion(), q = new T.Quaternion(), r = new T.Quaternion(), s = new T.Quaternion(), v = new T.Vector3(), w = new T.Vector3();
 
   // Postura de apuntar: de ella salen la orientación del torso, el sitio de la pistola y cuánto suben las otras dos.
   const pose = (k: number): number => { aims.forEach((a, i) => put(a, Number(i === k), 0)); put(legs[0]!, 1, 0); mixer.update(0); root.updateMatrixWorld(true); hand.getWorldPosition(v); bone('RightArm').getWorldPosition(w); return Math.atan2(v.y - w.y, Math.hypot(v.x - w.x, v.z - w.z)); };
   const low = pose(0), high = pose(2), level = pose(1); body.getWorldQuaternion(base);
   const aimed = spine.getWorldQuaternion(new T.Quaternion());
-  hand.getWorldPosition(v); hand.add(gun); hand.updateWorldMatrix(true, false); new T.Matrix4().copy(hand.matrixWorld).invert().multiply(new T.Matrix4().makeTranslation(v.x + .028, v.y + .012, v.z + .088)).decompose(gun.position, gun.quaternion, gun.scale);
+  hand.getWorldPosition(v); hand.add(gun); hand.updateWorldMatrix(true, false); new T.Matrix4().copy(hand.matrixWorld).invert().multiply(new T.Matrix4().makeRotationY(Math.PI).setPosition(v.x + held.x, v.y - held.y, v.z + held.z)).decompose(gun.position, gun.quaternion, gun.scale);
 
   // El mezclador no reescribe un hueso si su animación no cambia: antes de mezclar se quita lo que se le añadió la vez anterior.
   const moved = [hips, spine, ...arms].map(b => ({ b, clean: b.quaternion.clone() }));

@@ -19,7 +19,7 @@ import { hush, sound, wake } from './sound.ts';
 const $ = <E extends HTMLElement>(q: string): E => document.querySelector<E>(q)!;
 /** Hasta que no está todo cargado no se puede jugar. */
 const kit = await loadKit(part => { $('#play').textContent = `Cargando ${Math.round(part * 100)} %`; }).catch((e: Error) => { $('#play').textContent = 'No se puede jugar'; $('#note').textContent = `${e.message}. Recarga la página para volver a intentarlo.`; throw e; });
-const arena = makeArena(), { scene, frame } = makeScene(arena), canvas = $<HTMLCanvasElement>('#screen'), note = $('#note');
+const arena = makeArena(), { scene, frame, sunAt } = makeScene(arena), canvas = $<HTMLCanvasElement>('#screen'), note = $('#note');
 const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFShadowMap; renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = .95;
 const camera = new T.PerspectiveCamera(75, 1, .08, 200); camera.rotation.order = 'YXZ';
@@ -43,7 +43,7 @@ addEventListener('resize', resize); resize();
 const keys = new Set<string>(), held = (...codes: string[]): number => Number(codes.some(c => keys.has(c)));
 const word = (): Level => { try { const v = localStorage.getItem('arena.level'); return v && v in SKILL ? v as Level : 'normal'; } catch { return 'normal'; } };
 let level = word();
-const nav = makeNav(arena), start = () => makeMatch(arena, nav, level, (Math.random() * 2 ** 31) | 0), fight = makeFight(scene, camera, kit), board = makeBoard();
+const nav = makeNav(arena), start = () => makeMatch(arena, nav, level, (Math.random() * 2 ** 31) | 0), fight = makeFight(scene, camera, kit, arena, sunAt), board = makeBoard();
 let match = start(), game = match.game, me = game.fighters[0]!; const shelf = makeShelf(scene, game.items);
 let yaw = me.look, pitch = 0, playing = false, hold = false, tap = 0;
 const release = (): void => { keys.clear(); hold = false; tap = 0; document.body.classList.remove('tab'); };
@@ -97,7 +97,7 @@ const tell = (n: Happening): void => {
 const step = (): void => {
   const b = me.body, fall = b.vel[1], was = b.ground, up = b.launched, shots = me.since, stage = match.phase, sec = Math.ceil(match.left); play(match, input()); tap = me.since < shots ? 0 : Math.max(0, tap - TICK);
   if (me.body === b && !me.dead) {
-    if (b.ground && !was && fall < -6) { dip = Math.min(.22, -fall * .011); sound.land(Math.min(1, -fall / 18)); }
+    if (b.ground && !was && fall < -6) { dip = Math.min(.22, -fall * .011); sound.land(Math.min(1, -fall / 18)); fight.land(b.pos, Math.min(1, -fall / 18)); }
     if (b.launched >= 0 && up < 0) sound.pad(); else if (!b.ground && was && b.vel[1] > 5) sound.jump();
     if (b.ground) { tread += Math.hypot(b.vel[0], b.vel[2]) * TICK; if (tread > 2.9) { tread = 0; sound.step(); } }
   }
@@ -115,7 +115,7 @@ const draw = (dt: number): void => {
   camera.position.set(p[0], eye + BODY.eye - dip - down, p[2]); camera.rotation.set(pitch, yaw, me.dead ? .25 : 0);
   const s = Math.hypot(me.body.vel[0], me.body.vel[2]); meter.textContent = String(Math.round(s * 3.6)); bar.style.transform = `scaleX(${Math.min(1, s / MAX)})`;
   life.querySelector('b')!.textContent = String(me.health); vest.textContent = me.armour ? `${me.armour} armadura` : ''; life.classList.toggle('low', me.health <= 25); document.body.classList.toggle('dead', me.dead > 0);
-  fight.frame(game.fighters, me.id, between, dt, yaw, pitch, s, me.body.ground); shelf(game.items, time); board.frame(match); frame(time); renderer.render(scene, camera); frames++;
+  fight.frame(game.fighters, me.id, between, dt, yaw, pitch, s, me.body.ground, dip); shelf(game.items, time); board.frame(match); frame(time); renderer.render(scene, camera); fight.hands.render(renderer); frames++;
 };
 const tick = (now: number): void => {
   requestAnimationFrame(tick);

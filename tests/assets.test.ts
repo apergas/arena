@@ -18,3 +18,9 @@ test('el soldado trae todos los movimientos y no pesa de más', () => {
   for (const n of ['Idle_Loop', 'Walk_Loop', 'Jog_Fwd_Loop', 'Sprint_Loop', 'Jump_Start', 'Jump_Loop', 'Jump_Land', 'Pistol_Idle_Loop', 'Pistol_Shoot', 'Pistol_Aim_Up', 'Pistol_Aim_Neutral', 'Pistol_Aim_Down', 'Hit_Chest', 'Hit_Head', 'Death01']) assert.ok(names.includes(n), `falta ${n}`);
   const parts = j.meshes.flatMap(m => m.primitives); assert.ok(parts.reduce((n, p) => n + j.accessors[p.indices]!.count / 3, 0) <= 20000); assert.ok(j.materials.some(m => m.emissiveTexture), 'falta la máscara de equipo'); assert.ok(b.length < 4e6);
 });
+
+test('brazos y pistola traen sus piezas y no pesan de más', () => {
+  const b = readFileSync(join(root, 'hands.glb')), j = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString()) as { nodes: { name: string }[]; accessors: { count: number }[]; meshes: { primitives: { indices: number }[] }[] };
+  for (const n of ['Gun', 'Slide', 'Trigger', 'Muzzle', 'Eject', 'Grip', 'Arms']) assert.ok(j.nodes.some(x => x.name === n), `falta ${n}`);
+  assert.ok(j.meshes.flatMap(m => m.primitives).reduce((n, p) => n + j.accessors[p.indices]!.count / 3, 0) <= 25000); assert.ok(b.length < 3e6);
+});

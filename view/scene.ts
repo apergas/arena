@@ -1,6 +1,6 @@
 /** Dibuja el mapa. En este paso son cajas grises con cuadrícula de un metro, para notar la velocidad y las distancias. */
 import * as T from 'three';
-import type { Arena, Kind } from '../sim/map.ts';
+import type { Arena, Kind, Vec } from '../sim/map.ts';
 
 const TINT: Record<Kind, number> = { floor: 0x8d949c, wall: 0xa9b0b8, low: 0xb9c4d1, high: 0xd6cdbf, step: 0xc3c7cc, crate: 0x7b8794 };
 
@@ -12,7 +12,7 @@ const grid = (): T.Texture => {
   const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t;
 };
 
-export const makeScene = (arena: Arena): { scene: T.Scene; frame: (time: number) => void } => {
+export const makeScene = (arena: Arena): { scene: T.Scene; frame: (time: number) => void; sunAt: (p: Vec) => number } => {
   const scene = new T.Scene(); scene.background = new T.Color(0xaebccb); scene.fog = new T.Fog(0xaebccb, 45, 120);
   const map = grid(), skins = new Map<Kind, T.MeshLambertMaterial>();
   for (const b of arena.boxes) {
@@ -34,5 +34,7 @@ export const makeScene = (arena: Arena): { scene: T.Scene; frame: (time: number)
   scene.add(new T.HemisphereLight(0xe4efff, 0x8b8478, 2.1));
   const sun = new T.DirectionalLight(0xfff1d8, 2.3); sun.position.set(18, 40, 12); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -.0004; sun.shadow.normalBias = .03;
   Object.assign(sun.shadow.camera, { left: -34, right: 34, top: 34, bottom: -34, near: 1, far: 90 }); scene.add(sun);
-  return { scene, frame: time => { for (const r of rings) { const f = (time * .7 + r.userData.phase) % 1; r.position.y = r.userData.y + .1 + f * 1.3; r.scale.setScalar(1 - f * .35); (r.material as T.MeshBasicMaterial).opacity = (1 - f) * .85; } } };
+  /** Si entre el punto y el sol hay algo del mapa, está a la sombra. */
+  const to = sun.position.clone().normalize().toArray(), sunAt = (p: Vec): number => arena.boxes.some(b => { let near = 0, far = 99; for (let i = 0; i < 3; i++) { const x = (b.min[i]! - p[i]!) / to[i]!, y = (b.max[i]! - p[i]!) / to[i]!; near = Math.max(near, Math.min(x, y)); far = Math.min(far, Math.max(x, y)); } return near < far; }) ? 0 : 1;
+  return { scene, sunAt, frame: time => { for (const r of rings) { const f = (time * .7 + r.userData.phase) % 1; r.position.y = r.userData.y + .1 + f * 1.3; r.scale.setScalar(1 - f * .35); (r.material as T.MeshBasicMaterial).opacity = (1 - f) * .85; } } };
 };
