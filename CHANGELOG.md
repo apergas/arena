@@ -2,6 +2,8 @@
 
 ## Sin publicar
 
+## 0.4.0 (2026-12-27)
+
 - **Soldados realistas** en vez de muñecos de cajas: andan, corren, saltan, apuntan, acusan los tiros y caen.
 - **Bots más lentos y más grandes**: van a 19, 24 o 28 km/h según la dificultad, en vez de a 36; pelean aún más despacio, y en fácil a veces se paran. Son un 12 % más altos y un 25 % más anchos, también para los tiros.
 - **Carrera natural**: sin nadie a la vista bajan el arma y mueven los brazos.

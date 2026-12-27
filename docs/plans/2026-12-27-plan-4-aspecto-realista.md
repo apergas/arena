@@ -393,7 +393,7 @@ export const makePicker = (random: () => number): (name: string, count: number) 
 - [x] **Paso 3:** `npm run check`, `look.ts`, `soldier.ts` y `matches.ts` en las tres dificultades. `look.ts` va solo, porque mide la velocidad. `git diff develop -- sim tests/bots.test.ts tests/game.test.ts tests/items.test.ts tests/match.test.ts tests/move.test.ts` solo enseña la excepción de los bots.
 - [x] **Paso 4:** documentos: cambios, cómo se preparan los recursos, tabla de versiones, y en el diseño general, lo que sustituye el paso 4.
 - [x] **Paso 5:** commit `[ARENA-F4-T8]: Record the realistic look`.
-- [ ] **Paso 6:** con el visto bueno del usuario, sacar la versión como dice el `README.md`.
+- [x] **Paso 6:** con el visto bueno del usuario, sacar la versión como dice el `README.md`.
 
 ---
 
