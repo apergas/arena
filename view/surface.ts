@@ -1,0 +1,25 @@
+/** De qué material es cada parte del mapa: decide el polvo, las chispas, el sonido y el aspecto. */
+import type { Box, Kind, Vec } from '../sim/map.ts';
+
+export type Surface = 'concrete' | 'metal' | 'wood';
+const SURFACE: Record<Kind, Surface> = { floor: 'concrete', wall: 'concrete', low: 'metal', high: 'metal', step: 'metal', crate: 'wood' };
+/** Las cajas grandes son contenedores de chapa; las demás, de madera. */
+export const isContainer = (b: Box): boolean => b.kind === 'crate' && b.max[0] - b.min[0] > 1.5;
+export const surfaceOf = (b: Box): Surface => isContainer(b) ? 'metal' : SURFACE[b.kind];
+export const surfaceAt = (boxes: Box[], p: Vec): Surface => {
+  let best: Surface = 'concrete', near = Infinity;
+  for (const b of boxes) { const d = Math.hypot(...p.map((v, i) => Math.max(b.min[i]! - v, 0, v - b.max[i]!))); if (d < near) { near = d; best = surfaceOf(b); } }
+  return best;
+};
+
+/** Altura del techo que se dibuja. Para las reglas no hay techo. */
+export const ROOF = 17;
+/** Un tiro que no da en nada acaba en el techo o en la parte alta de la nave: dónde, y hacia dónde mira lo que toca. */
+export const stopShot = (from: Vec, to: Vec, half: number): { to: Vec; normal: Vec } | null => {
+  let best = 1, normal: Vec | null = null;
+  for (const [axis, limit] of [[0, half], [0, -half], [1, ROOF], [2, half], [2, -half]] as const) {
+    const d = to[axis] - from[axis]; if (d * limit <= 0) continue;
+    const t = (limit - from[axis]) / d; if (t >= 0 && t < best) { best = t; normal = [0, 0, 0]; normal[axis] = -Math.sign(limit); }
+  }
+  return normal && { to: from.map((v, i) => v + (to[i]! - v) * best) as Vec, normal };
+};

@@ -1,7 +1,7 @@
 /** Abre el juego de verdad, lo maneja con teclado y ratón y hace capturas: node scripts/look.ts <carpeta> */
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { chromium } from 'playwright';
 
 const dir = process.argv[2] ?? 'dist/capturas'; mkdirSync(dir, { recursive: true });
@@ -9,18 +9,21 @@ const url = pathToFileURL(join(import.meta.dirname, '../dist/arena.html')).href;
 // El Chromium recortado que se usa por defecto no sabe coger el ratón.
 const browser = await chromium.launch({ channel: 'chromium', args: ['--use-angle=metal', '--enable-gpu'] });
 let bad = 0; const fail = (what: string): void => { bad++; console.log('MAL', what); };
+const weight = statSync(fileURLToPath(url)).size / 1e6; if (weight > 30) fail(`arena.html pesa ${weight.toFixed(1)} MB`);
 type Mob = { body: { pos: number[]; vel: number[] }; before: number[]; look: number; pitch: number; health: number; dead: number; kills: number; mind: unknown };
-type Hook = { match: { phase: string; left: number; rules: { kills: number } }; game: { fighters: Mob[]; items: { kind: string; wait: number }[] }; me: Mob; yaw: number; look(at: number[], yaw: number, pitch: number): void };
+type Hook = { match: { phase: string; left: number; rules: { kills: number } }; game: { fighters: Mob[]; items: { kind: string; wait: number }[] }; me: Mob; yaw: number; frames: number; sound: { meter(): { peak: number; voices: number } }; fight: { hands: { clearance(height: number): number }; shot(n: object, me: number): void }; look(at: number[], yaw: number, pitch: number): void };
 try {
   const page = await browser.newPage({ viewport: { width: 1600, height: 900 } });
   page.on('pageerror', e => fail(e.message)); page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') fail(m.text()); });
-  await page.goto(url); await page.waitForTimeout(600);
+  const opened = Date.now(); await page.goto(url); await page.waitForSelector('#play:enabled', { timeout: 20000 }); const ready = (Date.now() - opened) / 1000; if (ready > 5) fail(`tarda ${ready.toFixed(1)} s en poder jugarse`); await page.waitForTimeout(600);
   const see = () => page.evaluate(() => { const g = (window as unknown as { arena: Hook }).arena, it = g.game.fighters[1]!; return { pos: [...g.me.body.pos], speed: Math.hypot(g.me.body.vel[0]!, g.me.body.vel[2]!), yaw: g.yaw, health: g.me.health, kills: g.me.kills, bot: it.health, dead: it.dead }; });
   const go = (at: number[], yaw: number, pitch = 0) => page.evaluate(([a, y, p]) => (window as unknown as { arena: Hook }).arena.look(a as number[], y as number, p as number), [at, yaw, pitch]);
   /** Quita la cabeza al bot, para probar lo demás sin que dispare, y lo deja donde se diga. */
   const pin = (at: number[], look: number) => page.evaluate(([a, l]) => { const it = (window as unknown as { arena: Hook }).arena.game.fighters[1]!; it.mind = null; it.dead = 0; it.health = 100; it.look = l as number; it.body.pos.splice(0, 3, ...a as number[]); it.before = [...a as number[]]; }, [at, look]);
   /** Se salta la salida y manda a los demás a un rincón, sin cabeza. */
   const calm = () => page.evaluate(() => { const g = (window as unknown as { arena: Hook }).arena; g.match.phase = 'play'; g.match.left = 300; g.game.fighters.slice(1).forEach((f, i) => { f.mind = null; const at = [i % 2 ? 21 : -21, 6.01, i % 2 ? 6 + i : -6 - i]; f.body.pos.splice(0, 3, ...at); f.before = [...at]; }); });
+  /** Lo más alto que suena en los próximos milisegundos. */
+  const hear = (ms: number) => page.evaluate(ms => new Promise<number>(ok => { const g = (window as unknown as { arena: Hook }).arena, t = performance.now(); let top = 0; const id = setInterval(() => { top = Math.max(top, g.sound.meter().peak); if (performance.now() - t > ms) { clearInterval(id); ok(top); } }, 15); }), ms);
   const shown = (q: string) => page.locator(q).isVisible();
   const shot = (name: string) => page.screenshot({ path: join(dir, `${name}.png`) });
   await page.click('#play'); await page.waitForTimeout(300);
@@ -34,14 +37,24 @@ try {
   const c = await see(); if (Math.abs(c.pos[1]! - 6) > .05) fail(`la plataforma no sube al balcón: ${c.pos}`);
   // Pistola: contra un bot quieto a cinco metros, al pecho.
   await go([0, 3.01, 4], 0, -.1); await pin([0, 3.01, -1], Math.PI * .85); await page.waitForTimeout(250); await shot('rival');
-  await page.mouse.down(); await page.waitForTimeout(25); await shot('disparo'); await page.mouse.up(); await page.waitForTimeout(150); const h = await see(); if (h.bot !== 75) fail(`un tiro al pecho deja ${h.bot}`);
+  // Se suelta antes de la captura: tarda más que la cadencia y saldría otro tiro.
+  await page.mouse.down(); await page.waitForTimeout(25); await page.mouse.up(); await shot('disparo'); await page.waitForTimeout(150); const h = await see(); if (h.bot !== 75) fail(`un tiro al pecho deja ${h.bot}`);
   for (let k = 0; k < 3; k++) { await page.mouse.down(); await page.waitForTimeout(40); await page.mouse.up(); await page.waitForTimeout(170); } await shot('baja');
   const e = await see(); if (e.kills !== 1 || !e.dead) fail(`cuatro tiros no eliminan: ${JSON.stringify(e)}`);
   await go([0, 3.01, 4], Math.PI / 2, -.4); await page.mouse.down(); await page.waitForTimeout(1000); await page.mouse.up(); await shot('agujeros');
+  // Los brazos: no tapan el centro ni se meten en la pared. Y un tiro a cada material.
+  const gap = await page.evaluate(() => (window as unknown as { arena: Hook }).arena.fight.hands.clearance(innerHeight)); if (gap < 40) fail(`la pistola pasa a ${gap.toFixed(0)} píxeles del centro`);
+  await go([-21.6, .01, 9], Math.PI / 2); await page.waitForTimeout(200); await shot('pegado');
+  for (const [name, at, yaw, pitch] of [['hormigon', [0, .01, 19], Math.PI, 0], ['metal', [10, .01, -1.5], 0, -.4], ['madera', [10, 1.21, -2], 0, 0]] as const) { await go([...at], yaw, pitch); await page.waitForTimeout(150); await page.mouse.down(); await page.waitForTimeout(40); await page.mouse.up(); await shot(`tiro-${name}`); await page.waitForTimeout(200); }
+  // La nave, desde las esquinas, el centro y los balcones.
+  for (const [name, at, yaw, pitch] of [['esquina-1', [-20.5, .01, 14.5], -.9, .05], ['esquina-2', [20.5, .01, -14.5], 2.3, .05], ['esquina-3', [-20.5, 3.01, -20.5], -2.5, -.05], ['esquina-4', [20.8, 6.01, 12.5], .95, -.15], ['centro', [0, 3.01, 4.4], 0, .05], ['debajo', [0, .01, 9], 0, 0], ['balcon-este', [20.5, 6.01, 0], 1.57, -.12], ['balcon-oeste', [-20.5, 6.01, 0], -1.57, -.12]] as const) { await go([...at], yaw, pitch); await page.waitForTimeout(200); await shot(`nave-${name}`); }
   // Botiquín, armadura y tabulador.
   await page.evaluate(() => { (window as unknown as { arena: Hook }).arena.me.health = 40; }); await go([0, .01, 5], 0, -.1); await page.waitForTimeout(300); await shot('botiquin'); await page.keyboard.down('KeyW'); await page.waitForTimeout(700); await page.keyboard.up('KeyW'); if ((await see()).health !== 90) fail(`el botiquín grande deja ${(await see()).health}`);
   await go([0, 3.01, 3], 0, -.2); await page.waitForTimeout(300); await shot('armadura'); await page.keyboard.down('KeyW'); await page.waitForTimeout(500); await page.keyboard.up('KeyW'); if (!(await page.textContent('#health'))?.includes('50 armadura')) fail('no se ve la armadura');
   await page.keyboard.down('Tab'); await page.waitForTimeout(100); if (!await shown('#table')) fail('el tabulador no enseña la clasificación'); await shot('tabulador'); await page.keyboard.up('Tab'); await page.waitForTimeout(100); if (await shown('#table')) fail('la clasificación no se quita');
+  // Sonido: el disparo se oye bien por encima del ambiente, y nada satura.
+  await go([0, .01, 14], Math.PI, 0); await page.waitForTimeout(1800); const calmly = await hear(400); await page.mouse.down(); await page.waitForTimeout(30); await page.mouse.up(); const bang = await hear(300);
+  if (calmly <= 0 || calmly > .06) fail(`el ambiente suena a ${calmly}`); if (bang < .2 || bang < calmly * 5 || bang > 1) fail(`el disparo suena a ${bang}`);
   // Pausa: el reloj se para y la dificultad no se toca.
   await page.evaluate(() => document.exitPointerLock()); await page.waitForTimeout(200); const clock = await page.evaluate(() => (window as unknown as { arena: Hook }).arena.match.left); await page.waitForTimeout(1200); if (clock !== await page.evaluate(() => (window as unknown as { arena: Hook }).arena.match.left)) fail('el reloj sigue en pausa');
   if (await page.isEnabled('[value=hard]')) fail('la dificultad se puede cambiar a mitad'); await shot('pausa'); await page.click('#play'); await page.waitForTimeout(300);
@@ -54,8 +67,18 @@ try {
   await page.evaluate(() => document.exitPointerLock()); await page.waitForTimeout(1400); await page.click('#leave'); await page.click('text=Difícil'); await shot('menu'); await page.click('#play'); await page.waitForTimeout(3400); await shot('partida');
   await page.evaluate(() => { const g = (window as unknown as { arena: Hook }).arena, it = g.game.fighters[1]!; it.body.pos.splice(0, 3, 0, 3.01, -8); it.look = Math.PI; it.dead = 0; g.me.health = 100; g.me.dead = 0; });
   await go([0, 3.01, 4], 0, 0); let hurt = 0; for (let k = 0; k < 60 && !hurt; k++) { await page.waitForTimeout(100); if ((await see()).health < 100) { hurt = 1; await shot('herido'); } } if (!hurt) fail('el bot no acierta en seis segundos a quien se queda quieto');
+  // Con los tres rivales a la vista.
+  await page.evaluate(() => { const g = (window as unknown as { arena: Hook }).arena; g.game.fighters.slice(1).forEach((f, i) => { f.mind = null; f.dead = 0; f.health = 100; f.look = Math.PI; const at = [i * 1.6 - 1.6, 3.01, -1]; f.body.pos.splice(0, 3, ...at); f.before = [...at]; }); g.me.dead = 0; g.me.health = 100; });
+  await go([0, 3.01, 4], 0, 0); await page.waitForTimeout(400); await shot('tres-rivales');
   const rate = await page.evaluate(() => new Promise<number>(ok => { let n = 0; const t = performance.now(); const f = () => { n++; if (performance.now() - t > 2000) ok(n / 2); else requestAnimationFrame(f); }; requestAnimationFrame(f); }));
-  console.log(`${rate.toFixed(0)} imágenes por segundo a 1600×900; saltando, ${(b.speed * 3.6).toFixed(0)} km/h`); if (rate < 55) fail('va lento');
+  console.log(`${rate.toFixed(0)} imágenes por segundo a 1600×900; saltando, ${(b.speed * 3.6).toFixed(0)} km/h; lista en ${ready.toFixed(1)} s; ${weight.toFixed(1)} MB`); if (rate < 55) fail('va lento');
+  // Los cuatro disparando a la vez durante diez segundos.
+  const busy = await page.evaluate(() => new Promise<number>(ok => { const { arena: g } = window as unknown as { arena: Hook }, t = performance.now(), n = g.frames; const id = setInterval(() => { for (let k = 0; k < 4; k++) { const a = Math.random() * 6.3; g.fight.shot({ type: 'shot', who: k, from: [0, 4.6, 0], to: [Math.cos(a) * 21.9, 1 + Math.random() * 8, Math.sin(a) * 21.9], normal: [-Math.sign(Math.cos(a)), 0, 0], hit: null, head: false }, 0); } if (performance.now() - t > 10000) { clearInterval(id); ok((g.frames - n) / 10); } }, 150); }));
+  console.log(`${busy.toFixed(0)} con los cuatro disparando`); if (busy < 55) fail('los disparos lo hacen ir lento');
   await page.evaluate(() => document.exitPointerLock()); await page.waitForTimeout(200); if (await page.evaluate(() => document.body.classList.contains('playing'))) fail('no se pausa');
+  // Con el volumen a cero no suena nada, y se recuerda al recargar.
+  await page.locator('#volume').fill('0'); await page.waitForTimeout(1300); await page.click('#play'); await page.waitForTimeout(500); await page.mouse.down(); await page.waitForTimeout(30); await page.mouse.up(); const mute = await hear(300); if (mute > 1e-6) fail(`a cero suena a ${mute}`);
+  await page.reload(); await page.waitForSelector('#play:enabled'); if (await page.inputValue('#volume') !== '0') fail('el volumen no se guarda');
+  console.log(`ambiente ${calmly.toFixed(3)} · disparo ${bang.toFixed(2)} · a cero ${mute.toFixed(3)}`);
 } finally { await browser.close(); }
 console.log(bad ? `${bad} fallos` : 'Todo bien'); process.exitCode = bad ? 1 : 0;
