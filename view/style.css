@@ -1,0 +1,21 @@
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; overflow: hidden; background: #aebccb; color: #f3f6fa; font: 16px/1.5 system-ui, sans-serif; }
+#screen { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+#cross { position: fixed; left: 50%; top: 50%; width: 22px; height: 22px; translate: -50% -50%; background: linear-gradient(#fff, #fff) center / 2px 22px no-repeat, linear-gradient(#fff, #fff) center / 22px 2px no-repeat; mask: radial-gradient(circle, transparent 3px, #000 4px); filter: drop-shadow(0 0 1px #000); }
+#speed { position: fixed; left: 50%; bottom: 32px; translate: -50% 0; text-align: center; font-variant-numeric: tabular-nums; text-shadow: 0 1px 3px #000a; }
+#speed b { font-size: 30px; }
+#speed i { display: block; width: 180px; height: 5px; margin-top: 4px; background: #0006; border-radius: 3px; overflow: hidden; }
+#speed u { display: block; height: 100%; background: #ffc53d; transform-origin: left; transform: scaleX(0); }
+#menu { position: fixed; inset: 0; display: grid; place-items: center; background: #10182499; overflow: auto; }
+body.playing #menu { display: none; }
+body:not(.playing) :is(#cross, #speed) { display: none; }
+main { width: min(480px, 92vw); padding: 28px 32px; background: #162131; border-radius: 12px; }
+h1 { font-size: 40px; line-height: 1.1; margin-bottom: 18px; }
+button { width: 100%; padding: 13px; border: 0; border-radius: 8px; background: #ffc53d; color: #1b1400; font-family: inherit; font-size: 18px; font-weight: 700; cursor: pointer; }
+button:hover { background: #ffd469; }
+:is(button, input):focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+#note { min-height: 24px; margin: 6px 0; color: #ffd469; font-size: 14px; }
+dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; margin-bottom: 18px; }
+dt { font-weight: 700; } dd { color: #c5d0dd; }
+label { display: grid; grid-template-columns: 1fr auto; margin-top: 10px; }
+label input { grid-column: 1 / -1; width: 100%; accent-color: #ffc53d; }

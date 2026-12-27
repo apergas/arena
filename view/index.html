@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Arena</title>
+<style>/*CSS*/</style>
+</head>
+<body>
+<canvas id="screen"></canvas>
+<div id="cross"></div>
+<div id="speed"><b>0</b> km/h<i><u></u></i></div>
+<div id="menu">
+  <main>
+    <h1>Arena</h1>
+    <button id="play">Jugar</button>
+    <p id="note" role="status"></p>
+    <dl>
+      <dt>W A S D</dt><dd>Moverse</dd>
+      <dt>Ratón</dt><dd>Mirar</dd>
+      <dt>Espacio</dt><dd>Saltar. Mantenlo pulsado para encadenar saltos y coger velocidad</dd>
+      <dt>R</dt><dd>Aparecer en otro sitio</dd>
+      <dt>Esc</dt><dd>Pausa</dd>
+    </dl>
+    <label>Sensibilidad del ratón <output></output><input id="sens" type="range" min="0.2" max="4" step="0.05"></label>
+    <label>Campo de visión <output></output><input id="fov" type="range" min="80" max="120" step="1"></label>
+  </main>
+</div>
+<script>/*JS*/</script>
+</body>
+</html>
