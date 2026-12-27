@@ -18,5 +18,7 @@ export const sound = {
   kill: (): void => { beep(.4, .12, 700, 1050, 'triangle'); setTimeout(() => beep(.4, .2, 1050, 1400, 'triangle'), 90); },
   hurt: (): void => { beep(.6, .16, 150, 60, 'sawtooth'); hiss(.3, .1, 900); },
   die: (): void => beep(.6, .6, 260, 45, 'sawtooth'),
+  take: (armour: boolean): void => { beep(.3, .12, armour ? 420 : 620, armour ? 620 : 930, 'triangle'); setTimeout(() => beep(.3, .16, armour ? 620 : 930, armour ? 840 : 1240, 'triangle'), 70); },
+  count: (go: boolean): void => beep(.35, go ? .4 : .14, go ? 880 : 440, go ? 880 : 440, 'triangle'),
   jump: (): void => hiss(.12, .08, 700), land: (k: number): void => hiss(.35 * k, .12, 420), pad: (): void => beep(.35, .4, 180, 720, 'sine'), step: (): void => hiss(.1, .05, 520),
 };

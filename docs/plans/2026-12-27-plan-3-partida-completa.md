@@ -640,7 +640,7 @@ body:not(.playing) :is(#cross, #speed, #mark, #from, #health, #top, #count, #tak
 <<<<
 #score { position: fixed; top: 20px; left: 50%; translate: -50% 0; padding: 6px 18px; background: #101824b3; border-radius: 8px; font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: pre; }
 ====
-#health span { margin-left: 18px; font-weight: 700; color: #8cc4ff; }
+#health span:not(:empty) { margin-left: 16px; padding: 4px 12px; border-radius: 8px; background: #101824b3; font-size: 22px; font-weight: 700; color: #8cc4ff; }
 #top { position: fixed; top: 16px; left: 50%; translate: -50% 0; padding: 6px 20px 8px; background: #101824b3; border-radius: 8px; text-align: center; font-variant-numeric: tabular-nums; }
 #clock { font-size: 28px; font-weight: 700; line-height: 1.2; } #clock.late { color: #ff9d8f; }
 #score { white-space: pre; }
