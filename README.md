@@ -1,6 +1,6 @@
 # Arena
 
-Juego de disparos en primera persona, rápido y arcade, en el navegador, sin conexión y contra bots. Nombre provisional. Va por el paso 2 de 4: movimiento, una pistola y un bot. El diseño está en [docs/diseno.md](docs/diseno.md).
+Juego de disparos en primera persona, rápido y arcade, en el navegador, sin conexión y contra bots. Nombre provisional. Va por el paso 2 de 4: movimiento, una pistola y un bot. El diseño está en [docs/specs/2026-12-27-arena.md](docs/specs/2026-12-27-arena.md) y el estado de cada paso, en [docs/plans/README.md](docs/plans/README.md).
 
 ## Jugar
 
@@ -35,3 +35,36 @@ node scripts/look.ts <carpeta>   # abre el juego de verdad, lo maneja y hace cap
 - `scripts/`: empaquetar y probar.
 
 Identificadores en inglés; pantalla y documentos en español.
+
+## Ramas (GitFlow)
+
+| Rama | Sale de | Se integra en |
+|---|---|---|
+| `main` | Base inicial | Solo recibe versiones, cada una con su etiqueta |
+| `develop` | `main` | Integración de los planes |
+| `feature/ARENA-F3-full-match` | `develop` | `develop` |
+| `release/0.3.0` | `develop` | `main`, y `main` vuelve a `develop` |
+| `hotfix/0.3.1` | `main` | `main`, y `main` vuelve a `develop` |
+
+- Una rama `feature/*` por plan, con descripción corta en inglés y guiones. Las features nunca se integran en `main`.
+- Commits: `[ARENA-F3-T1]: Add the match clock` (tarea) o `[ARENA-F3]: …` (plan, integración, versión). En inglés, verbo en imperativo, sin atribución a la IA.
+- Se integra con `--no-ff`.
+- Las ramas `feature/*` ya integradas se borran. Se conservan `main`, `develop`, las `release/*` y todas las etiquetas.
+
+## Versiones
+
+La etiqueta anotada `vX.Y.Z` es la referencia de cada versión. Cada paso que se puede jugar es una versión: mientras sea 0.x, sube Y con cada capacidad nueva y Z con cada corrección.
+
+| Versión | Qué se puede jugar |
+|---|---|
+| `v0.1.0` | Mapa de cajas grises y movimiento |
+| `v0.2.0` | Pistola y un bot |
+
+Cómo sale una versión:
+
+1. Se abre `release/X.Y.Z` desde `develop`.
+2. En esa rama se pone la versión en `package.json` y se cierran los cambios en `CHANGELOG.md`.
+3. Se pasa `npm run check` y se prueba el juego con `node scripts/look.ts <carpeta>`.
+4. Se integra en `main` con `--no-ff`: `[ARENA-F<n>]: Release Arena X.Y.Z`.
+5. Se etiqueta ese commit: `git tag -a vX.Y.Z -m "Release X.Y.Z"`.
+6. `main` vuelve a `develop`.

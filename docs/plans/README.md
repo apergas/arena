@@ -1,0 +1,12 @@
+# Planes
+
+Diseño general: [`../specs/2026-12-27-arena.md`](../specs/2026-12-27-arena.md)
+
+Cada paso acaba en algo que se puede jugar, y se para para que el usuario lo pruebe. Desde el paso 3, cada uno tiene su diseño, que el usuario aprueba, y su plan, escritos con las skills de Boost.
+
+| # | Paso | Versión | Estado |
+|---|---|---|---|
+| 1 | Mapa y movimiento. Sin plan aparte | `v0.1.0` | Hecho |
+| 2 | Pistola y un bot. Sin plan aparte | `v0.2.0` | Hecho |
+| 3 | Partida completa | `v0.3.0` | Pendiente |
+| 4 | Modelos de Blender, efectos y sonido | `v0.4.0` | Pendiente |
