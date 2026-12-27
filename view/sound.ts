@@ -1,24 +1,68 @@
-/** Sonidos hechos con código, sin ficheros. Son provisionales: los buenos llegan en el paso 4. */
-let ctx: AudioContext | null = null, out: GainNode | null = null, noise: AudioBuffer | null = null;
+/** Lo que se oye. Las grabaciones salen de su sitio en la nave; los avisos de la partida se hacen con código. */
+import type { Vec } from '../sim/map.ts';
+import type { Surface } from './surface.ts';
+import { makePicker } from './takes.ts';
+import type { Noise } from './takes.ts';
+
+export type Sounds = Record<Noise, AudioBuffer[]> & { ambient: AudioBuffer };
+/** Como mucho, tantas grabaciones a la vez; los pasos ajenos no se oyen de más lejos. */
+const VOICES = 24, STEPS = 25, pick = makePicker(Math.random);
+let ctx: AudioContext | null = null, all: GainNode, room: GainNode, dry: GainNode, probe: AnalyserNode, kit: Sounds | null = null, loud = .8, ear: Vec = [0, 0, 0];
+const live = new Set<AudioBufferSourceNode>();
+export const fill = (s: Sounds): void => { kit = s; };
+
+/** El eco de la nave: ruido que se apaga en 1,1 s y se va quedando sin agudos. */
+const echo = (c: AudioContext): AudioBuffer => {
+  const n = Math.round(c.sampleRate * 1.1), b = c.createBuffer(2, n, c.sampleRate);
+  for (let k = 0; k < 2; k++) { const d = b.getChannelData(k); let low = 0; for (let i = 0; i < n; i++) { const t = i / n; low += (Math.random() * 2 - 1 - low) * (.6 - .5 * t); d[i] = t < .011 ? 0 : low * Math.exp(-6.9 * t); } }
+  return b;
+};
 /** El navegador solo deja sonar tras una pulsación. */
 export const wake = (): void => {
   if (ctx) { void ctx.resume(); return; }
-  ctx = new AudioContext(); const press = ctx.createDynamicsCompressor(); out = ctx.createGain(); out.gain.value = .5; out.connect(press).connect(ctx.destination);
-  noise = ctx.createBuffer(1, ctx.sampleRate / 2, ctx.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  const c = ctx = new AudioContext(), press = c.createDynamicsCompressor(), hall = c.createConvolver(), wet = c.createGain();
+  press.threshold.value = -12; press.knee.value = 8; press.ratio.value = 6; press.attack.value = .002; press.release.value = .15;
+  all = c.createGain(); all.gain.value = loud ** 2; probe = c.createAnalyser(); probe.fftSize = 2048; press.connect(all).connect(probe).connect(c.destination);
+  dry = c.createGain(); dry.connect(press); room = c.createGain(); room.connect(press); wet.gain.value = .18; hall.buffer = echo(c); room.connect(hall).connect(wet).connect(press);
+  if (kit) { const s = c.createBufferSource(), g = c.createGain(); s.buffer = kit.ambient; s.loop = true; g.gain.value = 10 ** (-32 / 20); s.connect(g).connect(dry); s.start(); }
 };
 export const hush = (): void => { void ctx?.suspend(); };
-const chain = (loud: number, secs: number, pan: number): { to: AudioNode; t: number } => { const t = ctx!.currentTime, g = ctx!.createGain(), p = ctx!.createStereoPanner(); g.gain.setValueAtTime(loud, t); g.gain.exponentialRampToValueAtTime(.0001, t + secs); p.pan.value = pan; g.connect(p).connect(out!); return { to: g, t }; };
-const hiss = (loud: number, secs: number, tone: number, pan = 0): void => { if (!ctx) return; const { to, t } = chain(loud, secs, pan), s = ctx.createBufferSource(), f = ctx.createBiquadFilter(); s.buffer = noise; f.type = 'lowpass'; f.frequency.setValueAtTime(tone, t); f.frequency.exponentialRampToValueAtTime(tone / 6, t + secs); s.connect(f).connect(to); s.start(t, Math.random() * .2); s.stop(t + secs); };
-const beep = (loud: number, secs: number, from: number, till: number, kind: OscillatorType = 'sine', pan = 0): void => { if (!ctx) return; const { to, t } = chain(loud, secs, pan), o = ctx.createOscillator(); o.type = kind; o.frequency.setValueAtTime(from, t); o.frequency.exponentialRampToValueAtTime(till, t + secs); o.connect(to); o.start(t); o.stop(t + secs); };
 
+/** Una grabación. Sin sitio es del propio jugador. `rate` cambia un poco el tono, para que no canse. */
+const take = (name: Noise, at: Vec | null, gain: number, rate = .95 + Math.random() * .1): void => {
+  if (!ctx || !kit) return; const far = at ? Math.hypot(at[0] - ear[0], at[1] - ear[1], at[2] - ear[2]) : 0; if (far > 60) return;
+  if (live.size >= VOICES) { const old = live.values().next().value!; live.delete(old); old.stop(); }
+  const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = kit[name][pick(name, kit[name].length)]!; s.playbackRate.value = rate; g.gain.value = gain; s.connect(g); let end: AudioNode = g;
+  if (at) {
+    // El aire se come los agudos de lo que suena lejos.
+    const air = ctx.createBiquadFilter(), p = new PannerNode(ctx, { panningModel: 'HRTF', distanceModel: 'inverse', refDistance: 4, maxDistance: 60, positionX: at[0], positionY: at[1], positionZ: at[2] });
+    air.type = 'lowpass'; air.frequency.value = 18000 / (1 + far / 12); end = g.connect(air).connect(p);
+  }
+  end.connect(room); live.add(s); s.onended = () => { live.delete(s); end.disconnect(); }; s.start();
+};
+const beep = (gain: number, secs: number, from: number, till: number, kind: OscillatorType = 'sine'): void => { if (!ctx) return; const t = ctx.currentTime, g = ctx.createGain(), o = ctx.createOscillator(); g.gain.setValueAtTime(gain * .5, t); g.gain.exponentialRampToValueAtTime(.0001, t + secs); o.type = kind; o.frequency.setValueAtTime(from, t); o.frequency.exponentialRampToValueAtTime(till, t + secs); o.connect(g).connect(dry); o.start(t); o.stop(t + secs); };
+const near = (at: Vec, most: number): boolean => Math.hypot(at[0] - ear[0], at[1] - ear[1], at[2] - ear[2]) < most;
+const STEP = { concrete: 'step_concrete', metal: 'step_metal', wood: 'step_wood' } as const;
+
+/** Donde se pide un sitio, `null` es el propio jugador. */
 export const sound = {
-  /** `far`: metros. `pan`: de -1, izquierda, a 1, derecha. */
-  shot: (far = 0, pan = 0): void => { const k = 1 / (1 + far / 9); hiss(.9 * k, .16, 6500 / (1 + far / 20), pan); beep(.8 * k, .11, 190, 48, 'triangle', pan); },
+  /** Dónde está quien oye y hacia dónde mira. */
+  listen: (at: Vec, yaw: number): void => { ear = [...at]; if (!ctx) return; const l = ctx.listener; l.positionX.value = at[0]; l.positionY.value = at[1]; l.positionZ.value = at[2]; l.forwardX.value = -Math.sin(yaw); l.forwardY.value = 0; l.forwardZ.value = -Math.cos(yaw); },
+  /** De 0 a 1. */
+  volume: (v: number): void => { loud = v; if (ctx) all.gain.value = v ** 2; },
+  /** Para las pruebas: lo más alto que suena ahora mismo y cuántas grabaciones hay en marcha. */
+  meter: (): { peak: number; voices: number } => { if (!ctx) return { peak: 0, voices: 0 }; const d = new Float32Array(probe.fftSize); probe.getFloatTimeDomainData(d); return { peak: d.reduce((m, v) => Math.max(m, Math.abs(v)), 0), voices: live.size }; },
+  shot: (at: Vec | null): void => take('shot', at, at ? 1.3 : .75),
+  impact: (at: Vec, surface: Surface): void => take(surface, at, .7),
+  step: (at: Vec | null, surface: Surface): void => { if (!at || near(at, STEPS)) take(STEP[surface], at, at ? .75 : .2); },
+  land: (at: Vec | null, surface: Surface, k: number): void => { if (at && !near(at, STEPS)) return; take('land', at, (at ? 1 : .6) * k); take(STEP[surface], at, (at ? .9 : .45) * k); },
+  jump: (at: Vec | null): void => { if (!at || near(at, STEPS)) take('step_concrete', at, at ? .5 : .2, 1.25); },
+  casing: (at: Vec): void => { if (near(at, 12)) take('casing', at, .35); },
+  hurt: (at: Vec | null): void => take('hurt', at, at ? .8 : .5, .86 + Math.random() * .08),
+  die: (at: Vec | null): void => take('die', at, at ? .9 : .55, .86 + Math.random() * .08),
   hit: (head: boolean): void => beep(.35, .07, head ? 1900 : 1250, head ? 1700 : 1100, 'square'),
   kill: (): void => { beep(.4, .12, 700, 1050, 'triangle'); setTimeout(() => beep(.4, .2, 1050, 1400, 'triangle'), 90); },
-  hurt: (): void => { beep(.6, .16, 150, 60, 'sawtooth'); hiss(.3, .1, 900); },
-  die: (): void => beep(.6, .6, 260, 45, 'sawtooth'),
   take: (armour: boolean): void => { beep(.3, .12, armour ? 420 : 620, armour ? 620 : 930, 'triangle'); setTimeout(() => beep(.3, .16, armour ? 620 : 930, armour ? 840 : 1240, 'triangle'), 70); },
   count: (go: boolean): void => beep(.35, go ? .4 : .14, go ? 880 : 440, go ? 880 : 440, 'triangle'),
-  jump: (): void => hiss(.12, .08, 700), land: (k: number): void => hiss(.35 * k, .12, 420), pad: (): void => beep(.35, .4, 180, 720, 'sine'), step: (): void => hiss(.1, .05, 520),
+  pad: (): void => beep(.35, .4, 180, 720),
 };

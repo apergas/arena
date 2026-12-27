@@ -1,0 +1,26 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+
+const root = join(import.meta.dirname, '../assets');
+const files = readdirSync(root, { recursive: true, withFileTypes: true }).filter(f => f.isFile() && !f.name.startsWith('.')).map(f => join(f.parentPath, f.name).slice(root.length + 1)).filter(f => f !== 'LICENCIAS.md' && !f.startsWith('source/'));
+
+test('todo recurso consta en LICENCIAS.md con la huella del fichero que hay', () => {
+  const text = readFileSync(join(root, 'LICENCIAS.md'), 'utf8'); assert.ok(files.length > 0, 'no hay recursos');
+  for (const f of files) { const line = text.split('\n').find(l => l.includes(`\`${f}\``)); assert.ok(line, `sin licencia: ${f}`); assert.ok(line.includes(createHash('sha256').update(readFileSync(join(root, f))).digest('hex').slice(0, 16)), `huella vieja: ${f}`); assert.match(line, /CC0|CC BY|Propio/); }
+});
+
+test('el soldado trae todos los movimientos y no pesa de más', () => {
+  const b = readFileSync(join(root, 'soldier.glb')), j = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString()) as { animations: { name: string }[]; accessors: { count: number }[]; materials: { emissiveTexture?: object }[]; meshes: { primitives: { indices: number }[] }[] };
+  const names = j.animations.map(a => a.name);
+  for (const n of ['Idle_Loop', 'Walk_Loop', 'Jog_Fwd_Loop', 'Sprint_Loop', 'Jump_Start', 'Jump_Loop', 'Jump_Land', 'Pistol_Idle_Loop', 'Pistol_Shoot', 'Pistol_Aim_Up', 'Pistol_Aim_Neutral', 'Pistol_Aim_Down', 'Hit_Chest', 'Hit_Head', 'Death01']) assert.ok(names.includes(n), `falta ${n}`);
+  const parts = j.meshes.flatMap(m => m.primitives); assert.ok(parts.reduce((n, p) => n + j.accessors[p.indices]!.count / 3, 0) <= 20000); assert.ok(j.materials.some(m => m.emissiveTexture), 'falta la máscara de equipo'); assert.ok(b.length < 4e6);
+});
+
+test('brazos y pistola traen sus piezas y no pesan de más', () => {
+  const b = readFileSync(join(root, 'hands.glb')), j = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString()) as { nodes: { name: string }[]; accessors: { count: number }[]; meshes: { primitives: { indices: number }[] }[] };
+  for (const n of ['Gun', 'Slide', 'Trigger', 'Muzzle', 'Eject', 'Grip', 'Arms']) assert.ok(j.nodes.some(x => x.name === n), `falta ${n}`);
+  assert.ok(j.meshes.flatMap(m => m.primitives).reduce((n, p) => n + j.accessors[p.indices]!.count / 3, 0) <= 25000); assert.ok(b.length < 3e6);
+});

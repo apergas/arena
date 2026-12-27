@@ -2,6 +2,19 @@
 
 ## Sin publicar
 
+## 0.4.0 (2026-12-27)
+
+- **Soldados realistas** en vez de muñecos de cajas: andan, corren, saltan, apuntan, acusan los tiros y caen.
+- **Bots más lentos y más grandes**: van a 19, 24 o 28 km/h según la dificultad, en vez de a 36; pelean aún más despacio, y en fácil a veces se paran. Son un 12 % más altos y un 25 % más anchos, también para los tiros.
+- **Carrera natural**: sin nadie a la vista bajan el arma y mueven los brazos.
+- **Brazos y pistola** en primera persona, con balanceo, retroceso y corredera.
+- **Efectos de tiro**: fogonazo, humo, casquillos, y polvo, chispas o astillas según el material.
+- **Nave industrial** con techo, claraboyas, vigas y texturas de hormigón, chapa y madera, y luz calculada de antemano.
+- **Botiquines y chaleco** con modelo realista: maletín con asa y cruz en relieve, y chaleco portaplacas con cargadores.
+- **Cajas, contenedores, plataformas de salto, focos y rejillas** con modelo propio en vez de cajas lisas.
+- **Sonido grabado** de disparos, impactos, pasos, casquillos y voces, que sale de su sitio en la nave, con eco y ambiente.
+- **Volumen** en el menú.
+
 ## 0.3.0 (2026-12-27)
 
 - **Partida completa** contra Nova, Kilo y Brasa: cuenta atrás, 15 bajas o 5 minutos, desempate, clasificación con Tab y pantalla final con la puntería.

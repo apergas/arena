@@ -9,29 +9,33 @@ import { GIVES } from '../sim/items.ts';
 import { makeMatch, play } from '../sim/match.ts';
 import { BODY, MAX, TICK, makeBody } from '../sim/move.ts';
 import { makeNav } from '../sim/nav.ts';
+import { loadKit } from './assets.ts';
 import { makeBoard } from './board.ts';
 import { makeFight } from './fight.ts';
 import { makeShelf } from './items.ts';
 import { makeScene } from './scene.ts';
-import { hush, sound, wake } from './sound.ts';
+import { fill, hush, sound, wake } from './sound.ts';
+import { surfaceAt } from './surface.ts';
 
 const $ = <E extends HTMLElement>(q: string): E => document.querySelector<E>(q)!;
-const arena = makeArena(), { scene, frame } = makeScene(arena), canvas = $<HTMLCanvasElement>('#screen'), note = $('#note');
+/** Hasta que no está todo cargado no se puede jugar. */
+const kit = await loadKit(part => { $('#play').textContent = `Cargando ${Math.round(part * 100)} %`; }).catch((e: Error) => { $('#play').textContent = 'No se puede jugar'; $('#note').textContent = `${e.message}. Recarga la página para volver a intentarlo.`; throw e; });
+const arena = makeArena(), { scene, frame, sunAt } = makeScene(arena, kit), canvas = $<HTMLCanvasElement>('#screen'), note = $('#note');
 const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFShadowMap; renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = .95;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFShadowMap; renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15;
 const camera = new T.PerspectiveCamera(75, 1, .08, 200); camera.rotation.order = 'YXZ';
 
 /** Se guarda lo que elige cada uno. Si el navegador no deja, se juega igual. */
 const saved = (k: string, d: number): number => { try { const v = Number(localStorage.getItem(`arena.${k}`) ?? d); return Number.isFinite(v) ? v : d; } catch { return d; } };
-const options = { sens: saved('sens', 5), fov: saved('fov', 100) };
+const options = { sens: saved('sens', 5), fov: saved('fov', 100), volume: saved('volume', 80) }; fill(kit.sounds);
 const resize = (): void => {
   const w = innerWidth, h = innerHeight; renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(w, h, false);
   // El campo de visión se elige en horizontal, como en los juegos de este tipo, para una pantalla de 16:9.
   camera.aspect = w / h; camera.fov = 2 * Math.atan(Math.tan(options.fov * Math.PI / 360) * 9 / 16) * 180 / Math.PI; camera.updateProjectionMatrix();
 };
-for (const k of ['sens', 'fov'] as const) {
+for (const k of ['sens', 'fov', 'volume'] as const) {
   const input = $<HTMLInputElement>(`#${k}`), out = input.parentElement!.querySelector('output')!;
-  const show = (): void => { out.textContent = k === 'fov' ? `${options.fov}°` : options.sens.toFixed(2).replace('.', ','); };
+  const show = (): void => { out.textContent = k === 'fov' ? `${options.fov}°` : k === 'volume' ? `${options.volume} %` : options.sens.toFixed(2).replace('.', ','); sound.volume(Math.max(0, Math.min(100, options.volume)) / 100); };
   input.value = String(options[k]); show();
   input.addEventListener('input', () => { options[k] = Number(input.value); show(); resize(); try { localStorage.setItem(`arena.${k}`, input.value); } catch { /* se juega igual */ } });
 }
@@ -40,13 +44,13 @@ addEventListener('resize', resize); resize();
 const keys = new Set<string>(), held = (...codes: string[]): number => Number(codes.some(c => keys.has(c)));
 const word = (): Level => { try { const v = localStorage.getItem('arena.level'); return v && v in SKILL ? v as Level : 'normal'; } catch { return 'normal'; } };
 let level = word();
-const nav = makeNav(arena), start = () => makeMatch(arena, nav, level, (Math.random() * 2 ** 31) | 0), fight = makeFight(scene, camera), board = makeBoard();
-let match = start(), game = match.game, me = game.fighters[0]!; const shelf = makeShelf(scene, game.items);
+const nav = makeNav(arena), start = () => makeMatch(arena, nav, level, (Math.random() * 2 ** 31) | 0), fight = makeFight(scene, camera, kit, arena, sunAt), board = makeBoard();
+let match = start(), game = match.game, me = game.fighters[0]!; const shelf = makeShelf(scene, game.items, kit);
 let yaw = me.look, pitch = 0, playing = false, hold = false, tap = 0;
 const release = (): void => { keys.clear(); hold = false; tap = 0; document.body.classList.remove('tab'); };
 /** Se ha empezado a jugar: hasta que acabe o se deje, la dificultad no se toca. */
 const begun = (on: boolean): void => { document.body.classList.toggle('begun', on); $<HTMLFieldSetElement>('fieldset').disabled = on; $('#play').textContent = on ? 'Seguir' : 'Jugar'; };
-const renew = (): void => { match = start(); game = match.game; me = game.fighters[0]!; game.news.length = 0; yaw = me.look; pitch = 0; eye = me.body.pos[1]; dip = 0; debt = 0; feed.replaceChildren(); document.body.classList.remove('over'); begun(false); };
+const renew = (): void => { match = start(); game = match.game; me = game.fighters[0]!; game.news.length = 0; yaw = me.look; pitch = 0; eye = me.body.pos[1]; dip = 0; debt = 0; feed.replaceChildren(); fight.reset(); document.body.classList.remove('over'); begun(false); if (!playing) hush(); };
 const set = (on: boolean): void => { playing = on; release(); document.body.classList.toggle('playing', on); if (on) { begun(true); wake(); } else if (match.phase !== 'end') hush(); };
 for (const r of document.querySelectorAll<HTMLInputElement>('[name=level]')) { r.checked = r.value === level; r.addEventListener('change', () => { level = r.value as Level; renew(); try { localStorage.setItem('arena.level', level); } catch { /* se juega igual */ } }); }
 /** Los botones tardan un segundo en servir: quien acaba disparando no debe pulsarlos sin querer. */
@@ -72,31 +76,36 @@ addEventListener('keydown', e => { if (!playing || e.metaKey || e.ctrlKey) retur
 addEventListener('keyup', e => { if (e.code === 'Tab') document.body.classList.remove('tab'); keys.delete(e.code); });
 
 const input = (): Intent => ({ forward: held('KeyW', 'ArrowUp') - held('KeyS', 'ArrowDown'), side: held('KeyD', 'ArrowRight') - held('KeyA', 'ArrowLeft'), jump: keys.has('Space'), yaw, look: yaw, pitch, hold, tap: tap > 0 });
-let last = 0, debt = 0, eye = me.body.pos[1], dip = 0, time = 0, tread = 0, frames = 0;
+let last = 0, debt = 0, eye = me.body.pos[1], dip = 0, time = 0, frames = 0;
 const meter = $('#speed b'), bar = $('#speed u'), mark = $('#mark'), from = $('#from'), blood = $('#blood'), life = $('#health'), feed = $('#feed');
 const pulse = (el: HTMLElement, secs: number, top = 1): void => { el.getAnimations().forEach(a => a.cancel()); el.animate([{ opacity: top }, { opacity: 0 }], { duration: secs * 1000, easing: 'ease-in' }); };
 /** De qué lado viene algo, visto desde el jugador: 0 es delante y positivo, a la izquierda. */
 const bearing = (p: Vec): number => { const a = Math.atan2(me.body.pos[0] - p[0], me.body.pos[2] - p[2]) - yaw; return Math.atan2(Math.sin(a), Math.cos(a)); };
 const take = $('#take'), vest = $('#health span');
+/** Dónde suena lo que le pasa a uno: `null` si es el propio jugador. */
+const place = (id: number): Vec | null => { const [x, y, z] = game.fighters[id]!.body.pos; return id === me.id ? null : [x, y + 1.6, z]; };
 const tell = (n: Happening): void => {
   if (n.type === 'shot') {
-    const mine = n.who === me.id; fight.shot(n.from, n.to, n.normal, n.hit !== null, mine, n.who, n.hit === me.id);
-    sound.shot(mine ? 0 : Math.hypot(...n.from.map((v, i) => v - me.body.pos[i]!)), mine ? 0 : -Math.sin(bearing(n.from)) * .8);
+    const mine = n.who === me.id; fight.shot(n, me.id);
+    sound.shot(mine ? null : n.from); if (n.hit !== null && !game.fighters[n.hit]!.dead) sound.hurt(place(n.hit));
     if (mine && n.hit !== null) { mark.classList.toggle('head', n.head); pulse(mark, .22); sound.hit(n.head); }
-    if (n.hit === me.id) { from.style.rotate = `${-bearing(n.from)}rad`; pulse(from, .9); pulse(blood, .5); sound.hurt(); }
+    if (n.hit === me.id) { from.style.rotate = `${-bearing(n.from)}rad`; pulse(from, .9); pulse(blood, .5); }
   } else if (n.type === 'kill') {
     const line = document.createElement('div'); line.textContent = `${game.fighters[n.who]!.name} elimina a ${game.fighters[n.victim]!.name}${n.head ? ' (en la cabeza)' : ''}`.replace('Tú elimina a', 'Eliminas a').replace('elimina a Tú', 'te elimina'); feed.append(line); setTimeout(() => line.remove(), 4000);
-    if (n.who === me.id) sound.kill(); if (n.victim === me.id) sound.die();
+    if (n.who === me.id) sound.kill(); sound.die(place(n.victim));
   } else if (n.type === 'take') {
     if (n.who === me.id) { const g = GIVES[n.kind]; take.textContent = g.armour ? `+${g.armour} de armadura` : `+${g.health} de vida`; pulse(take, 1.3); sound.take(g.armour > 0); }
   } else if (n.who === me.id) { yaw = me.look; pitch = 0; eye = me.body.pos[1]; dip = 0; hold = false; tap = 0; }
 };
+/** Metros que lleva cada uno desde su último paso. */
+const tread = new Map<number, number>();
 const step = (): void => {
-  const b = me.body, fall = b.vel[1], was = b.ground, up = b.launched, shots = me.since, stage = match.phase, sec = Math.ceil(match.left); play(match, input()); tap = me.since < shots ? 0 : Math.max(0, tap - TICK);
-  if (me.body === b && !me.dead) {
-    if (b.ground && !was && fall < -6) { dip = Math.min(.22, -fall * .011); sound.land(Math.min(1, -fall / 18)); }
-    if (b.launched >= 0 && up < 0) sound.pad(); else if (!b.ground && was && b.vel[1] > 5) sound.jump();
-    if (b.ground) { tread += Math.hypot(b.vel[0], b.vel[2]) * TICK; if (tread > 2.9) { tread = 0; sound.step(); } }
+  const old = game.fighters.map(f => ({ b: f.body, fall: f.body.vel[1], was: f.body.ground, up: f.body.launched })), shots = me.since, stage = match.phase, sec = Math.ceil(match.left); play(match, input()); tap = me.since < shots ? 0 : Math.max(0, tap - TICK);
+  for (const [i, f] of game.fighters.entries()) {
+    const { b, fall, was, up } = old[i]!, mine = f === me, at = mine ? null : b.pos, floor = () => surfaceAt(arena.boxes, b.pos); if (f.body !== b || f.dead) continue;
+    if (b.ground && !was && fall < -6) { const k = Math.min(1, -fall / 18); sound.land(at, floor(), k); if (mine) { dip = Math.min(.22, -fall * .011); fight.land(b.pos, k); } }
+    if (b.launched >= 0 && up < 0) { if (mine) sound.pad(); } else if (!b.ground && was && b.vel[1] > 5) sound.jump(at);
+    if (b.ground) { const d = (tread.get(f.id) ?? 0) + Math.hypot(b.vel[0], b.vel[2]) * TICK; tread.set(f.id, d > 2.9 ? 0 : d); if (d > 2.9) sound.step(at, floor()); }
   }
   if (stage === 'ready' && (match.phase !== 'ready' || Math.ceil(match.left) !== sec)) sound.count(match.phase !== 'ready');
   for (const n of game.news.splice(0)) tell(n);
@@ -109,10 +118,10 @@ const draw = (dt: number): void => {
   eye = me.body.ground ? eye + (p[1] - eye) * (1 - Math.exp(-dt * 22)) : Math.abs(p[1] - eye) < .02 ? p[1] : eye + (p[1] - eye) * (1 - Math.exp(-dt * 60));
   if (Math.abs(p[1] - eye) > .6) eye = p[1] - Math.sign(p[1] - eye) * .6;
   dip *= Math.exp(-dt * 9); const down = me.dead ? 1.2 : 0;
-  camera.position.set(p[0], eye + BODY.eye - dip - down, p[2]); camera.rotation.set(pitch, yaw, me.dead ? .25 : 0);
+  camera.position.set(p[0], eye + BODY.eye - dip - down, p[2]); camera.rotation.set(pitch, yaw, me.dead ? .25 : 0); sound.listen(camera.position.toArray(), yaw);
   const s = Math.hypot(me.body.vel[0], me.body.vel[2]); meter.textContent = String(Math.round(s * 3.6)); bar.style.transform = `scaleX(${Math.min(1, s / MAX)})`;
   life.querySelector('b')!.textContent = String(me.health); vest.textContent = me.armour ? `${me.armour} armadura` : ''; life.classList.toggle('low', me.health <= 25); document.body.classList.toggle('dead', me.dead > 0);
-  fight.frame(game.fighters, me.id, between, dt, yaw, pitch, s, me.body.ground); shelf(game.items, time); board.frame(match); frame(time); renderer.render(scene, camera); frames++;
+  fight.frame(game.fighters, me.id, between, dt, yaw, pitch, s, me.body.ground, dip); shelf(game.items, time); board.frame(match); frame(time); renderer.render(scene, camera); fight.hands.render(renderer); frames++;
 };
 const tick = (now: number): void => {
   requestAnimationFrame(tick);
@@ -121,6 +130,7 @@ const tick = (now: number): void => {
   if (playing) { debt += dt; while (debt >= TICK && match.phase !== 'end') { step(); debt -= TICK; } }
   draw(dt);
 };
+begun(false); $<HTMLButtonElement>('#play').disabled = false;
 game.news.length = 0; requestAnimationFrame(t => { last = t; tick(t); });
 // Para las pruebas en el navegador.
-Object.assign(window, { arena: { get match() { return match; }, get game() { return game; }, get me() { return me; }, get yaw() { return yaw; }, get frames() { return frames; }, look(at: Vec, y: number, p: number): void { me.body = makeBody(at); me.before = [...at]; eye = at[1]; yaw = y; pitch = p; } } });
+Object.assign(window, { arena: { fight, sound, get match() { return match; }, get game() { return game; }, get me() { return me; }, get yaw() { return yaw; }, get frames() { return frames; }, look(at: Vec, y: number, p: number): void { me.body = makeBody(at); me.before = [...at]; eye = at[1]; yaw = y; pitch = p; } } });

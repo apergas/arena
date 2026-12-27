@@ -1,0 +1,25 @@
+# Botiquín y chaleco. Metros, z hacia arriba, centrados en el origen. view/items.ts pone el color de cada parte.
+units("m")
+
+# Maletín rígido: dos medias cáscaras, junta, cantoneras, asa, cierres y la cruz en relieve por los dos lados.
+def outline(w,h,r)=fillet2d([(0-w/2,0-h/2,r),(w/2,0-h/2,r),(w/2,h/2,r),(0-w/2,h/2,r)],segs=6)
+def half()=extrude2d(outline(0.52,0.33,0.045),-0.062,-0.003,plane="xz") | bevel(all,0.009,3)
+def plus(s,t)=[(0-t,0-s),(t,0-s),(t,0-t),(s,0-t),(s,t),(t,t),(t,s),(0-t,s),(0-t,t),(0-s,t),(0-s,0-t),(0-t,0-t)]
+kit_white = union([half(), half() | rot(0,0,180)])
+kit_dark = union([extrude2d(outline(0.508,0.318,0.04),-0.004,0.004,plane="xz"), tube([(-0.085,0,0.15),(-0.08,0,0.196),(-0.06,0,0.212),(0.06,0,0.212),(0.08,0,0.196),(0.085,0,0.15)],r=0.011)] + [box(0.03,0.04,0.022) | bevel(all,0.004,1) | move(x,0,0.17) for x in [-0.085,0.085]])
+kit_steel = union([box(0.05,0.03,0.045) | bevel(all,0.004,2) | move(x,0,0.152) for x in [-0.17,0.17]])
+kit_red = union([extrude2d(plus(0.092,0.031),-0.0665,-0.055,plane="xz"), extrude2d(plus(0.092,0.031),0.055,0.0665,plane="xz")])
+kit_trim = union([box(0.02,0.006,0.24) | bevel(all,0.0025,1) | move(x,y*0.063,0) for x in [-0.215,-0.18,0.18,0.215] for y in [-1,1]])
+
+# Chaleco portaplacas: placas delante y detrás, faja, tirantes, cintas, tres cargadores, bolsillo y asa. El pecho mira a -y.
+def plate(t)=extrude2d([(-0.135,-0.19),(0.135,-0.19),(0.152,-0.17),(0.155,0.05),(0.1,0.17),(-0.1,0.17),(-0.155,0.05),(-0.152,-0.17)],0-t/2,t/2,plane="xz") | bevel(all,0.01,2)
+def arch(x)=extrude2d([(0-0.115+0.23*i/12,0.13+0.095*sqrt(abs(sin(pi*i/12)))) for i in range(13)]+[(0.09-0.18*i/12,0.13+0.078*sqrt(abs(sin(pi*i/12)))) for i in range(13)],x-0.032,x+0.032,plane="yz")
+def pouch(x)=box(0.082,0.045,0.13) | bevel(all,0.01,2) | move(x,-0.15,-0.105)
+def flap(x)=box(0.086,0.052,0.042) | bevel(all,0.009,2) | move(x,-0.151,-0.045)
+vest_cloth = union([plate(0.04) | move(0,-0.108,0), plate(0.04) | move(0,0.108,0)])
+vest_belt = extrude2d(fillet2d([(-0.19,-0.12,0.07),(0.19,-0.12,0.07),(0.19,0.12,0.07),(-0.19,0.12,0.07)],segs=6),-0.15,0.0,holes=[fillet2d([(-0.168,-0.098,0.06),(0.168,-0.098,0.06),(0.168,0.098,0.06),(-0.168,0.098,0.06)],segs=6)])
+vest_strap = union([arch(-0.075),arch(0.075)])
+vest_pouch = union([pouch(-0.092),pouch(0),pouch(0.092),box(0.15,0.03,0.075) | bevel(all,0.009,2) | move(0,-0.136,0.085),box(0.2,0.045,0.16) | bevel(all,0.014,2) | move(0,0.148,-0.06)])
+vest_flap = union([flap(-0.092),flap(0),flap(0.092),box(0.206,0.052,0.05) | bevel(all,0.01,2) | move(0,0.149,0.005)])
+vest_web = union([box(0.27,0.006,0.02) | bevel(all,0.002,1) | move(0,y*0.13,z) for z in [0.012,0.04] for y in [-1]] + [box(0.2,0.006,0.02) | bevel(all,0.002,1) | move(0,0.13,z) for z in [0.06,0.09,0.12]] + [box(0.006,0.105,0.02) | move(x*0.191,0,z) for x in [-1,1] for z in [-0.12,-0.075,-0.03]])
+vest_dark = union([box(0.03,0.012,0.036) | bevel(all,0.004,1) | move(x,-0.133,0.145) for x in [-0.075,0.075]] + [box(0.022,0.01,0.03) | bevel(all,0.003,1) | move(x,-0.18,-0.05) for x in [-0.092,0,0.092]] + [tube([(-0.04,0.12,0.155),(-0.035,0.13,0.185),(0.035,0.13,0.185),(0.04,0.12,0.155)],r=0.008)])

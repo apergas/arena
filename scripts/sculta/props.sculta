@@ -1,0 +1,95 @@
+# Lo que viste la nave: cajas, contenedores, plataformas, focos, rejillas y abrazaderas.
+# Metros, z hacia arriba. Cada caja mide justo lo que su caja de sim/map.ts: nada sobresale.
+# El nombre es <modelo>_<parte>; view/props.ts junta las partes y les pone la piel.
+units("m")
+def board(l,w,t)=box(l,w,t) | bevel(all,0.004,1)
+
+# Caja de madera: alma oscura, tablas a 1,8 cm de fondo y marco a ras. Las tablas no se tocan, para que cada una lleve su veta.
+def crate_core(s,h)=box(s-0.08,s-0.08,h-0.075) | move(0,0,h/2-0.0025)
+def crate_side(s,h,n)=union([board(s-0.206,0.02,(h-0.23)/n-0.006) | move(0,0-(s/2-0.028),0.1+(h-0.23)/n*(i+0.5)) for i in range(n)])
+def crate_rails(s,h)=union([board(s-0.206,0.036,0.096) | move(0,0-(s/2-0.018),z) for z in [0.05,h-0.082]])
+def crate_brace(s,h)=box(1.6,0.013,0.09) | rot(0,0-atan2(h-0.23,s-0.2)*180/pi,0) | move(0,0-(s/2-0.0105),h/2-0.016) | intersect(box(s-0.21,0.4,h-0.235) | move(0,0-s/2,h/2-0.016))
+def crate_wall(s,h,n)=union([crate_side(s,h,n),crate_rails(s,h),crate_brace(s,h)])
+def crate_posts(s,h)=union([board(0.1,0.1,h-0.032) | move(x*(s/2-0.05),y*(s/2-0.05),(h-0.032)/2) for x in [-1,1] for y in [-1,1]])
+def crate_lid(s,h,n)=union([board(s,s/n-0.006,0.028) | move(0,0-s/2+s/n*(i+0.5),h-0.014) for i in range(n)])
+
+crateA_core = crate_core(1.2,1.0)
+crateA_posts = crate_posts(1.2,1.0)
+crateA_lid = crate_lid(1.2,1.0,9)
+crateA_w0 = crate_wall(1.2,1.0,6)
+crateA_w1 = crate_wall(1.2,1.0,6) | rot(0,0,90)
+crateA_w2 = crate_wall(1.2,1.0,6) | rot(0,0,180)
+crateA_w3 = crate_wall(1.2,1.0,6) | rot(0,0,270)
+crateB_core = crate_core(1.2,1.1)
+crateB_posts = crate_posts(1.2,1.1)
+crateB_lid = crate_lid(1.2,1.1,9)
+crateB_w0 = crate_wall(1.2,1.1,7)
+crateB_w1 = crate_wall(1.2,1.1,7) | rot(0,0,90)
+crateB_w2 = crate_wall(1.2,1.1,7) | rot(0,0,180)
+crateB_w3 = crate_wall(1.2,1.1,7) | rot(0,0,270)
+
+# Contenedor: esquineras a ras, largueros, chapa plegada de verdad y puertas con sus barras en un lado.
+def ribs(l,n)=[(0-l/2+l/n*(i+f[0]),f[1]) for i in range(n) for f in [(0,0),(0.3,0),(0.45,0.032),(0.85,0.032)]]
+def corrugated(l,h,n)=extrude2d(ribs(l,n)+[(l/2,0),(l/2,0.045),(0-l/2,0.045)],0,h)
+def cast(w,d,h)=union([box(0.15,0.12,0.11) | bevel(all,0.008,2) | cut(cyl(0.024,0.3,segs=16,axis="y")) | cut(cyl(0.024,0.3,segs=16,axis="x")) | move(x*(w/2-0.075),y*(d/2-0.06),z) for x in [-1,1] for y in [-1,1] for z in [0.055,h-0.055]])
+def posts(w,d,h)=union([box(0.1,0.1,h-0.2) | bevel(vertical,0.012,2) | move(x*(w/2-0.056),y*(d/2-0.056),h/2) for x in [-1,1] for y in [-1,1]])
+def railx(w,d,h)=union([box(w-0.28,0.07,0.085) | bevel(all,0.008,2) | move(0,y*(d/2-0.041),z) for y in [-1,1] for z in [0.0485,h-0.0485]])
+def raily(w,d,h)=union([box(0.07,d-0.22,0.085) | bevel(all,0.008,2) | move(x*(w/2-0.041),0,z) for x in [-1,1] for z in [0.0485,h-0.0485]])
+def leaf(l,h)=box(l,0.03,h) | bevel(all,0.006,2) | cut(box(l-0.1,0.02,h/2-0.09) | bevel(all,0.004,1) | move(0,-0.015,h/4-0.015)) | cut(box(l-0.1,0.02,h/2-0.09) | bevel(all,0.004,1) | move(0,-0.015,0.015-h/4))
+def bars(w,d,h)=union([cyl(0.013,h-0.16,segs=12) | move(x*w,0-(d/2-0.017),h/2) for x in [-0.34,-0.12,0.12,0.34]])
+def keepers(w,d,h)=union([box(0.06,0.028,0.035) | bevel(all,0.004,1) | move(x*w,0-(d/2-0.0165),z) for x in [-0.34,-0.12,0.12,0.34] for z in [0.16,h*0.62,h-0.16]])
+def levers(w,d,h)=union([box(0.2,0.012,0.026) | bevel(all,0.004,1) | move(x*w+0.075,0-(d/2-0.008),h*0.42) for x in [-0.34,-0.12,0.12]] + [box(0.2,0.012,0.026) | bevel(all,0.004,1) | move(0.34*w-0.075,0-(d/2-0.008),h*0.36)])
+def topped(w,d,h,n)=union([box(w-0.13,d-0.13,0.03) | move(0,0,h-0.025)] + [box(0.07,d-0.24,0.02) | bevel(all,0.004,1) | move(0-w/2+w/n*(i+0.5),0,h-0.012) for i in range(n)])
+
+contA_cast = cast(2,2,1.2)
+contA_posts = posts(2,2,1.2)
+contA_railx = railx(2,2,1.2)
+contA_raily = raily(2,2,1.2)
+contA_back = corrugated(1.82,1.04,8) | rot(0,0,180) | move(0,0.98,0.08)
+contA_left = corrugated(1.82,1.04,8) | rot(0,0,-90) | move(-0.98,0,0.08)
+contA_right = corrugated(1.82,1.04,8) | rot(0,0,90) | move(0.98,0,0.08)
+contA_doors = union([leaf(0.885,1.03) | move(x*0.446,-0.949,0.6) for x in [-1,1]])
+contA_bars = bars(2,2,1.2)
+contA_keepers = keepers(2,2,1.2)
+contA_levers = levers(2,2,1.2)
+contA_top = topped(2,2,1.2,7)
+contB_cast = cast(2,1.4,1.2)
+contB_posts = posts(2,1.4,1.2)
+contB_railx = railx(2,1.4,1.2)
+contB_raily = raily(2,1.4,1.2)
+contB_back = corrugated(1.82,1.04,8) | rot(0,0,180) | move(0,0.68,0.08)
+contB_left = corrugated(1.22,1.04,5) | rot(0,0,-90) | move(-0.98,0,0.08)
+contB_right = corrugated(1.22,1.04,5) | rot(0,0,90) | move(0.98,0,0.08)
+contB_doors = union([leaf(0.885,1.03) | move(x*0.446,-0.649,0.6) for x in [-1,1]])
+contB_bars = bars(2,1.4,1.2)
+contB_keepers = keepers(2,1.4,1.2)
+contB_levers = levers(2,1.4,1.2)
+contB_top = topped(2,1.4,1.2,7)
+
+# En `revolve`, un aro repite el primer punto: si no, Sculta lo rellena hasta el eje.
+# Plataforma de salto: aro atornillado, canal de luz y seis placas de acero con ranuras por las que asoma la luz. Alto, 6 cm.
+pad_rim = union([revolve([(0.79,0),(0.9,0),(0.89,0.03),(0.86,0.05),(0.79,0.05),(0.79,0)],64)] + [cyl(0.02,0.012,segs=6) | move(0.84*cos((i+0.5)*pi/6),0.84*sin((i+0.5)*pi/6),0.052) for i in range(12)])
+_slots = union([box(1.6,0.026,0.1) | rot(0,0,30+60*i) for i in range(3)])
+pad_deck = revolve([(0.2,0.016),(0.735,0.016),(0.735,0.036),(0.725,0.044),(0.21,0.044),(0.2,0.036),(0.2,0.016)],72) | cut(_slots)
+pad_steel = union([revolve([(0,0.014),(0.165,0.014),(0.165,0.05),(0.15,0.058),(0,0.058)],36)] + [extrude2d([(0.3+0.13*k,0-0.1-0.055*k),(0.35+0.13*k,0-0.1-0.055*k),(0.4+0.13*k,0),(0.35+0.13*k,0.1+0.055*k),(0.3+0.13*k,0.1+0.055*k),(0.35+0.13*k,0)],0.04,0.054) | rot(0,0,60*i) for i in range(6) for k in range(3)])
+pad_glow = union([revolve([(0.742,0),(0.788,0),(0.788,0.04),(0.742,0.04),(0.742,0)],64), cyl(0.738,0.008,segs=48) | move(0,0,0.006), revolve([(0.09,0.052),(0.115,0.052),(0.115,0.062),(0.09,0.062),(0.09,0.052)],32)])
+
+# Foco de nave: campana, cuerpo con aletas y gancho.
+bay_dark = union([revolve([(0.345,0),(0.35,0.012),(0.3,0.09),(0.17,0.17),(0.13,0.19),(0.13,0.18),(0.16,0.158),(0.288,0.082),(0.335,0.012),(0.345,0)],40), cyl(0.1,0.13,segs=24) | move(0,0,0.245)] + [box(0.075,0.008,0.11) | move(0.125,0,0.245) | rot(0,0,i*22.5) for i in range(16)] + [box(0.03,0.03,0.095) | move(0,0,0.352)])
+bay_glow = cyl(0.325,0.012,segs=40) | move(0,0,0.02)
+
+# Pantalla de tubos: carcasa, dos tubos y tapas. Una de 2 m y otra de 2,4 m.
+def tubes(l)=union([cyl(0.017,l-0.1,segs=10,axis="x") | move(0,s*0.05,0.02) for s in [-1,1]])
+def tray(l)=union([extrude2d([(-0.098,0.03),(-0.092,0.03),(-0.03,0.052),(0,0.026),(0.03,0.052),(0.092,0.03),(0.098,0.03),(0.075,0.09),(-0.075,0.09)],0-l/2,l/2,plane="yz")] + [box(0.03,0.19,0.075) | bevel(all,0.006,1) | move(s*(l/2-0.016),0,0.0385) for s in [-1,1]])
+tubeA_dark = tray(2)
+tubeA_glow = tubes(2)
+tubeB_dark = tray(2.4)
+tubeB_glow = tubes(2.4)
+
+# Rejilla de ventilación: marco y lamas inclinadas. Da la cara a -y y se apoya en y = 0.
+grate_trim = union([box(1.4,0.04,0.06) | bevel(all,0.005,1) | move(0,-0.02,z) for z in [0.03,0.77]] + [box(0.06,0.04,0.676) | bevel(all,0.005,1) | move(x,-0.02,0.4) for x in [-0.67,0.67]] + [box(0.03,0.03,0.676) | move(0,-0.016,0.4)])
+grate_dark = union([box(1.27,0.036,0.006) | rot(38,0,0) | move(0,-0.018,0.1+0.055*i) for i in range(12)])
+grate_pit = box(1.27,0.002,0.68) | move(0,-0.002,0.4)
+
+# Abrazadera de los tubos de la pared: la pared, en y = 0; el tubo, a 5 cm y a lo largo de x.
+clamp_dark = union([box(0.09,0.008,0.098) | bevel(all,0.002,1) | move(0,-0.004,0), pipe(0.05,0.044,0.045) | rot(0,90,0) | move(0,-0.05,0)])

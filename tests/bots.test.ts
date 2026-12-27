@@ -1,12 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { makeMind } from '../sim/bot.ts';
+import type { Level } from '../sim/bot.ts';
 import { advance, makeGame } from '../sim/game.ts';
 import type { Fighter, Game } from '../sim/game.ts';
 import { makeArena } from '../sim/map.ts';
 import type { Vec } from '../sim/map.ts';
 import { makeMatch, play } from '../sim/match.ts';
-import { TICK, makeBody } from '../sim/move.ts';
+import { RUN, TICK, makeBody } from '../sim/move.ts';
 import { makeNav, survey } from '../sim/nav.ts';
 
 const arena = makeArena(), nav = makeNav(arena);
@@ -34,3 +35,18 @@ test('sigue con su rival salvo que otro esté a menos de la mitad', () => {
 });
 
 test('con el jugador quieto, los bots también se matan entre ellos', () => { const m = makeMatch(arena, nav, 'normal', 8); for (let k = 0; k < 120 / TICK; k++) play(m, null); const [me, ...rest] = m.game.fighters; const between = rest.reduce((s, f) => s + f.kills, 0) - me!.deaths; console.log(`entre bots, ${between} bajas; al jugador quieto, ${me!.deaths}`); assert.ok(between >= 3); });
+
+test('los bots van más despacio que el jugador, y más cuanto más fácil', () => {
+  const pace = (level: Level): { round: number; fight: number } => {
+    const g = makeGame(arena, nav, [{ name: 'A', level }], 3, null), it = g.fighters[0]!; const all: number[] = []; run(g, 40, () => { if (it.body.ground) all.push(Math.hypot(it.body.vel[0], it.body.vel[2])); return false; });
+    const h = makeGame(arena, nav, [{ name: 'A', level }, { name: 'B', level }], 3, null), [a, b] = h.fighters as [Fighter, Fighter]; b.mind = null; b.health = 1e9; put(a, [0, 3.01, 4]); put(b, [0, 3.01, -4]); const close: number[] = []; run(h, 6, () => { if (a.body.ground && a.mind!.foe !== null) close.push(Math.hypot(a.body.vel[0], a.body.vel[2])); return false; });
+    const mid = (v: number[]): number => v.sort((x, y) => x - y)[v.length >> 1]!; return { round: mid(all), fight: mid(close) };
+  };
+  const [e, n, h] = (['easy', 'normal', 'hard'] as const).map(pace) as [ReturnType<typeof pace>, ReturnType<typeof pace>, ReturnType<typeof pace>]; console.log('m/s de ronda y peleando:', [e, n, h].map(p => `${p.round.toFixed(1)}/${p.fight.toFixed(1)}`).join(' '));
+  assert.ok(e.round < 6 && e.round < n.round && n.round < h.round && h.round < RUN * .85); assert.ok(e.fight < 4 && e.fight < n.fight && n.fight < h.fight && h.fight < 7);
+});
+
+test('a los bots se les acierta más ancho que al jugador', () => {
+  const hit = (big: boolean, side: number): boolean => { const g = makeGame(arena, nav, [{ name: 'A', level: 'easy' }], 1), [me, it] = g.fighters as [Fighter, Fighter]; assert.ok(it.big && !me.big); it.mind = null; it.big = big; put(me, [0, 3.01, 4]); put(it, [0, 3.01, -1]); g.news = []; advance(g, { forward: 0, side: 0, jump: false, yaw: 0, look: Math.atan2(-side, 4.6), pitch: -.1, hold: false, tap: true }); const s = g.news.find(n => n.type === 'shot'); return s?.type === 'shot' && s.hit !== null; };
+  assert.ok(hit(true, .46)); assert.ok(!hit(false, .46)); assert.ok(!hit(true, .6));
+});
