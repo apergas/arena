@@ -8,5 +8,5 @@ Cada paso acaba en algo que se puede jugar, y se para para que el usuario lo pru
 |---|---|---|---|
 | 1 | Mapa y movimiento. Sin plan aparte | `v0.1.0` | Hecho |
 | 2 | Pistola y un bot. Sin plan aparte | `v0.2.0` | Hecho |
-| 3 | Partida completa | `v0.3.0` | Pendiente |
+| 3 | Partida completa: [diseño](../specs/2026-12-27-partida-completa.md) y [plan](2026-12-27-plan-3-partida-completa.md) | `v0.3.0` | Hecho |
 | 4 | Modelos de Blender, efectos y sonido | `v0.4.0` | Pendiente |

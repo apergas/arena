@@ -13,23 +13,38 @@
 <div id="mark"></div>
 <div id="from"></div>
 <div id="blood"></div>
-<div id="health"><b>100</b> vida</div>
-<div id="score"></div>
+<div id="health"><b>100</b> vida<span></span></div>
+<div id="top"><div id="clock"></div><div id="score"></div></div>
+<div id="count"></div>
+<div id="take" role="status"></div>
+<div id="table"></div>
 <div id="feed" role="log"></div>
 <div id="dead"><b>Te han eliminado</b><span>Vuelves enseguida</span></div>
+<div id="end">
+  <main>
+    <h1 id="result"></h1>
+    <div id="final"></div>
+    <p id="aim"></p>
+    <button id="other">Otra partida</button>
+    <button id="change" class="plain">Cambiar dificultad</button>
+  </main>
+</div>
 <div id="menu">
   <main>
     <h1>Arena</h1>
     <button id="play">Jugar</button>
+    <button id="leave" class="plain">Dejar esta partida</button>
     <p id="note" role="status"></p>
+    <p id="goal">Todos contra todos. Gana quien llegue a 15 bajas o vaya primero a los 5 minutos.</p>
     <dl>
       <dt>W A S D</dt><dd>Moverse</dd>
       <dt>Ratón</dt><dd>Mirar</dd>
       <dt>Clic</dt><dd>Disparar. Pulsando varias veces vas más rápido que manteniendo</dd>
       <dt>Espacio</dt><dd>Saltar. Mantenlo pulsado para encadenar saltos y coger velocidad</dd>
+      <dt>Tab</dt><dd>Clasificación, mientras lo mantienes</dd>
       <dt>Esc</dt><dd>Pausa</dd>
     </dl>
-    <fieldset><legend>Dificultad del bot</legend>
+    <fieldset><legend>Dificultad de los bots <small>(se cambia entre partidas)</small></legend>
       <label><input type="radio" name="level" value="easy">Fácil</label><label><input type="radio" name="level" value="normal">Normal</label><label><input type="radio" name="level" value="hard">Difícil</label>
     </fieldset>
     <label>Sensibilidad del ratón <output></output><input id="sens" type="range" min="0.2" max="12" step="0.1"></label>

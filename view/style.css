@@ -12,12 +12,23 @@ html, body { height: 100%; overflow: hidden; background: #aebccb; color: #f3f6fa
 #blood { position: fixed; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(ellipse, transparent 45%, #d21f1099 110%); }
 #health { position: fixed; left: 32px; bottom: 28px; text-shadow: 0 1px 3px #000a; font-variant-numeric: tabular-nums; }
 #health b { font-size: 46px; line-height: 1; } #health.low b { color: #ff8a7a; }
-#score { position: fixed; top: 20px; left: 50%; translate: -50% 0; padding: 6px 18px; background: #101824b3; border-radius: 8px; font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: pre; }
+#health span:not(:empty) { margin-left: 16px; padding: 4px 12px; border-radius: 8px; background: #101824b3; font-size: 22px; font-weight: 700; color: #8cc4ff; }
+#top { position: fixed; top: 16px; left: 50%; translate: -50% 0; padding: 6px 20px 8px; background: #101824b3; border-radius: 8px; text-align: center; font-variant-numeric: tabular-nums; }
+#clock { font-size: 28px; font-weight: 700; line-height: 1.2; } #clock.late { color: #ff9d8f; }
+#score { white-space: pre; }
+#count { position: fixed; left: 50%; top: 26%; translate: -50% 0; font-size: 130px; font-weight: 800; line-height: 1; text-shadow: 0 3px 14px #0009; }
+#take { position: fixed; left: 50%; bottom: 110px; translate: -50% 0; font-size: 20px; font-weight: 700; opacity: 0; text-shadow: 0 1px 4px #000c; }
+#table { position: fixed; left: 50%; top: 50%; translate: -50% -50%; width: min(440px, 90vw); padding: 14px 20px; background: #101824e6; border-radius: 10px; visibility: hidden; } body.tab #table { visibility: visible; }
+table { width: 100%; border-collapse: collapse; font-size: 18px; font-variant-numeric: tabular-nums; } th { font-size: 13px; color: #a9b8c9; } :is(th, td) { padding: 6px 8px; text-align: right; } :is(th, td):nth-child(2) { width: 60%; text-align: left; font-weight: 700; } tr.me { background: #ffffff14; }
+#end { position: fixed; inset: 0; display: none; place-items: center; background: #101824a6; overflow: auto; } body.over #end { display: grid; } body.over #menu { display: none; }
+#aim { margin: 14px 0; color: #c5d0dd; } #goal { margin-bottom: 14px; color: #c5d0dd; }
+button.plain { margin-top: 10px; background: #2a3a50; color: #f3f6fa; } button.plain:hover { background: #35485f; } button:disabled { opacity: .55; cursor: default; }
+#leave { display: none; } body.begun #leave { display: block; } fieldset:disabled { opacity: .5; } small { color: #a9b8c9; }
 #feed { position: fixed; top: 20px; right: 24px; text-align: right; text-shadow: 0 1px 3px #000c; }
 #dead { position: fixed; left: 50%; top: 34%; translate: -50% 0; text-align: center; display: none; text-shadow: 0 2px 6px #000a; } #dead b { display: block; font-size: 34px; } body.playing.dead #dead { display: block; } body.dead #cross { display: none; }
 #menu { position: fixed; inset: 0; display: grid; place-items: center; background: #10182499; overflow: auto; }
 body.playing #menu { display: none; }
-body:not(.playing) :is(#cross, #speed, #mark, #from, #health, #score, #feed, #dead) { display: none; }
+body:not(.playing) :is(#cross, #speed, #mark, #from, #health, #top, #count, #take, #table, #feed, #dead) { display: none; }
 main { width: min(480px, 92vw); padding: 28px 32px; background: #162131; border-radius: 12px; }
 h1 { font-size: 40px; line-height: 1.1; margin-bottom: 18px; }
 button { width: 100%; padding: 13px; border: 0; border-radius: 8px; background: #ffc53d; color: #1b1400; font-family: inherit; font-size: 18px; font-weight: 700; cursor: pointer; }
