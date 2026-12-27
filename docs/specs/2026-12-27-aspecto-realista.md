@@ -4,7 +4,7 @@ Diseño del paso 4 de [Arena](2026-12-27-arena.md). Versión prevista: `0.4.0`. 
 
 ## Qué se consigue
 
-El mismo juego, con aspecto y sonido realistas, en la línea de Counter-Strike o Quake: soldados humanos que andan, corren, disparan y caen de forma creíble, en una nave industrial gastada. Las reglas, el mapa y la dificultad no cambian.
+El mismo juego, con aspecto y sonido realistas, en la línea de Counter-Strike o Quake: soldados humanos que andan, corren, disparan y caen de forma creíble, en una nave industrial gastada. Las reglas y el mapa no cambian; de los bots cambian la velocidad y el tamaño, por decisión del usuario (ver más abajo).
 
 Decisiones del usuario, 27 de diciembre de 2026: estilo industrial gastado, lo más realista posible, recursos libres en vez de todo original y el soldado probado en vídeo. Sustituyen a «formas sencillas, colores vivos» y «todo original» del diseño general.
 

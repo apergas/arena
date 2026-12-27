@@ -1,7 +1,7 @@
 /** Abre el juego de verdad, lo maneja con teclado y ratón y hace capturas: node scripts/look.ts <carpeta> */
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { chromium } from 'playwright';
 
 const dir = process.argv[2] ?? 'dist/capturas'; mkdirSync(dir, { recursive: true });
@@ -9,6 +9,7 @@ const url = pathToFileURL(join(import.meta.dirname, '../dist/arena.html')).href;
 // El Chromium recortado que se usa por defecto no sabe coger el ratón.
 const browser = await chromium.launch({ channel: 'chromium', args: ['--use-angle=metal', '--enable-gpu'] });
 let bad = 0; const fail = (what: string): void => { bad++; console.log('MAL', what); };
+const weight = statSync(fileURLToPath(url)).size / 1e6; if (weight > 30) fail(`arena.html pesa ${weight.toFixed(1)} MB`);
 type Mob = { body: { pos: number[]; vel: number[] }; before: number[]; look: number; pitch: number; health: number; dead: number; kills: number; mind: unknown };
 type Hook = { match: { phase: string; left: number; rules: { kills: number } }; game: { fighters: Mob[]; items: { kind: string; wait: number }[] }; me: Mob; yaw: number; frames: number; sound: { meter(): { peak: number; voices: number } }; fight: { hands: { clearance(height: number): number }; shot(n: object, me: number): void }; look(at: number[], yaw: number, pitch: number): void };
 try {
@@ -66,8 +67,11 @@ try {
   await page.evaluate(() => document.exitPointerLock()); await page.waitForTimeout(1400); await page.click('#leave'); await page.click('text=Difícil'); await shot('menu'); await page.click('#play'); await page.waitForTimeout(3400); await shot('partida');
   await page.evaluate(() => { const g = (window as unknown as { arena: Hook }).arena, it = g.game.fighters[1]!; it.body.pos.splice(0, 3, 0, 3.01, -8); it.look = Math.PI; it.dead = 0; g.me.health = 100; g.me.dead = 0; });
   await go([0, 3.01, 4], 0, 0); let hurt = 0; for (let k = 0; k < 60 && !hurt; k++) { await page.waitForTimeout(100); if ((await see()).health < 100) { hurt = 1; await shot('herido'); } } if (!hurt) fail('el bot no acierta en seis segundos a quien se queda quieto');
+  // Con los tres rivales a la vista.
+  await page.evaluate(() => { const g = (window as unknown as { arena: Hook }).arena; g.game.fighters.slice(1).forEach((f, i) => { f.mind = null; f.dead = 0; f.health = 100; f.look = Math.PI; const at = [i * 1.6 - 1.6, 3.01, -1]; f.body.pos.splice(0, 3, ...at); f.before = [...at]; }); g.me.dead = 0; g.me.health = 100; });
+  await go([0, 3.01, 4], 0, 0); await page.waitForTimeout(400); await shot('tres-rivales');
   const rate = await page.evaluate(() => new Promise<number>(ok => { let n = 0; const t = performance.now(); const f = () => { n++; if (performance.now() - t > 2000) ok(n / 2); else requestAnimationFrame(f); }; requestAnimationFrame(f); }));
-  console.log(`${rate.toFixed(0)} imágenes por segundo a 1600×900; saltando, ${(b.speed * 3.6).toFixed(0)} km/h; lista en ${ready.toFixed(1)} s`); if (rate < 55) fail('va lento');
+  console.log(`${rate.toFixed(0)} imágenes por segundo a 1600×900; saltando, ${(b.speed * 3.6).toFixed(0)} km/h; lista en ${ready.toFixed(1)} s; ${weight.toFixed(1)} MB`); if (rate < 55) fail('va lento');
   // Los cuatro disparando a la vez durante diez segundos.
   const busy = await page.evaluate(() => new Promise<number>(ok => { const { arena: g } = window as unknown as { arena: Hook }, t = performance.now(), n = g.frames; const id = setInterval(() => { for (let k = 0; k < 4; k++) { const a = Math.random() * 6.3; g.fight.shot({ type: 'shot', who: k, from: [0, 4.6, 0], to: [Math.cos(a) * 21.9, 1 + Math.random() * 8, Math.sin(a) * 21.9], normal: [-Math.sign(Math.cos(a)), 0, 0], hit: null, head: false }, 0); } if (performance.now() - t > 10000) { clearInterval(id); ok((g.frames - n) / 10); } }, 150); }));
   console.log(`${busy.toFixed(0)} con los cuatro disparando`); if (busy < 55) fail('los disparos lo hacen ir lento');

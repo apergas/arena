@@ -12,7 +12,7 @@
 
 ## Reglas para todas las tareas
 
-- `sim/` no se toca. Las 35 pruebas actuales siguen pasando sin cambiarlas.
+- `sim/` no se toca. Las 35 pruebas actuales siguen pasando sin cambiarlas. Excepción pedida por el usuario tras probarlo: velocidad y tamaño de los bots (`bot.ts`, `game.ts`, `move.ts`), con dos pruebas nuevas.
 - 60 imágenes por segundo a 1600×900 con tres bots; `dist/arena.html`, 30 MB como mucho; 5 segundos hasta poder jugar.
 - Nada se descarga sin permiso del usuario para esa lista. Solo CC0 o licencias que baste con citar.
 - Los originales van a `assets/source/`, fuera de git. Todo fichero de `assets/` consta en `assets/LICENCIAS.md`.
@@ -388,11 +388,12 @@ export const makePicker = (random: () => number): (name: string, count: number) 
 
 **Ficheros:** cambiar `package.json`, `CHANGELOG.md`, `README.md`, `docs/plans/README.md`, `docs/specs/2026-12-27-arena.md` y `scripts/look.ts`.
 
-- [ ] **Paso 1:** `look.ts` falla si `arena.html` pasa de 30 MB, si se tarda más de 5 s en poder jugar o si baja de 55 imágenes por segundo con los tres bots a la vista. Se mira también el peor segundo de una partida entera.
-- [ ] **Paso 2:** si algo no cumple, por este orden: texturas de 1K a 512 en lo que menos se ve, sombras de 2048 a 1536, `setPixelRatio` a 1,5 como mucho.
-- [ ] **Paso 3:** `npm run check`, `look.ts`, `soldier.ts` y `matches.ts` en las tres dificultades, a la vez. `git diff develop -- sim tests/bots.test.ts tests/game.test.ts tests/items.test.ts tests/match.test.ts tests/move.test.ts` sale vacío.
-- [ ] **Paso 4:** documentos: cambios, cómo se preparan los recursos, tabla de versiones, y en el diseño general, lo que sustituye el paso 4.
-- [ ] **Paso 5:** commit `[ARENA-F4-T8]: Record the realistic look`. Con el visto bueno del usuario, sacar la versión como dice el `README.md`.
+- [x] **Paso 1:** `look.ts` falla si `arena.html` pasa de 30 MB, si se tarda más de 5 s en poder jugar o si baja de 55 imágenes por segundo con los tres bots a la vista. Se mira también el peor segundo de una partida entera, con `scripts/pace.ts`. Medido: 19,1 MB y, en una partida de 80 s, 60 imágenes por segundo de media y 58 en el peor segundo.
+- [x] **Paso 2:** no ha hecho falta, todo cumple. Si algo no cumple, por este orden: texturas de 1K a 512 en lo que menos se ve, sombras de 2048 a 1536, `setPixelRatio` a 1,5 como mucho.
+- [x] **Paso 3:** `npm run check`, `look.ts`, `soldier.ts` y `matches.ts` en las tres dificultades. `look.ts` va solo, porque mide la velocidad. `git diff develop -- sim tests/bots.test.ts tests/game.test.ts tests/items.test.ts tests/match.test.ts tests/move.test.ts` solo enseña la excepción de los bots.
+- [x] **Paso 4:** documentos: cambios, cómo se preparan los recursos, tabla de versiones, y en el diseño general, lo que sustituye el paso 4.
+- [x] **Paso 5:** commit `[ARENA-F4-T8]: Record the realistic look`.
+- [ ] **Paso 6:** con el visto bueno del usuario, sacar la versión como dice el `README.md`.
 
 ---
 
