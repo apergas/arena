@@ -1,6 +1,6 @@
 # Paso 3: partida completa
 
-Diseño del paso 3 de [Arena](2026-12-27-arena.md). Versión prevista: `0.3.0`. Estado: por aprobar.
+Diseño del paso 3 de [Arena](2026-12-27-arena.md). Versión prevista: `0.3.0`. Aprobado por el usuario el 27 de diciembre de 2026.
 
 ## Qué se consigue
 
