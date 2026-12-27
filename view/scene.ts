@@ -3,6 +3,7 @@ import * as T from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Arena, Vec } from '../sim/map.ts';
 import type { Kit } from './assets.ts';
+import { fitDress, partsOf } from './props.ts';
 import { SKYLIGHTS, SUN, makeDressing, makeShell } from './dressing.ts';
 import type { Dress, Skin } from './dressing.ts';
 import { shellMeshes } from './shell.ts';
@@ -15,7 +16,7 @@ const FEEL: Record<Skin, { metal: number; rough: number; bump: number }> = { flo
 
 /** Piel del mapa: la luz fija viene en la textura, y las manchas grandes, de aquí, para que no se note la repetición. */
 const makeSkin = (kit: Kit, name: Skin): T.MeshStandardMaterial => {
-  const { map, normal, arm } = kit.maps[name], f = FEEL[name], skin = new T.MeshStandardMaterial({ map, normalMap: normal, roughnessMap: arm, aoMap: arm, aoMapIntensity: .6, roughness: f.rough, metalness: f.metal, normalScale: new T.Vector2(f.bump, f.bump), lightMap: kit.light, lightMapIntensity: Math.PI * WHITE });
+  const { map, arm } = kit.maps[name], boxy = name === 'container' || name === 'planks', /** Los pliegues del contenedor ya son malla: en su relieve solo quedan arañazos. */ normal = kit.maps[name === 'container' ? 'paint' : name].normal, f = FEEL[name], skin = new T.MeshStandardMaterial({ vertexColors: boxy, map, normalMap: normal, roughnessMap: arm, aoMap: arm, aoMapIntensity: .6, roughness: f.rough, metalness: f.metal, normalScale: new T.Vector2(f.bump, f.bump), lightMap: kit.light, lightMapIntensity: Math.PI * WHITE });
   skin.onBeforeCompile = s => {
     s.vertexShader = `varying vec3 vAt;\n${s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvAt = position;')}`;
     s.fragmentShader = `varying vec3 vAt;
@@ -34,7 +35,7 @@ ${name === 'wall' || name === 'sheet' ? 'diffuseColor.rgb *= mix(.68, 1., smooth
 
 const PAINT: Record<Dress['skin'], T.MeshStandardMaterialParameters> = {
   beam: { color: 0x59626a, metalness: .4, roughness: .6 }, truss: { color: 0x59626a, metalness: .4, roughness: .6 }, pipe: { color: 0x8a9197, metalness: .75, roughness: .42 }, grate: { color: 0x2c3034, metalness: .5, roughness: .6 },
-  trim: { color: 0x40464c, metalness: .5, roughness: .55 }, edge: { color: 0xc79a1e, metalness: 0, roughness: .75 }, lamp: { color: 0x202326, metalness: .4, roughness: .6 },
+  clamp: { color: 0x3a4046, metalness: .5, roughness: .55 }, trim: { color: 0x40464c, metalness: .5, roughness: .55 }, edge: { color: 0xc79a1e, metalness: 0, roughness: .75 }, lamp: { color: 0x202326, metalness: .4, roughness: .6 },
 };
 const block = (x0: number, x1: number, y0: number, y1: number, z0: number, z1: number): T.BufferGeometry => new T.BoxGeometry(x1 - x0, y1 - y0, z1 - z0).translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
 const bar = (a: T.Vector3, b: T.Vector3, w: number): T.BufferGeometry => new T.BoxGeometry(w, w, a.distanceTo(b)).applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 0, 1), b.clone().sub(a).normalize())).translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2);
@@ -51,19 +52,23 @@ const shapes = ({ min: [x0, y0, z0], max: [x1, y1, z1], skin }: Dress): T.Buffer
     const out = [block(x0, x1, y0, y0 + .16, z0, z1), block(x0, x1, y1 - .16, y1, z0, z1)], n = 16, step = (x1 - x0) / n, p = (k: number, up: boolean): T.Vector3 => new T.Vector3(x0 + k * step, up ? y1 - .08 : y0 + .08, z);
     for (let k = 0; k < n; k++) { out.push(bar(p(k, k % 2 === 0), p(k + 1, k % 2 === 1), .09)); if (k) out.push(bar(p(k, true), p(k, false), .07)); } return out;
   }
-  if (skin === 'grate') { const out = [block(x0, x1, y0, y0 + .06, z0, z1), block(x0, x1, y1 - .06, y1, z0, z1)], wide = x1 - x0 > z1 - z0; for (let k = 1; k < 9; k++) { const h = y0 + k * (y1 - y0) / 9; out.push(wide ? block(x0, x1, h - .012, h + .03, z0, z1) : block(x0, x1, h - .012, h + .03, z0, z1)); } return out; }
   return [block(x0, x1, y0, y1, z0, z1)];
 };
 
 export const makeScene = (arena: Arena, kit: Kit): { scene: T.Scene; frame: (time: number) => void; sunAt: (p: Vec) => number } => {
   const scene = new T.Scene(); scene.background = new T.Color(0x9fb0c0); scene.fog = new T.Fog(0x8f9aa3, 30, 150); scene.environment = kit.sky; scene.environmentIntensity = 1.15;
   const shell = makeShell(arena), dress = makeDressing(arena), still = (m: T.Mesh): T.Mesh => { m.matrixAutoUpdate = false; m.updateMatrix(); scene.add(m); return m; };
-  const byKind = new Map<Skin, T.BufferGeometry[]>(); for (const { skin, shape } of shellMeshes(arena, shell)) byKind.set(skin, [...byKind.get(skin) ?? [], shape]);
+  const byKind = new Map<Skin, T.BufferGeometry[]>(); for (const { skin, shape } of shellMeshes(arena, shell, kit.props.scene)) byKind.set(skin, [...byKind.get(skin) ?? [], shape]);
   for (const [name, list] of byKind) { const m = still(new T.Mesh(mergeGeometries(list), makeSkin(kit, name))); m.castShadow = name !== 'floor'; m.receiveShadow = true; }
-  const extras = new Map<Dress['skin'], T.BufferGeometry[]>(); for (const d of dress) extras.set(d.skin, [...extras.get(d.skin) ?? [], ...shapes(d)]);
+  const MODEL = ['lamp', 'grate', 'clamp'], extras = new Map<Dress['skin'], T.BufferGeometry[]>(); for (const d of dress) if (!MODEL.includes(d.skin)) extras.set(d.skin, [...extras.get(d.skin) ?? [], ...shapes(d)]);
   for (const [name, list] of extras) { const m = still(new T.Mesh(mergeGeometries(list), new T.MeshStandardMaterial(PAINT[name]))); m.castShadow = name === 'truss' || name === 'beam'; m.receiveShadow = true; }
-  // Lo que da luz: la cara de abajo de cada foco y el cielo de las claraboyas.
-  const lit = dress.filter(d => d.skin === 'lamp').map(({ min: a, max: b }) => block(a[0] + .02, b[0] - .02, a[1] - .004, a[1] + .01, a[2] + .02, b[2] - .02)); still(new T.Mesh(mergeGeometries(lit), new T.MeshBasicMaterial({ color: new T.Color(2.6, 2.4, 2.1) })));
+  // Focos, rejillas y abrazaderas, con su modelo. Lo que da luz es la parte `glow`.
+  const pit = new T.MeshStandardMaterial({ color: 0x08090a, roughness: 1 }), fittings = new Map<string, { list: T.BufferGeometry[]; skin: T.Material }>();
+  for (const d of dress) if (MODEL.includes(d.skin)) for (const { part, shape } of fitDress(kit.props.scene, d, arena.half)) {
+    const key = part === 'glow' || part === 'pit' ? part : `${d.skin}/${part}`, had = fittings.get(key);
+    if (had) had.list.push(shape); else fittings.set(key, { list: [shape], skin: part === 'glow' ? new T.MeshBasicMaterial({ color: new T.Color(2.6, 2.4, 2.1) }) : part === 'pit' ? pit : new T.MeshStandardMaterial(part === 'trim' || d.skin === 'grate' ? PAINT.beam : PAINT[d.skin]) });
+  }
+  for (const { list, skin } of fittings.values()) still(new T.Mesh(mergeGeometries(list), skin)).receiveShadow = true;
   still(new T.Mesh(mergeGeometries(SKYLIGHTS.map(s => new T.PlaneGeometry(s.w * 2, s.d * 2).rotateX(Math.PI / 2).translate(s.x, ROOF + .29, s.z))), new T.MeshBasicMaterial({ color: new T.Color(2.4, 2.8, 3.2), fog: false })));
   still(new T.Mesh(mergeGeometries(SKYLIGHTS.flatMap(s => [-3, -2, -1, 0, 1, 2, 3].map(k => block(s.x - s.w, s.x + s.w, ROOF + .05, ROOF + .12, s.z + k * s.d / 3.5 - .03, s.z + k * s.d / 3.5 + .03)).concat(block(s.x - .03, s.x + .03, ROOF + .05, ROOF + .12, s.z - s.d, s.z + s.d)))), new T.MeshStandardMaterial(PAINT.trim))).castShadow = true;
 
@@ -75,10 +80,9 @@ export const makeScene = (arena: Arena, kit: Kit): { scene: T.Scene; frame: (tim
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('high', new T.Float32BufferAttribute(a, 1)); return g; });
   const haze = still(new T.Mesh(mergeGeometries(beams), new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, vertexShader: 'attribute float high; varying float vHigh; void main() { vHigh = high; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'varying float vHigh; void main() { gl_FragColor = vec4(vec3(1., .93, .8) * .05 * vHigh * vHigh, 1.); }' }))); haze.renderOrder = 2;
 
-  const rings: T.Mesh[] = [], base = new T.MeshStandardMaterial({ map: kit.maps.plate.map, normalMap: kit.maps.plate.normal, roughnessMap: kit.maps.plate.arm, metalness: .6, color: 0x9aa4ab }), rim = new T.MeshStandardMaterial({ color: 0x24282c, metalness: .6, roughness: .5 }), glow = new T.MeshBasicMaterial({ color: new T.Color(.35, 1.9, 2.4) });
+  const rings: T.Mesh[] = [], metal: Record<string, T.Material> = { rim: new T.MeshStandardMaterial({ color: 0x24282c, metalness: .6, roughness: .5 }), deck: new T.MeshStandardMaterial({ color: 0x3d454b, metalness: .55, roughness: .5 }), steel: new T.MeshStandardMaterial({ color: 0x6c767d, metalness: .55, roughness: .42 }), glow: new T.MeshBasicMaterial({ color: new T.Color(.35, 1.9, 2.4) }) };
+  for (const { part, shape } of partsOf(kit.props.scene, 'pad')) still(new T.Mesh(mergeGeometries(arena.pads.map(p => shape.clone().translate(...p.at))), metal[part]!)).receiveShadow = true;
   for (const p of arena.pads) {
-    const plate = new T.Mesh(new T.CylinderGeometry(p.half * .86, p.half * .86, .06, 40), base), edge = new T.Mesh(new T.CylinderGeometry(p.half, p.half * 1.12, .05, 40), rim), light = new T.Mesh(new T.TorusGeometry(p.half * .93, .022, 8, 48).rotateX(Math.PI / 2), glow);
-    plate.position.set(p.at[0], p.at[1] + .035, p.at[2]); edge.position.set(p.at[0], p.at[1] + .025, p.at[2]); light.position.set(p.at[0], p.at[1] + .055, p.at[2]); for (const m of [plate, edge]) m.receiveShadow = true; scene.add(plate, edge, light);
     for (let k = 0; k < 3; k++) { const ring = new T.Mesh(new T.TorusGeometry(p.half * .8, .03, 8, 40), new T.MeshBasicMaterial({ color: 0x3fe0ff, transparent: true, depthWrite: false, blending: T.AdditiveBlending })); ring.rotation.x = Math.PI / 2; ring.position.set(...p.at); ring.userData = { y: p.at[1], phase: k / 3 }; rings.push(ring); scene.add(ring); }
   }
   /** Si entre el punto y el sol hay algo de la nave, está a la sombra. */

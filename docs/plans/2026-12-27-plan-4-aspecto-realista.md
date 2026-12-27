@@ -26,7 +26,8 @@
 | Fichero | Qué hace |
 |---|---|
 | `assets/LICENCIAS.md` | Autor, página, licencia, fecha y huella de cada recurso |
-| `scripts/blender/soldier.py`, `hands.py`, `items.py`, `light.py` | Preparan modelos y luz |
+| `scripts/blender/soldier.py`, `hands.py`, `light.py` | Preparan soldado, brazos, pistola y luz |
+| `scripts/sculta.ts`, `scripts/sculta/*.sculta`, `view/props.ts` | Modelan las piezas rígidas y las colocan. Sustituyen a `items.py` |
 | `view/assets.ts`, `view/files.d.ts` | Leen los recursos una vez y avisan del progreso o del fallo |
 | `view/gait.ts` (puro) | De velocidad y mirada a mezcla de zancadas y giro de piernas |
 | `view/soldier.ts` | Un soldado en pantalla |
@@ -291,7 +292,7 @@ test('los adornos son simétricos, como el mapa', () => {
 - [x] **Paso 2:** ejecutarla; debe fallar.
 - [x] **Paso 3: `dressing.ts`.** Zócalo de 25 cm y pilastras cada 5,5 m en las paredes; dos tubos de 9 cm a 8 y 8,4 m; cantoneras en los bordes de balcones y losa; borde amarillo de 4 cm en cada escalón; rejillas bajo los balcones. Por encima de 14 m: siete cerchas, techo a 17 m, seis claraboyas de 3 × 8 m y doce focos.
 - [x] **Paso 4: `scene.ts`.** `MeshStandardMaterial` con color, relieve y rugosidad; las texturas siguen al mundo, como ahora: suelo 3 m, paredes 4 m, chapa 2 m. Manchas grandes por código para que no se note la repetición. Las cajas de más de 1,5 m de ancho son contenedor y el resto, madera; `SURFACE` se ajusta con el tamaño si el contenedor suena a metal. Adornos de un mismo tipo, en una sola malla repetida.
-- [x] **Paso 5: `items.py` e `items.ts`.** Botiquín cerrado pintado de blanco con cruz roja, el grande un 60 % mayor, y chaleco con placas sacado del soldado. Mismo aro en el suelo, giro y flotación.
+- [x] **Paso 5: `items.py` e `items.ts`** (después rehecho con Sculta, sin `items.py`)**.** Botiquín cerrado pintado de blanco con cruz roja, el grande un 60 % mayor, y chaleco con placas sacado del soldado. Mismo aro en el suelo, giro y flotación.
 - [x] **Paso 6:** `npm run check` y capturas de las cuatro esquinas, el centro, debajo del centro y los dos balcones. Los tres rivales se distinguen a 30 m en cada una; si no, se apaga el mapa.
 - [x] **Paso 7:** commit `[ARENA-F4-T5]: Turn the grey boxes into an industrial hall`.
 

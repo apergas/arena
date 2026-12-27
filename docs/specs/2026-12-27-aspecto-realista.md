@@ -58,6 +58,7 @@ Las cajas de `sim/map.ts` siguen mandando en los choques; solo cambia lo que se 
 - Fogonazo, humo breve, trazadora, casquillos, polvo o chispas según el material, agujeros de bala y polvo al caer.
 - Al dar a un rival, una salpicadura breve y oscura, sin charcos ni heridas.
 - Botiquines y armadura con modelo realista y el mismo aro de color en el suelo.
+- Las piezas rígidas (cajas, contenedores, plataformas, focos, rejillas, botiquín y chaleco) se modelan con Sculta. Blender queda para lo que Sculta no hace: esqueleto y animaciones, texturas calculadas y luz.
 
 ## Sonido
 
@@ -92,6 +93,7 @@ Se han pensado tres maneras:
 |---|---|
 | `assets/` | Modelos, texturas y sonidos preparados, y `LICENCIAS.md` |
 | `scripts/blender/` | Aligerar, pasar animaciones, modelar la pistola y calcular la luz |
+| `scripts/sculta/` | Modelar las piezas rígidas del mapa, el botiquín y el chaleco |
 | `view/assets.ts` | Carga todo una vez, con barra de progreso |
 | `view/soldier.ts` | Un soldado: mezcla de movimientos, torso, color y muerte |
 | `view/hands.ts` | Brazos y pistola del jugador |

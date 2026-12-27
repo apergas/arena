@@ -7,7 +7,8 @@ Los originales se descargan en `assets/source/`, que no se guarda en git. Aquí 
 | `soldier.glb` | [Soldier](https://grab3d.com/models/characters/soldier/) y [Universal Animation Library, versión Standard](https://quaternius.itch.io/universal-animation-library), con `scripts/blender/soldier.py` | Grab3D y Quaternius | CC0 1.0 | 2026-12-27 | e978801b62745d52 |
 | `hands.glb` | Pistola propia y brazos del mismo [Soldier](https://grab3d.com/models/characters/soldier/), con `scripts/blender/hands.py` | Proyecto Arena y Grab3D | Propio y CC0 1.0 | 2026-12-27 | ae1c82932336d2fc |
 | `sky.hdr` | [Empty Warehouse 01](https://polyhaven.com/a/empty_warehouse_01), sin cambios | Poly Haven | CC0 1.0 | 2026-12-27 | 9b3d611cadc32c3a |
-| `items.glb` | [Medical Box](https://polyhaven.com/a/medical_box), repintado, y el chaleco del mismo [Soldier](https://grab3d.com/models/characters/soldier/), con `scripts/blender/items.py` | Poly Haven y Grab3D | CC0 1.0 | 2026-12-27 | 6fce5b3289ffcc63 |
+| `items.glb` | Botiquín y chaleco propios, con `scripts/sculta/items.sculta` | Proyecto Arena | Propio | 2026-12-27 | 0caa8368c0873d96 |
+| `props.glb` | Cajas, contenedores, plataformas, focos, rejillas y abrazaderas propios, con `scripts/sculta/props.sculta` | Proyecto Arena | Propio | 2026-12-27 | 3fc297325758ae99 |
 | `light.jpg` | Luz calculada con `scripts/atlas.ts` y `scripts/blender/light.py` | Proyecto Arena | Propio | 2026-12-27 | 2e7121dde47e1ea0 |
 | `map/floor_map.jpg` | [concrete_floor_02](https://polyhaven.com/a/concrete_floor_02), con `scripts/maps.py` | Poly Haven | CC0 1.0 | 2026-12-27 | 46dfd01b48e0a8c3 |
 | `map/floor_normal.jpg` | [concrete_floor_02](https://polyhaven.com/a/concrete_floor_02), con `scripts/maps.py` | Poly Haven | CC0 1.0 | 2026-12-27 | 5ac0d4801f0219c4 |

@@ -6,7 +6,8 @@
 - **Brazos y pistola** en primera persona, con balanceo, retroceso y corredera.
 - **Efectos de tiro**: fogonazo, humo, casquillos, y polvo, chispas o astillas según el material.
 - **Nave industrial** con techo, claraboyas, vigas y texturas de hormigón, chapa y madera, y luz calculada de antemano.
-- **Botiquines y chaleco** con modelo realista.
+- **Botiquines y chaleco** con modelo realista: maletín con asa y cruz en relieve, y chaleco portaplacas con cargadores.
+- **Cajas, contenedores, plataformas de salto, focos y rejillas** con modelo propio en vez de cajas lisas.
 - **Sonido grabado** de disparos, impactos, pasos, casquillos y voces, que sale de su sitio en la nave, con eco y ambiente.
 - **Volumen** en el menú.
 

@@ -4,7 +4,7 @@ import type { Arena, Box, Vec } from '../sim/map.ts';
 
 export type Skin = 'floor' | 'wall' | 'sheet' | 'plate' | 'paint' | 'container' | 'planks';
 export interface Shell { min: Vec; max: Vec; skin: Skin }
-export interface Dress { min: Vec; max: Vec; skin: 'beam' | 'pipe' | 'lamp' | 'grate' | 'trim' | 'edge' | 'truss' }
+export interface Dress { min: Vec; max: Vec; skin: 'beam' | 'pipe' | 'lamp' | 'grate' | 'trim' | 'edge' | 'truss' | 'clamp' }
 /** Hacia el sol, desde cualquier punto. */
 export const SUN: Vec = [18, 40, 12];
 /** Claraboyas: centro en x y z, y medio lado de cada una. */
@@ -29,10 +29,11 @@ export const makeDressing = (arena: Arena): Dress[] => {
   const all: Dress[] = [], H = arena.half, one = (skin: Dress['skin'], x0: number, x1: number, y0: number, y1: number, z0: number, z1: number): void => { all.push({ skin, min: [x0, y0, z0], max: [x1, y1, z1] }); };
   /** Cada pieza y su gemela girada media vuelta, como el mapa. */
   const both: typeof one = (skin, x0, x1, y0, y1, z0, z1) => { one(skin, x0, x1, y0, y1, z0, z1); one(skin, -x1, -x0, y0, y1, -z1, -z0); };
-  // Paredes: zócalo, pilares cada 5,5 m, dos tubos y rejillas.
+  // Paredes: zócalo, pilares cada 5,5 m, dos tubos con sus abrazaderas y rejillas.
   both('trim', -H, H, 0, .25, -H, -H + .03); both('trim', -H, -H + .03, 0, .25, -H, H);
   for (let k = 0; k < 8; k++) { const c = -19.25 + k * 5.5; both('beam', c - .15, c + .15, 0, arena.top, -H, -H + .1); both('beam', -H, -H + .1, 0, arena.top, c - .15, c + .15); }
   for (const y of [8, 8.4]) { both('pipe', -H, H, y, y + .09, -H + .005, -H + .095); both('pipe', -H + .005, -H + .095, y + .1, y + .19, -H, H); }
+  for (const y of [8, 8.4]) for (let k = -3; k <= 3; k++) { const c = k * 5.5; both('clamp', c - .045, c + .045, y - .005, y + .095, -H, -H + .1); both('clamp', -H, -H + .1, y + .095, y + .195, c - .045, c + .045); }
   for (const c of [-11, 0, 11]) { both('grate', c - .7, c + .7, 10, 10.8, -H, -H + .04); both('grate', -H, -H + .04, 10, 10.8, c - .7, c + .7); }
   // Balcones, puentes y centro: perfil arriba y abajo en los cantos, y viguetas por debajo.
   for (const b of arena.boxes) if (b.kind === 'low' || b.kind === 'high') {
