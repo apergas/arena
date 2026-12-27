@@ -12,8 +12,8 @@ const alone = (): { g: Game; me: Fighter } => { const g = makeGame(arena, nav, [
 const run = (g: Game, secs: number): void => { for (let k = 0; k < secs / TICK; k++) advance(g, null); };
 const stand = (f: Fighter, at: readonly number[]): void => { f.body = makeBody([at[0]!, at[1]! + .01, at[2]!]); };
 
-test('hay ocho objetos, simétricos, con suelo y fuera de las cajas', () => {
-  const items = makeItems(), count = (k: string): number => items.filter(i => i.kind === k).length; assert.deepEqual([count('small'), count('big'), count('armour')], [6, 1, 1]);
+test('hay ocho objetos y cuatro armas, simétricos, con suelo y fuera de las cajas', () => {
+  const items = makeItems(), count = (k: string): number => items.filter(i => i.kind === k).length; assert.deepEqual([count('small'), count('big'), count('armour'), count('smg'), count('shotgun')], [6, 1, 1, 2, 2]);
   for (const i of items) {
     assert.ok(items.some(o => o.kind === i.kind && o.at[0] === -i.at[0] + 0 && o.at[1] === i.at[1] && o.at[2] === -i.at[2] + 0), `sin gemelo ${i.at}`);
     assert.equal(blocked([i.at[0], i.at[1] + .01, i.at[2]], arena.boxes), false, `${i.at}`); assert.ok(blocked([i.at[0], i.at[1] - .05, i.at[2]], arena.boxes), `en el aire ${i.at}`);

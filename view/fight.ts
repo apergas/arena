@@ -25,16 +25,20 @@ export const makeFight = (scene: T.Scene, camera: T.PerspectiveCamera, kit: Kit,
     /** Para las pruebas en el navegador. */
     soldier(id: number): Soldier { const c = crew(id); return c.pair[c.on]; },
     shot(n: Extract<Happening, { type: 'shot' }>, me: number): void {
-      const { from, hit, head, who } = n, mine = who === me; let { to, normal } = n;
-      if (hit === null && !normal) { const end = stopShot(from, to, arena.half); if (end) ({ to, normal } = end); }
-      b.set(...to); dir.set(to[0] - from[0], to[1] - from[1], to[2] - from[2]).normalize(); side.crossVectors(dir, camera.up).normalize();
+      const { from, who, weapon } = n, mine = who === me, first = n.rays[0]!; let loud = 0; const bled = new Set<number>();
+      dir.set(first.to[0] - from[0], first.to[1] - from[1], first.to[2] - from[2]).normalize(); side.crossVectors(dir, camera.up).normalize();
       if (mine) { hands.shoot(); hands.muzzle(a); } else { const c = crew(who), s = c.pair[c.on]; s.shoot(); s.muzzle(a); }
-      effects.muzzle(a, dir, mine); // La propia empieza algo más allá: pegada a la vista sería un tablón.
-      if (mine) vel.copy(a).lerp(b, Math.min(1, 2.5 / a.distanceTo(b))); effects.trace(mine ? vel : a, b);
+      effects.muzzle(a, dir, mine);
+      for (const r of n.rays) {
+        let { to, normal } = r; if (r.hit === null && !normal) { const end = stopShot(from, to, arena.half); if (end) ({ to, normal } = end); }
+        // La propia empieza algo más allá: pegada a la vista sería un tablón.
+        b.set(...to); if (mine) vel.copy(a).lerp(b, Math.min(1, 2.5 / a.distanceTo(b))); effects.trace(mine ? vel : a, b);
+        if (r.hit !== null) { if (r.hit !== me && !bled.has(r.hit)) { bled.add(r.hit); const c = crew(r.hit); c.pair[c.on].flinch(r.head); effects.blood(to, dir); } }
+        // De los perdigones, los tres primeros levantan polvo y suenan; los demás solo dejan marca.
+        else if (normal) { const s = to[1] > arena.top ? 'metal' : surfaceAt(arena.boxes, to), quiet = loud++ >= 3; effects.impact(to, normal, s, quiet); if (!quiet) sound.impact(to, s); }
+      }
       if (mine) hands.eject(a); else a.addScaledVector(dir, -.1);
-      effects.casing(a, vel.copy(side).multiplyScalar(2.2 + Math.random()).addScaledVector(dir, -.4).setY(1.7 + Math.random() * .7), sound.casing);
-      if (hit !== null) { if (hit !== me) { const c = crew(hit); c.pair[c.on].flinch(head); effects.blood(to, dir); } }
-      else if (normal) { const s = to[1] > arena.top ? 'metal' : surfaceAt(arena.boxes, to); effects.impact(to, normal, s); sound.impact(to, s); }
+      effects.casing(a, vel.copy(side).multiplyScalar(2.2 + Math.random()).addScaledVector(dir, -.4).setY(1.7 + Math.random() * .7), weapon === 'shotgun' ? () => {} : sound.casing);
     },
     /** Polvo de una caída. `force` va de 0 a 1. */
     land(at: Vec, force: number): void { if (surfaceAt(arena.boxes, at) === 'concrete') effects.dust(at, force); },

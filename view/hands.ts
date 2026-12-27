@@ -1,5 +1,6 @@
 /** Lo que se ve de uno mismo: los brazos y la pistola. Se dibujan encima de lo demás, para no atravesar paredes. */
 import * as T from 'three';
+import type { Weapon } from '../sim/weapons.ts';
 import type { Kit } from './assets.ts';
 
 export interface Hands {
@@ -13,6 +14,9 @@ export interface Hands {
 /** Campo de visión vertical de los brazos, en grados: no cambia con el del juego. */
 const FOV = 55, REST = new T.Vector3(.125, -.125, -.35);
 const { min, max, sin, cos, abs, exp, PI } = Math, limit = (x: number, k: number): number => max(-k, min(k, x));
+
+/** Provisional, hasta tener sus modelos: la pistola estirada a lo ancho, alto y largo. */
+export const STRETCH: Record<Weapon, [number, number, number]> = { pistol: [1, 1, 1], smg: [1.15, 1.1, 1.9], shotgun: [1.15, 1.1, 2.6] };
 
 /** Lámina de fuego con el borde irregular. */
 export const flame = (): T.Texture => {

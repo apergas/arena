@@ -9,6 +9,8 @@ import { GIVES } from '../sim/items.ts';
 import { makeMatch, play } from '../sim/match.ts';
 import { BODY, MAX, TICK, makeBody } from '../sim/move.ts';
 import { makeNav } from '../sim/nav.ts';
+import { WEAPONS, isGun } from '../sim/weapons.ts';
+import type { Weapon } from '../sim/weapons.ts';
 import { loadKit } from './assets.ts';
 import { makeBoard } from './board.ts';
 import { makeFight } from './fight.ts';
@@ -81,26 +83,28 @@ const meter = $('#speed b'), bar = $('#speed u'), mark = $('#mark'), from = $('#
 const pulse = (el: HTMLElement, secs: number, top = 1): void => { el.getAnimations().forEach(a => a.cancel()); el.animate([{ opacity: top }, { opacity: 0 }], { duration: secs * 1000, easing: 'ease-in' }); };
 /** De qué lado viene algo, visto desde el jugador: 0 es delante y positivo, a la izquierda. */
 const bearing = (p: Vec): number => { const a = Math.atan2(me.body.pos[0] - p[0], me.body.pos[2] - p[2]) - yaw; return Math.atan2(Math.sin(a), Math.cos(a)); };
+const NAMES: Record<Weapon, string> = { pistol: 'pistola', smg: 'ametralladora', shotgun: 'escopeta' };
 const take = $('#take'), vest = $('#health span');
 /** Dónde suena lo que le pasa a uno: `null` si es el propio jugador. */
 const place = (id: number): Vec | null => { const [x, y, z] = game.fighters[id]!.body.pos; return id === me.id ? null : [x, y + 1.6, z]; };
 const tell = (n: Happening): void => {
   if (n.type === 'shot') {
     const mine = n.who === me.id; fight.shot(n, me.id);
-    sound.shot(mine ? null : n.from); if (n.hit !== null && !game.fighters[n.hit]!.dead) sound.hurt(place(n.hit));
-    if (mine && n.hit !== null) { mark.classList.toggle('head', n.head); pulse(mark, .22); sound.hit(n.head); }
-    if (n.hit === me.id) { from.style.rotate = `${-bearing(n.from)}rad`; pulse(from, .9); pulse(blood, .5); }
+    sound.shot(mine ? null : n.from); const struck = new Set(n.rays.flatMap(r => r.hit ?? [])), head = n.rays.some(r => r.head); for (const id of struck) if (!game.fighters[id]!.dead) sound.hurt(place(id));
+    if (mine && struck.size) { mark.classList.toggle('head', head); pulse(mark, .22); sound.hit(head); }
+    if (struck.has(me.id)) { from.style.rotate = `${-bearing(n.from)}rad`; pulse(from, .9); pulse(blood, .5); }
   } else if (n.type === 'kill') {
     const line = document.createElement('div'); line.textContent = `${game.fighters[n.who]!.name} elimina a ${game.fighters[n.victim]!.name}${n.head ? ' (en la cabeza)' : ''}`.replace('Tú elimina a', 'Eliminas a').replace('elimina a Tú', 'te elimina'); feed.append(line); setTimeout(() => line.remove(), 4000);
     if (n.who === me.id) sound.kill(); sound.die(place(n.victim));
   } else if (n.type === 'take') {
-    if (n.who === me.id) { const g = GIVES[n.kind]; take.textContent = g.armour ? `+${g.armour} de armadura` : `+${g.health} de vida`; pulse(take, 1.3); sound.take(g.armour > 0); }
+    if (n.who === me.id && isGun(n.kind)) { take.textContent = `+${WEAPONS[n.kind].load} balas de ${NAMES[n.kind]}`; pulse(take, 1.3); sound.take(false); }
+    else if (n.who === me.id && !isGun(n.kind)) { const g = GIVES[n.kind]; take.textContent = g.armour ? `+${g.armour} de armadura` : `+${g.health} de vida`; pulse(take, 1.3); sound.take(g.armour > 0); }
   } else if (n.who === me.id) { yaw = me.look; pitch = 0; eye = me.body.pos[1]; dip = 0; hold = false; tap = 0; }
 };
 /** Metros que lleva cada uno desde su último paso. */
 const tread = new Map<number, number>();
 const step = (): void => {
-  const old = game.fighters.map(f => ({ b: f.body, fall: f.body.vel[1], was: f.body.ground, up: f.body.launched })), shots = me.since, stage = match.phase, sec = Math.ceil(match.left); play(match, input()); tap = me.since < shots ? 0 : Math.max(0, tap - TICK);
+  const old = game.fighters.map(f => ({ b: f.body, fall: f.body.vel[1], was: f.body.ground, up: f.body.launched })), shots = me.arms.since, stage = match.phase, sec = Math.ceil(match.left); play(match, input()); tap = me.arms.since < shots ? 0 : Math.max(0, tap - TICK);
   for (const [i, f] of game.fighters.entries()) {
     const { b, fall, was, up } = old[i]!, mine = f === me, at = mine ? null : b.pos, floor = () => surfaceAt(arena.boxes, b.pos); if (f.body !== b || f.dead) continue;
     if (b.ground && !was && fall < -6) { const k = Math.min(1, -fall / 18); sound.land(at, floor(), k); if (mine) { dip = Math.min(.22, -fall * .011); fight.land(b.pos, k); } }

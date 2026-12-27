@@ -7,18 +7,23 @@ import type { Arena, Box, Vec } from './map.ts';
 import { BODY, TICK, makeBody, move } from './move.ts';
 import type { Body, Input } from './move.ts';
 import type { Nav } from './nav.ts';
+import { WEAPONS, makeArms, ready, rest, spend, stray, toggle } from './weapons.ts';
+import type { Arms, Weapon } from './weapons.ts';
 
-/** Al pulsar se dispara cada `tap` como mucho; manteniendo, cada `hold`. */
-export const PISTOL = { body: 25, head: 50, tap: .15, hold: .28, reach: 120 };
 export const HEALTH = FULL, RESPAWN = 1.5;
+/** Hasta dónde llega un tiro, en metros. */
+const REACH = 120;
 const NECK = 1.42, FACE = .24;
 /** Los bots son más altos y anchos que el jugador, dibujados y para los tiros: así se les ve y se les acierta mejor. Para chocar miden lo mismo. */
 export const BIG = { tall: 1.12, wide: 1.25, /** Donde empieza la cabeza, con sitio para el balanceo de la carrera. */ neck: 1.56 };
 
-export interface Intent extends Input { /** Hacia dónde mira; `yaw` es hacia dónde anda. */ look: number; pitch: number; hold: boolean; tap: boolean }
-export interface Fighter { id: number; name: string; mind: Mind | null; /** Con el tamaño de BIG. */ big: boolean; body: Body; before: Vec; look: number; pitch: number; health: number; armour: number; /** Tiros hechos y acertados, para la puntería. */ shots: number; hits: number; /** Segundos desde el último disparo. */ since: number; /** Lo que falta para volver; 0 si vive. */ dead: number; kills: number; deaths: number }
+export interface Intent extends Input { /** Hacia dónde mira; `yaw` es hacia dónde anda. */ look: number; pitch: number; hold: boolean; tap: boolean; /** Alternar de arma y cambiarla por la que hay a los pies: valen un solo paso. */ swap?: boolean; take?: boolean }
+export interface Fighter { id: number; name: string; mind: Mind | null; /** Con el tamaño de BIG. */ big: boolean; body: Body; before: Vec; look: number; pitch: number; health: number; armour: number; /** Tiros hechos y acertados, para la puntería. */ shots: number; hits: number; arms: Arms; /** Lo que falta para volver; 0 si vive. */ dead: number; kills: number; deaths: number }
+/** Dónde acaba un tiro y a quién da. */
+export interface Ray { to: Vec; normal: Vec | null; hit: number | null; head: boolean }
 export type Happening =
-  | { type: 'shot'; who: number; from: Vec; to: Vec; normal: Vec | null; hit: number | null; head: boolean }
+  /** Un disparo, aunque lance varios perdigones. */
+  | { type: 'shot'; who: number; weapon: Weapon; from: Vec; rays: Ray[] }
   | { type: 'kill'; who: number; victim: number; head: boolean }
   | { type: 'take'; who: number; kind: ItemKind }
   | { type: 'spawn'; who: number };
@@ -51,11 +56,11 @@ const appear = (g: Game, f: Fighter): void => {
   // Lo más lejos posible de los demás, con algo de azar para que no sea siempre el mismo sitio.
   let best = g.arena.spawns[0]!, top = -1;
   for (const s of g.arena.spawns) { let d = 60; for (const o of g.fighters) if (o !== f && !o.dead) d = Math.min(d, Math.hypot(...s.at.map((v, i) => v - o.body.pos[i]!))); d += random(g) * 14; if (d > top) { top = d; best = s; } }
-  f.body = makeBody(best.at); f.before = [...best.at]; f.look = best.yaw; f.pitch = 0; f.health = HEALTH; f.armour = 0; f.dead = 0; f.since = 1; if (f.mind) f.mind = makeMind(f.mind.level); g.news.push({ type: 'spawn', who: f.id });
+  f.body = makeBody(best.at); f.before = [...best.at]; f.look = best.yaw; f.pitch = 0; f.health = HEALTH; f.armour = 0; f.dead = 0; f.arms = makeArms(); if (f.mind) f.mind = makeMind(f.mind.level); g.news.push({ type: 'spawn', who: f.id });
 };
 export const makeGame = (arena: Arena, nav: Nav, bots: { name: string; level: Level }[], seed: number, player: string | null = 'Tú'): Game => {
   const g: Game = { arena, nav, fighters: [], items: makeItems(), news: [], seed };
-  const add = (name: string, mind: Mind | null): void => { const f: Fighter = { id: g.fighters.length, name, mind, big: mind !== null, body: makeBody([0, 0, 0]), before: [0, 0, 0], look: 0, pitch: 0, health: HEALTH, armour: 0, shots: 0, hits: 0, since: 1, dead: 1, kills: 0, deaths: 0 }; appear(g, f); g.fighters.push(f); };
+  const add = (name: string, mind: Mind | null): void => { const f: Fighter = { id: g.fighters.length, name, mind, big: mind !== null, body: makeBody([0, 0, 0]), before: [0, 0, 0], look: 0, pitch: 0, health: HEALTH, armour: 0, shots: 0, hits: 0, arms: makeArms(), dead: 1, kills: 0, deaths: 0 }; appear(g, f); g.fighters.push(f); };
   if (player !== null) add(player, null); for (const b of bots) add(b.name, makeMind(b.level));
   return g;
 };
@@ -63,18 +68,27 @@ export const makeGame = (arena: Arena, nav: Nav, bots: { name: string; level: Le
 /** La armadura se lleva dos tercios del golpe mientras quede. */
 export const hurt = (f: Fighter, damage: number): void => { const soak = Math.min(f.armour, Math.round(damage * 2 / 3)); f.armour -= soak; f.health -= damage - soak; };
 
-const shoot = (g: Game, f: Fighter): void => {
-  const o = eyeOf(f), d = facing(f.look, f.pitch), stop = wall(o, d, g.arena.boxes, PISTOL.reach); let t = stop.t, hit: Fighter | null = null, head = false;
+/** Hasta dónde llega un tiro desde `o` hacia `d`. */
+const trace = (g: Game, f: Fighter, o: Vec, d: Vec): Ray => {
+  const stop = wall(o, d, g.arena.boxes, REACH); let t = stop.t, hit: Fighter | null = null, head = false;
   for (const e of g.fighters) if (e !== f && !e.dead) {
     const [x, y, z] = e.body.pos, tall = e.big ? BIG.tall : 1, wide = e.big ? BIG.wide : 1, w = BODY.half * wide, face = FACE * wide, neck = y + (e.big ? BIG.neck : NECK);
     const a = enter(o, d, [x - w, y, z - w], [x + w, neck, z + w]), b = enter(o, d, [x - face, neck, z - face], [x + face, y + (BODY.height + .04) * tall, z + face]);
     if (a && a.t < t) { t = a.t; hit = e; head = false; } if (b && b.t < t) { t = b.t; hit = e; head = true; }
   }
-  f.since = 0; f.shots++; if (hit) f.hits++; g.news.push({ type: 'shot', who: f.id, from: o, to: o.map((v, i) => v + d[i]! * t) as Vec, normal: hit ? null : stop.normal, hit: hit?.id ?? null, head });
-  for (const e of g.fighters) if (e !== f && !e.dead && e.mind) hear(e, f, e === hit);
-  if (!hit) return;
-  hurt(hit, head ? PISTOL.head : PISTOL.body); if (hit.health > 0) return;
-  hit.health = 0; hit.dead = RESPAWN; hit.deaths++; f.kills++; g.news.push({ type: 'kill', who: f.id, victim: hit.id, head });
+  return { to: o.map((v, i) => v + d[i]! * t) as Vec, normal: hit ? null : stop.normal, hit: hit?.id ?? null, head };
+};
+const shoot = (g: Game, f: Fighter): void => {
+  const weapon = f.arms.held, { body, head, pellets } = WEAPONS[weapon], o = eyeOf(f), d = facing(f.look, f.pitch), wide = spend(f.arms), harm = new Map<number, number>();
+  const rays = Array.from({ length: pellets }, () => trace(g, f, o, stray(d, wide, () => random(g)))); let skull = false;
+  for (const r of rays) { if (pellets > 1) r.head = false; if (r.hit !== null) { harm.set(r.hit, (harm.get(r.hit) ?? 0) + (r.head ? head : body)); skull ||= r.head; } }
+  f.shots++; if (harm.size) f.hits++; g.news.push({ type: 'shot', who: f.id, weapon, from: o, rays });
+  for (const e of g.fighters) if (e !== f && !e.dead && e.mind) hear(e, f, harm.has(e.id));
+  // Los perdigones se suman: la armadura para dos tercios del golpe entero, no de cada uno.
+  for (const [id, damage] of harm) {
+    const e = g.fighters[id]!; hurt(e, damage); if (e.health > 0) continue;
+    e.health = 0; e.dead = RESPAWN; e.deaths++; f.kills++; g.news.push({ type: 'kill', who: f.id, victim: id, head: skull });
+  }
 };
 
 /** Un paso de 1/120 s. `player` es lo que hace la persona; los bots lo deciden solos. */
@@ -84,8 +98,8 @@ export const advance = (g: Game, player: Intent | null): void => {
     f.before = [...f.body.pos];
     if (f.dead) { f.dead = Math.max(0, f.dead - TICK); if (!f.dead) appear(g, f); continue; }
     const want = f.mind ? think(g, f) : player; if (!want) { for (const kind of collect(g.items, f)) g.news.push({ type: 'take', who: f.id, kind }); continue; }
-    f.look = want.look; f.pitch = want.pitch; f.since += TICK; move(f.body, want, g.arena);
-    for (const kind of collect(g.items, f)) g.news.push({ type: 'take', who: f.id, kind });
-    if (want.tap && f.since >= PISTOL.tap || want.hold && f.since >= PISTOL.hold) shoot(g, f);
+    f.look = want.look; f.pitch = want.pitch; rest(f.arms); if (want.swap) toggle(f.arms); move(f.body, want, g.arena);
+    for (const kind of collect(g.items, f, want.take)) g.news.push({ type: 'take', who: f.id, kind });
+    if (ready(f.arms, want)) shoot(g, f);
   }
 };
