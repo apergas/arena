@@ -10,19 +10,22 @@ const url = pathToFileURL(join(import.meta.dirname, '../dist/arena.html')).href;
 const browser = await chromium.launch({ channel: 'chromium', args: ['--use-angle=metal', '--enable-gpu'] });
 let bad = 0; const fail = (what: string): void => { bad++; console.log('MAL', what); };
 type Mob = { body: { pos: number[]; vel: number[] }; before: number[]; look: number; pitch: number; health: number; dead: number; kills: number; mind: unknown };
-type Hook = { game: { fighters: Mob[] }; me: Mob; yaw: number; look(at: number[], yaw: number, pitch: number): void };
+type Hook = { match: { phase: string; left: number; rules: { kills: number } }; game: { fighters: Mob[]; items: { kind: string; wait: number }[] }; me: Mob; yaw: number; look(at: number[], yaw: number, pitch: number): void };
 try {
   const page = await browser.newPage({ viewport: { width: 1600, height: 900 } });
   page.on('pageerror', e => fail(e.message)); page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') fail(m.text()); });
-  await page.goto(url); await page.waitForTimeout(600); await page.screenshot({ path: join(dir, 'menu.png') });
+  await page.goto(url); await page.waitForTimeout(600);
   const see = () => page.evaluate(() => { const g = (window as unknown as { arena: Hook }).arena, it = g.game.fighters[1]!; return { pos: [...g.me.body.pos], speed: Math.hypot(g.me.body.vel[0]!, g.me.body.vel[2]!), yaw: g.yaw, health: g.me.health, kills: g.me.kills, bot: it.health, dead: it.dead }; });
   const go = (at: number[], yaw: number, pitch = 0) => page.evaluate(([a, y, p]) => (window as unknown as { arena: Hook }).arena.look(a as number[], y as number, p as number), [at, yaw, pitch]);
   /** Quita la cabeza al bot, para probar lo demás sin que dispare, y lo deja donde se diga. */
   const pin = (at: number[], look: number) => page.evaluate(([a, l]) => { const it = (window as unknown as { arena: Hook }).arena.game.fighters[1]!; it.mind = null; it.dead = 0; it.health = 100; it.look = l as number; it.body.pos.splice(0, 3, ...a as number[]); it.before = [...a as number[]]; }, [at, look]);
+  /** Se salta la salida y manda a los demás a un rincón, sin cabeza. */
+  const calm = () => page.evaluate(() => { const g = (window as unknown as { arena: Hook }).arena; g.match.phase = 'play'; g.match.left = 300; g.game.fighters.slice(1).forEach((f, i) => { f.mind = null; const at = [i % 2 ? 21 : -21, 6.01, i % 2 ? 6 + i : -6 - i]; f.body.pos.splice(0, 3, ...at); f.before = [...at]; }); });
+  const shown = (q: string) => page.locator(q).isVisible();
   const shot = (name: string) => page.screenshot({ path: join(dir, `${name}.png`) });
   await page.click('#play'); await page.waitForTimeout(300);
   if (!await page.evaluate(() => document.body.classList.contains('playing'))) fail('no empieza al pulsar Jugar');
-  await pin([20, 6.01, 0], 0);
+  await page.waitForTimeout(400); if ((await page.textContent('#count')) !== '3') fail('no sale la cuenta atrás'); await shot('salida'); await calm();
   await go([-20, 0, 14.9], -Math.PI / 2); await page.keyboard.down('KeyW'); await page.waitForTimeout(500); const a = await see(); if (a.speed < 9) fail(`W no corre: ${a.speed}`);
   await page.keyboard.down('Space'); await page.waitForTimeout(1400); const b = await see(); if (b.speed < 11) fail(`encadenar saltos no acelera: ${b.speed}`); await page.screenshot({ path: join(dir, 'corriendo.png') });
   await page.keyboard.up('KeyW'); await page.keyboard.up('Space');
@@ -35,9 +38,21 @@ try {
   for (let k = 0; k < 3; k++) { await page.mouse.down(); await page.waitForTimeout(40); await page.mouse.up(); await page.waitForTimeout(170); } await shot('baja');
   const e = await see(); if (e.kills !== 1 || !e.dead) fail(`cuatro tiros no eliminan: ${JSON.stringify(e)}`);
   await go([0, 3.01, 4], Math.PI / 2, -.4); await page.mouse.down(); await page.waitForTimeout(1000); await page.mouse.up(); await shot('agujeros');
-  // Dificultad: se pone desde el menú, y el bot vuelve a jugar.
-  await page.evaluate(() => document.exitPointerLock()); await page.waitForTimeout(1500); await page.evaluate(() => { const it = (window as unknown as { arena: Hook }).arena.game.fighters[1]!; it.mind = {}; });
-  await page.click('text=Difícil'); await shot('menu'); await page.click('#play'); await page.waitForTimeout(300); await page.evaluate(() => { const g = (window as unknown as { arena: Hook }).arena; g.game.fighters[1]!.body.pos.splice(0, 3, 0, 3.01, -8); g.game.fighters[1]!.look = Math.PI; g.game.fighters[1]!.dead = 0; });
+  // Botiquín, armadura y tabulador.
+  await page.evaluate(() => { (window as unknown as { arena: Hook }).arena.me.health = 40; }); await go([0, .01, 5], 0, -.1); await page.waitForTimeout(300); await shot('botiquin'); await page.keyboard.down('KeyW'); await page.waitForTimeout(700); await page.keyboard.up('KeyW'); if ((await see()).health !== 90) fail(`el botiquín grande deja ${(await see()).health}`);
+  await go([0, 3.01, 3], 0, -.2); await page.waitForTimeout(300); await shot('armadura'); await page.keyboard.down('KeyW'); await page.waitForTimeout(500); await page.keyboard.up('KeyW'); if (!(await page.textContent('#health'))?.includes('50 armadura')) fail('no se ve la armadura');
+  await page.keyboard.down('Tab'); await page.waitForTimeout(100); if (!await shown('#table')) fail('el tabulador no enseña la clasificación'); await shot('tabulador'); await page.keyboard.up('Tab'); await page.waitForTimeout(100); if (await shown('#table')) fail('la clasificación no se quita');
+  // Pausa: el reloj se para y la dificultad no se toca.
+  await page.evaluate(() => document.exitPointerLock()); await page.waitForTimeout(200); const clock = await page.evaluate(() => (window as unknown as { arena: Hook }).arena.match.left); await page.waitForTimeout(1200); if (clock !== await page.evaluate(() => (window as unknown as { arena: Hook }).arena.match.left)) fail('el reloj sigue en pausa');
+  if (await page.isEnabled('[value=hard]')) fail('la dificultad se puede cambiar a mitad'); await shot('pausa'); await page.click('#play'); await page.waitForTimeout(300);
+  // Final con una baja, y otra partida.
+  await page.evaluate(() => { const g = (window as unknown as { arena: Hook }).arena; g.match.rules.kills = 2; }); await go([0, 3.01, 4], 0, 0); await pin([0, 3.01, -1], Math.PI); await page.waitForTimeout(100);
+  for (let k = 0; k < 2; k++) { await page.mouse.down(); await page.waitForTimeout(40); await page.mouse.up(); await page.waitForTimeout(170); } await page.waitForTimeout(300);
+  if (!await shown('#end') || !(await page.textContent('#end'))?.includes('Has ganado')) fail('no sale el final'); await shot('final');
+  await page.waitForTimeout(1100); await page.click('#other'); await page.waitForTimeout(500); if (!await page.evaluate(() => { const { arena: g } = window as unknown as { arena: Hook }; return document.body.classList.contains('playing') && g.match.phase === 'ready' && g.me.kills === 0; })) fail('«Otra partida» no empieza de cero');
+  // Difícil: se deja la partida, se elige en el menú y un bot ataca.
+  await page.evaluate(() => document.exitPointerLock()); await page.waitForTimeout(1400); await page.click('#leave'); await page.click('text=Difícil'); await shot('menu'); await page.click('#play'); await page.waitForTimeout(3400); await shot('partida');
+  await page.evaluate(() => { const g = (window as unknown as { arena: Hook }).arena, it = g.game.fighters[1]!; it.body.pos.splice(0, 3, 0, 3.01, -8); it.look = Math.PI; it.dead = 0; g.me.health = 100; g.me.dead = 0; });
   await go([0, 3.01, 4], 0, 0); let hurt = 0; for (let k = 0; k < 60 && !hurt; k++) { await page.waitForTimeout(100); if ((await see()).health < 100) { hurt = 1; await shot('herido'); } } if (!hurt) fail('el bot no acierta en seis segundos a quien se queda quieto');
   const rate = await page.evaluate(() => new Promise<number>(ok => { let n = 0; const t = performance.now(); const f = () => { n++; if (performance.now() - t > 2000) ok(n / 2); else requestAnimationFrame(f); }; requestAnimationFrame(f); }));
   console.log(`${rate.toFixed(0)} imágenes por segundo a 1600×900; saltando, ${(b.speed * 3.6).toFixed(0)} km/h`); if (rate < 55) fail('va lento');
