@@ -10,6 +10,8 @@ Juego de disparos en primera persona, rápido y arcade, en el navegador, sin con
 
 ## Armas
 
+De momento hay solo una pistola: cuatro tiros al cuerpo o dos a la cabeza, sin recarga ni límite de balas, y cada baja devuelve 50 de vida mientras no haya botiquines. Lo pidió el usuario tras probar el paso 1. Las armas de abajo son lo previsto al principio y se decidirán más adelante.
+
 Sin recarga, con munición que se recoge por el mapa.
 
 | Arma | Para qué |
@@ -48,6 +50,6 @@ Sin recarga, con munición que se recoge por el mapa.
 Se para tras cada uno para que el usuario lo pruebe.
 
 1. Mapa de cajas grises y movimiento.
-2. Ametralladora, lanzacohetes y un bot.
-3. Partida completa, con las cuatro armas y 3 bots.
+2. Pistola y un bot.
+3. Partida completa, con 3 bots; las armas, por decidir.
 4. Modelos de Blender, efectos y sonido.

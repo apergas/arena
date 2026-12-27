@@ -1,0 +1,83 @@
+/** La pelea: quién está vivo, disparos, daño, muertes y apariciones. No sabe nada de la pantalla. */
+import { hear, makeMind, think } from './bot.ts';
+import type { Level, Mind } from './bot.ts';
+import type { Arena, Box, Vec } from './map.ts';
+import { BODY, TICK, makeBody, move } from './move.ts';
+import type { Body, Input } from './move.ts';
+import type { Nav } from './nav.ts';
+
+/** Al pulsar se dispara cada `tap` como mucho; manteniendo, cada `hold`. */
+export const PISTOL = { body: 25, head: 50, tap: .15, hold: .28, reach: 120 };
+export const HEALTH = 100, RESPAWN = 1.5;
+/** Vida que da una baja, mientras no haya botiquines en el mapa. */
+export const REWARD = 50;
+const NECK = 1.42, FACE = .24;
+
+export interface Intent extends Input { /** Hacia dónde mira; `yaw` es hacia dónde anda. */ look: number; pitch: number; hold: boolean; tap: boolean }
+export interface Fighter { id: number; name: string; mind: Mind | null; body: Body; before: Vec; look: number; pitch: number; health: number; /** Segundos desde el último disparo. */ since: number; /** Lo que falta para volver; 0 si vive. */ dead: number; kills: number; deaths: number }
+export type Happening =
+  | { type: 'shot'; who: number; from: Vec; to: Vec; normal: Vec | null; hit: number | null; head: boolean }
+  | { type: 'kill'; who: number; victim: number; head: boolean }
+  | { type: 'spawn'; who: number };
+export interface Game { arena: Arena; nav: Nav; fighters: Fighter[]; news: Happening[]; seed: number }
+
+export const random = (g: { seed: number }): number => { g.seed = (g.seed + 0x6d2b79f5) | 0; let t = Math.imul(g.seed ^ (g.seed >>> 15), 1 | g.seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+export const eyeOf = (f: Fighter): Vec => [f.body.pos[0], f.body.pos[1] + BODY.eye, f.body.pos[2]];
+export const facing = (yaw: number, pitch: number): Vec => [-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch)];
+
+/** Distancia a la que un rayo entra en una caja, y por qué cara. */
+const enter = (o: Vec, d: Vec, min: Vec, max: Vec): { t: number; axis: number } | null => {
+  let t = 0, end = Infinity, axis = -1;
+  for (let i = 0; i < 3; i++) {
+    if (Math.abs(d[i]!) < 1e-9) { if (o[i]! < min[i]! || o[i]! > max[i]!) return null; continue; }
+    let a = (min[i]! - o[i]!) / d[i]!, b = (max[i]! - o[i]!) / d[i]!; if (a > b) [a, b] = [b, a];
+    if (a > t) { t = a; axis = i; } end = Math.min(end, b); if (t > end) return null;
+  }
+  return { t, axis };
+};
+export const wall = (o: Vec, d: Vec, boxes: Box[], reach: number): { t: number; normal: Vec | null } => {
+  let t = reach, normal: Vec | null = null;
+  for (const b of boxes) { const e = enter(o, d, b.min, b.max); if (e && e.t < t) { t = e.t; normal = [0, 0, 0]; if (e.axis >= 0) normal[e.axis] = -Math.sign(d[e.axis]!); } }
+  return { t, normal };
+};
+const clear = (a: Vec, b: Vec, boxes: Box[]): boolean => { const d = b.map((v, i) => v - a[i]!) as Vec, n = Math.hypot(...d); return n < 1e-6 || wall(a, d.map(v => v / n) as Vec, boxes, n).t >= n; };
+/** Si de los ojos de uno al pecho o a la cabeza del otro no hay nada en medio. */
+export const sees = (g: Game, a: Fighter, b: Fighter): boolean => { const [x, y, z] = b.body.pos, o = eyeOf(a); return clear(o, [x, y + 1.1, z], g.arena.boxes) || clear(o, [x, y + 1.65, z], g.arena.boxes); };
+
+const appear = (g: Game, f: Fighter): void => {
+  // Lo más lejos posible de los demás, con algo de azar para que no sea siempre el mismo sitio.
+  let best = g.arena.spawns[0]!, top = -1;
+  for (const s of g.arena.spawns) { let d = 60; for (const o of g.fighters) if (o !== f && !o.dead) d = Math.min(d, Math.hypot(...s.at.map((v, i) => v - o.body.pos[i]!))); d += random(g) * 14; if (d > top) { top = d; best = s; } }
+  f.body = makeBody(best.at); f.before = [...best.at]; f.look = best.yaw; f.pitch = 0; f.health = HEALTH; f.dead = 0; f.since = 1; if (f.mind) f.mind = makeMind(f.mind.level); g.news.push({ type: 'spawn', who: f.id });
+};
+export const makeGame = (arena: Arena, nav: Nav, bots: { name: string; level: Level }[], seed: number, player: string | null = 'Tú'): Game => {
+  const g: Game = { arena, nav, fighters: [], news: [], seed };
+  const add = (name: string, mind: Mind | null): void => { const f: Fighter = { id: g.fighters.length, name, mind, body: makeBody([0, 0, 0]), before: [0, 0, 0], look: 0, pitch: 0, health: HEALTH, since: 1, dead: 1, kills: 0, deaths: 0 }; appear(g, f); g.fighters.push(f); };
+  if (player !== null) add(player, null); for (const b of bots) add(b.name, makeMind(b.level));
+  return g;
+};
+
+const shoot = (g: Game, f: Fighter): void => {
+  const o = eyeOf(f), d = facing(f.look, f.pitch), stop = wall(o, d, g.arena.boxes, PISTOL.reach); let t = stop.t, hit: Fighter | null = null, head = false;
+  for (const e of g.fighters) if (e !== f && !e.dead) {
+    const [x, y, z] = e.body.pos, w = BODY.half;
+    const a = enter(o, d, [x - w, y, z - w], [x + w, y + NECK, z + w]), b = enter(o, d, [x - FACE, y + NECK, z - FACE], [x + FACE, y + BODY.height + .04, z + FACE]);
+    if (a && a.t < t) { t = a.t; hit = e; head = false; } if (b && b.t < t) { t = b.t; hit = e; head = true; }
+  }
+  f.since = 0; g.news.push({ type: 'shot', who: f.id, from: o, to: o.map((v, i) => v + d[i]! * t) as Vec, normal: hit ? null : stop.normal, hit: hit?.id ?? null, head });
+  for (const e of g.fighters) if (e !== f && !e.dead && e.mind) hear(e, f, e === hit);
+  if (!hit) return;
+  hit.health -= head ? PISTOL.head : PISTOL.body; if (hit.health > 0) return;
+  hit.health = 0; hit.dead = RESPAWN; hit.deaths++; f.kills++; f.health = Math.min(HEALTH, f.health + REWARD); g.news.push({ type: 'kill', who: f.id, victim: hit.id, head });
+};
+
+/** Un paso de 1/120 s. `player` es lo que hace la persona; los bots lo deciden solos. */
+export const advance = (g: Game, player: Intent | null): void => {
+  for (const f of g.fighters) {
+    f.before = [...f.body.pos];
+    if (f.dead) { f.dead = Math.max(0, f.dead - TICK); if (!f.dead) appear(g, f); continue; }
+    const want = f.mind ? think(g, f) : player; if (!want) continue;
+    f.look = want.look; f.pitch = want.pitch; f.since += TICK; move(f.body, want, g.arena);
+    if (want.tap && f.since >= PISTOL.tap || want.hold && f.since >= PISTOL.hold) shoot(g, f);
+  }
+};

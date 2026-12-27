@@ -10,6 +10,13 @@
 <canvas id="screen"></canvas>
 <div id="cross"></div>
 <div id="speed"><b>0</b> km/h<i><u></u></i></div>
+<div id="mark"></div>
+<div id="from"></div>
+<div id="blood"></div>
+<div id="health"><b>100</b> vida</div>
+<div id="score"></div>
+<div id="feed" role="log"></div>
+<div id="dead"><b>Te han eliminado</b><span>Vuelves enseguida</span></div>
 <div id="menu">
   <main>
     <h1>Arena</h1>
@@ -18,11 +25,14 @@
     <dl>
       <dt>W A S D</dt><dd>Moverse</dd>
       <dt>Ratón</dt><dd>Mirar</dd>
+      <dt>Clic</dt><dd>Disparar. Pulsando varias veces vas más rápido que manteniendo</dd>
       <dt>Espacio</dt><dd>Saltar. Mantenlo pulsado para encadenar saltos y coger velocidad</dd>
-      <dt>R</dt><dd>Aparecer en otro sitio</dd>
       <dt>Esc</dt><dd>Pausa</dd>
     </dl>
-    <label>Sensibilidad del ratón <output></output><input id="sens" type="range" min="0.2" max="4" step="0.05"></label>
+    <fieldset><legend>Dificultad del bot</legend>
+      <label><input type="radio" name="level" value="easy">Fácil</label><label><input type="radio" name="level" value="normal">Normal</label><label><input type="radio" name="level" value="hard">Difícil</label>
+    </fieldset>
+    <label>Sensibilidad del ratón <output></output><input id="sens" type="range" min="0.2" max="12" step="0.1"></label>
     <label>Campo de visión <output></output><input id="fov" type="range" min="80" max="120" step="1"></label>
   </main>
 </div>

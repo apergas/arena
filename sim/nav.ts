@@ -1,0 +1,63 @@
+/** Por dónde se puede ir: puntos cada metro y medio y, entre ellos, solo los pasos que un cuerpo de verdad consigue dar. */
+import type { Arena, Vec } from './map.ts';
+import { blocked, makeBody, move } from './move.ts';
+
+/** `via` es hacia dónde se anda para dar el paso: en una plataforma o un borde no es donde se acaba. */
+export interface Link { to: number; via: number; cost: number; jump: boolean }
+export interface Nav { at: Vec[]; links: Link[][] }
+const GAP = 1.5, UP = 1.3;
+
+export const makeNav = (arena: Arena): Nav => {
+  const at: Vec[] = [], cells = new Map<string, number[]>(), n = Math.floor((arena.half - .5) / GAP);
+  for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) {
+    const x = i * GAP, z = j * GAP, here: number[] = [];
+    for (const y of new Set(arena.boxes.filter(b => x > b.min[0] && x < b.max[0] && z > b.min[2] && z < b.max[2] && b.max[1] < arena.top).map(b => b.max[1]))) {
+      const p: Vec = [x, y + .001, z]; if (!blocked(p, arena.boxes)) { here.push(at.length); at.push(p); }
+    }
+    cells.set(`${i},${j}`, here);
+  }
+  const nav: Nav = { at, links: at.map(() => []) };
+  at.forEach((a, k) => {
+    const i = Math.round(a[0] / GAP), j = Math.round(a[2] / GAP);
+    for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) if (di || dj) for (const m of cells.get(`${i + di},${j + dj}`) ?? []) {
+      const b = at[m]!; if (b[1] - a[1] > UP) continue;
+      const tries = b[1] - a[1] > .8 ? [true] : b[1] - a[1] > .3 ? [false, true] : [false];
+      for (const jump of tries) { const link = attempt(nav, arena, a, m, jump); if (link) { nav.links[k]!.push(link); break; } }
+    }
+  });
+  return nav;
+};
+
+/** Da el paso con el movimiento del juego. Si pisa una plataforma o se tira de un borde, lleva a donde caiga. */
+const attempt = (nav: Nav, arena: Arena, a: Vec, m: number, jump: boolean): Link | null => {
+  const b = nav.at[m]!, body = makeBody(a); body.ground = true; body.air = 0; let flown = false;
+  for (let k = 1; k <= 260; k++) {
+    const dx = b[0] - body.pos[0], dz = b[2] - body.pos[2], near = Math.hypot(dx, dz) < .3;
+    move(body, { forward: near || flown ? 0 : 1, side: 0, jump: jump && k < 30, yaw: Math.atan2(-dx, -dz) }, arena);
+    if (body.launched >= 0) flown = true;
+    if (!body.ground) continue;
+    // Al tirarse de un sitio alto se cae más allá del punto de al lado: vale donde se caiga.
+    if (flown || body.pos[1] < a[1] - .8) return { to: nearest(nav, body.pos), via: m, cost: k, jump };
+    if (Math.hypot(b[0] - body.pos[0], b[2] - body.pos[2]) < .4) return Math.abs(body.pos[1] - b[1]) < .1 ? { to: m, via: m, cost: k, jump } : null;
+    if (k > 90) return null;
+  }
+  return null;
+};
+
+export const nearest = (nav: Nav, p: Vec): number => {
+  let best = 0, d = Infinity;
+  nav.at.forEach((q, i) => { const e = (q[0] - p[0]) ** 2 + (q[2] - p[2]) ** 2 + ((q[1] - p[1]) * 3) ** 2; if (e < d) { d = e; best = i; } });
+  return best;
+};
+
+/** El camino más rápido, sin contar el punto de salida. Vacío si ya se está o no se llega. */
+export const route = (nav: Nav, from: number, to: number): Link[] => {
+  const cost = new Float64Array(nav.at.length).fill(Infinity), by: ({ from: number; link: Link } | undefined)[] = [], buckets: number[][] = [[from]]; cost[from] = 0;
+  // Los costes son pasos enteros: en vez de ordenar, una casilla por coste.
+  for (let c = 0; c < buckets.length; c++) for (const k of buckets[c] ?? []) {
+    if (cost[k] !== c) continue; if (k === to) { c = buckets.length; break; }
+    for (const link of nav.links[k]!) { const next = c + link.cost; if (next < cost[link.to]!) { cost[link.to] = next; by[link.to] = { from: k, link }; (buckets[next] ??= []).push(link.to); } }
+  }
+  const out: Link[] = []; for (let k = to; k !== from; ) { const b = by[k]; if (!b) return []; out.push(b.link); k = b.from; }
+  return out.reverse();
+};
