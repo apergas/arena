@@ -758,4 +758,4 @@ game.news.length = 0; requestAnimationFrame
 ### Tarea 5: documentos y versión 0.3.0
 
 - [ ] README (paso 3, tecla Tab, partidas simuladas y tabla de versiones), `CHANGELOG.md`, `docs/plans/README.md` y el diseño general.
-- [ ] Commit `[ARENA-F3-T5]: Record the full match`; integrar en `develop` con `--no-ff`; `release/0.3.0` según el README; etiqueta `v0.3.0`; `main` vuelve a `develop`. Sin subir nada.
+- [ ] Commit `[ARENA-F3-T5]: Record the full match`; integrar en `develop` con `--no-ff`; `develop` a `main` según el README; etiqueta `v0.3.0`; `main` vuelve a `develop`. Sin subir nada.

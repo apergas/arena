@@ -40,16 +40,15 @@ Identificadores en inglés; pantalla y documentos en español.
 
 | Rama | Sale de | Se integra en |
 |---|---|---|
-| `main` | Base inicial | Solo recibe versiones, cada una con su etiqueta |
-| `develop` | `main` | Integración de los planes |
+| `main` | Base inicial | Es la que manda: solo recibe versiones, cada una con su etiqueta |
+| `develop` | `main` | `main`, al sacar una versión; `main` vuelve a `develop` |
 | `feature/ARENA-F3-full-match` | `develop` | `develop` |
-| `release/0.3.0` | `develop` | `main`, y `main` vuelve a `develop` |
 | `hotfix/0.3.1` | `main` | `main`, y `main` vuelve a `develop` |
 
 - Una rama `feature/*` por plan, con descripción corta en inglés y guiones. Las features nunca se integran en `main`.
 - Commits: `[ARENA-F3-T1]: Add the match clock` (tarea) o `[ARENA-F3]: …` (plan, integración, versión). En inglés, verbo en imperativo, sin atribución a la IA.
 - Se integra con `--no-ff`.
-- Las ramas `feature/*` ya integradas se borran. Se conservan `main`, `develop`, las `release/*` y todas las etiquetas.
+- Las ramas `feature/*` ya integradas se borran. Se conservan `main`, `develop` y todas las etiquetas. No hay ramas `release/*`: de una versión queda su etiqueta (decisión del usuario, 2026-12-27).
 
 ## Versiones
 
@@ -62,9 +61,8 @@ La etiqueta anotada `vX.Y.Z` es la referencia de cada versión. Cada paso que se
 
 Cómo sale una versión:
 
-1. Se abre `release/X.Y.Z` desde `develop`.
-2. En esa rama se pone la versión en `package.json` y se cierran los cambios en `CHANGELOG.md`.
-3. Se pasa `npm run check` y se prueba el juego con `node scripts/look.ts <carpeta>`.
-4. Se integra en `main` con `--no-ff`: `[ARENA-F<n>]: Release Arena X.Y.Z`.
-5. Se etiqueta ese commit: `git tag -a vX.Y.Z -m "Release X.Y.Z"`.
-6. `main` vuelve a `develop`.
+1. En `develop` se pone la versión en `package.json` y se cierran los cambios en `CHANGELOG.md`.
+2. Se pasa `npm run check` y se prueba el juego con `node scripts/look.ts <carpeta>`.
+3. `develop` se integra en `main` con `--no-ff`: `[ARENA-F<n>]: Release Arena X.Y.Z`.
+4. Se etiqueta ese commit: `git tag -a vX.Y.Z -m "Release X.Y.Z"`.
+5. `main` vuelve a `develop`.
