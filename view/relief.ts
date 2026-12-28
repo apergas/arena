@@ -98,8 +98,8 @@ export const cornice = (y: number, d: number, h: number): Spot[] => [[0, y], [d 
 export const inset = (s: Solid, d: number): Spot[] => { const list = edgesOf(s).filter(e => e.long > .01).slice(0, s.rings[0]!.length); return list.map((e, i): Spot => { const a = list[(i + list.length - 1) % list.length]!.out, b = e.out, k = -d / Math.max(.5, 1 + a[0] * b[0] + a[1] * b[1]); return [e.a[0] + (a[0] + b[0]) * k, e.a[1] + (a[1] + b[1]) * k]; }); };
 
 /** Busca el primer triángulo que corta una línea, por casillas. Devuelve a qué distancia y hacia dónde mira. */
-export const makeProbe = (shapes: T.BufferGeometry[]) => {
-  const CELL = 4, grid = new Map<number, number[]>(), at: number[] = [], key = (i: number, j: number): number => (i + 4096) * 8192 + j + 4096;
+export const makeProbe = (shapes: T.BufferGeometry[], CELL = 4) => {
+  const grid = new Map<number, number[]>(), at: number[] = [], key = (i: number, j: number): number => (i + 4096) * 8192 + j + 4096;
   for (const g of shapes) { const p = g.attributes.position!.array; for (let k = 0; k < p.length; k += 9) { const id = at.length; for (let i = 0; i < 9; i++) at.push(p[k + i]!); const lo = (o: number): number => Math.floor(Math.min(p[k + o]!, p[k + o + 3]!, p[k + o + 6]!) / CELL), hi = (o: number): number => Math.floor(Math.max(p[k + o]!, p[k + o + 3]!, p[k + o + 6]!) / CELL); for (let i = lo(0); i <= hi(0); i++) for (let j = lo(2); j <= hi(2); j++) { const c = key(i, j), had = grid.get(c); if (had) had.push(id); else grid.set(c, [id]); } } }
   const all = new Float32Array(at);
   return (o: Vec, d: Vec, from: number, to: number): { t: number; normal: Vec } | null => {
