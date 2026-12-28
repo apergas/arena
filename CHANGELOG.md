@@ -2,6 +2,11 @@
 
 ## Sin publicar
 
+### Añadido
+
+- Valencia, un segundo mapa: la plaza de la Virgen y sus calles, con el trazado de OpenStreetMap. Fachadas con balcones, naranjos, terrazas, cielo de tarde y sonido de calle. Con la catedral, el Micalet, la basílica, el Palau de la Generalitat y la fuente del Turia sobre su planta real. Se elige en el menú.
+- Muros en cualquier ángulo, no solo rectos.
+
 ## 0.7.0 (2026-12-28)
 
 - **Tres personajes**: cada rival es uno distinto (antiterrorista, asalto e irregular) en lugar del mismo soldado en tres colores. Empiezan con pistola y cogen las armas del mapa, igual que antes.

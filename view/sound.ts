@@ -5,10 +5,12 @@ import type { Surface } from './surface.ts';
 import { makePicker } from './takes.ts';
 import type { Noise } from './takes.ts';
 
-export type Sounds = Record<Noise, AudioBuffer[]> & { ambient: AudioBuffer };
+export type Sounds = Record<Noise, AudioBuffer[]> & { ambient: AudioBuffer; /** La calle, y el agua de la fuente. */ plaza: AudioBuffer; water: AudioBuffer };
+/** Dónde se está: en la nave, o al aire libre con una fuente. */
+export type Spot = { water: Vec } | null;
 /** Como mucho, tantas grabaciones a la vez; los pasos ajenos no se oyen de más lejos. */
 const VOICES = 24, STEPS = 25, pick = makePicker(Math.random);
-let ctx: AudioContext | null = null, all: GainNode, room: GainNode, dry: GainNode, probe: AnalyserNode, kit: Sounds | null = null, loud = .8, ear: Vec = [0, 0, 0];
+let ctx: AudioContext | null = null, all: GainNode, room: GainNode, wet: GainNode, hall: ConvolverNode, beds: AudioScheduledSourceNode[] = [], spot: Spot = null, dry: GainNode, probe: AnalyserNode, kit: Sounds | null = null, loud = .8, ear: Vec = [0, 0, 0];
 const live = new Set<AudioBufferSourceNode>();
 export const fill = (s: Sounds): void => { kit = s; };
 
@@ -18,14 +20,22 @@ const echo = (c: AudioContext): AudioBuffer => {
   for (let k = 0; k < 2; k++) { const d = b.getChannelData(k); let low = 0; for (let i = 0; i < n; i++) { const t = i / n; low += (Math.random() * 2 - 1 - low) * (.6 - .5 * t); d[i] = t < .011 ? 0 : low * Math.exp(-6.9 * t); } }
   return b;
 };
+/** En la calle no hay eco de sala: solo el golpe que devuelven unas cuantas fachadas. */
+const slap = (c: AudioContext): AudioBuffer => { const n = Math.round(c.sampleRate * .5), b = c.createBuffer(2, n, c.sampleRate); for (let k = 0; k < 2; k++) { const d = b.getChannelData(k); for (const [at, size] of [[.06, .5], [.11, .36], [.19, .22], [.31, .12]] as const) { let low = 0; for (let i = 0, from = Math.floor((at + k * .007) * c.sampleRate), m = Math.floor(c.sampleRate * .05); i < m && from + i < n; i++) { low += (Math.random() * 2 - 1 - low) * .35; d[from + i]! += low * size * Math.exp(-5 * i / m); } } } return b; };
+/** Pone el fondo del sitio en el que se está y quita el del anterior. */
+const settle = (): void => {
+  if (!ctx || !kit) return; const c = ctx; for (const s of beds) s.stop(); beds = []; hall.buffer = spot ? slap(c) : echo(c); wet.gain.value = spot ? .5 : .18;
+  const bed = (sound: AudioBuffer, db: number, at?: Vec): void => { const s = c.createBufferSource(), g = c.createGain(); s.buffer = sound; s.loop = true; g.gain.value = 10 ** (db / 20); s.connect(g); (at ? g.connect(new PannerNode(c, { panningModel: 'HRTF', distanceModel: 'inverse', refDistance: 5, rolloffFactor: 1.6, positionX: at[0], positionY: at[1], positionZ: at[2] })) : g).connect(dry); s.start(); beds.push(s); };
+  if (spot) { bed(kit.plaza, -12); bed(kit.water, 4, spot.water); } else bed(kit.ambient, -32);
+};
 /** El navegador solo deja sonar tras una pulsación. */
 export const wake = (): void => {
   if (ctx) { void ctx.resume(); return; }
-  const c = ctx = new AudioContext(), press = c.createDynamicsCompressor(), hall = c.createConvolver(), wet = c.createGain();
+  const c = ctx = new AudioContext(), press = c.createDynamicsCompressor(); hall = c.createConvolver(); wet = c.createGain();
   press.threshold.value = -12; press.knee.value = 8; press.ratio.value = 6; press.attack.value = .002; press.release.value = .15;
   all = c.createGain(); all.gain.value = loud ** 2; probe = c.createAnalyser(); probe.fftSize = 2048; press.connect(all).connect(probe).connect(c.destination);
-  dry = c.createGain(); dry.connect(press); room = c.createGain(); room.connect(press); wet.gain.value = .18; hall.buffer = echo(c); room.connect(hall).connect(wet).connect(press);
-  if (kit) { const s = c.createBufferSource(), g = c.createGain(); s.buffer = kit.ambient; s.loop = true; g.gain.value = 10 ** (-32 / 20); s.connect(g).connect(dry); s.start(); }
+  dry = c.createGain(); dry.connect(press); room = c.createGain(); room.connect(press); room.connect(hall).connect(wet).connect(press);
+  settle();
 };
 export const hush = (): void => { void ctx?.suspend(); };
 
@@ -51,6 +61,8 @@ const STEP = { concrete: 'step_concrete', metal: 'step_metal', wood: 'step_wood'
 export const sound = {
   /** Dónde está quien oye y hacia dónde mira. */
   listen: (at: Vec, yaw: number): void => { ear = [...at]; if (!ctx) return; const l = ctx.listener; l.positionX.value = at[0]; l.positionY.value = at[1]; l.positionZ.value = at[2]; l.forwardX.value = -Math.sin(yaw); l.forwardY.value = 0; l.forwardZ.value = -Math.cos(yaw); },
+  /** Cambia de sitio: el fondo y el eco. */
+  move: (to: Spot): void => { spot = to; settle(); },
   /** De 0 a 1. */
   volume: (v: number): void => { loud = v; if (ctx) all.gain.value = v ** 2; },
   /** Para las pruebas: lo más alto que suena ahora mismo y cuántas grabaciones hay en marcha. */

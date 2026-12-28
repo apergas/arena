@@ -1,5 +1,6 @@
 /** Cómo se mueve un cuerpo: correr, saltar, girar en el aire, subir escalones y chocar. Lo usan el jugador y los bots. */
-import type { Arena, Box, Pad, Vec } from './map.ts';
+import { around, covers, exit } from './blocks.ts';
+import type { Arena, Block, Box, Pad, Vec } from './map.ts';
 
 export const TICK = 1 / 120;
 export const BODY = { half: .4, height: 1.8, eye: 1.62 };
@@ -16,18 +17,38 @@ export interface Body { pos: Vec; vel: Vec; ground: boolean; /** Segundos desde 
 export const makeBody = (at: Vec): Body => ({ pos: [...at], vel: [0, 0, 0], ground: false, air: 1, jumped: false, chain: 0, launched: -1, tick: 0 });
 
 const hits = (p: Vec, b: Box): boolean => p[0] + BODY.half > b.min[0] && p[0] - BODY.half < b.max[0] && p[1] + BODY.height > b.min[1] && p[1] < b.max[1] && p[2] + BODY.half > b.min[2] && p[2] - BODY.half < b.max[2];
-export const blocked = (p: Vec, boxes: Box[]): boolean => boxes.some(b => hits(p, b));
+/** Si a esa altura el cuerpo toca un muro torcido. */
+const meets = (p: Vec, b: Block): boolean => p[1] + BODY.height > b.low && p[1] < b.high && covers(b, p[0], p[2], BODY.half);
+export const blocked = (p: Vec, boxes: Box[], blocks: Block[] = []): boolean => boxes.some(b => hits(p, b)) || blocks.length > 0 && around(blocks, p[0], p[2]).some(b => meets(p, b));
 
 const EPS = 1e-4;
 /** Mueve en un solo eje y para en la cara de lo que encuentre. Devuelve si ha chocado. */
-const slide = (p: Vec, axis: 0 | 1 | 2, d: number, boxes: Box[]): boolean => {
+const slide = (p: Vec, axis: 0 | 1 | 2, d: number, boxes: Box[], blocks: Block[] = []): boolean => {
   if (!d) return false;
   p[axis] += d; let hit = false;
   for (const b of boxes) if (hits(p, b)) {
     const low = axis === 1 ? BODY.height : BODY.half, high = axis === 1 ? 0 : BODY.half;
     p[axis] = d > 0 ? b.min[axis] - low - EPS : b.max[axis] + high + EPS; hit = true;
   }
+  if (axis === 1 && blocks.length) for (const b of around(blocks, p[0], p[2])) if (meets(p, b)) { p[1] = d > 0 ? b.low - BODY.height - EPS : b.high + EPS; hit = true; }
   return hit;
+};
+/** Saca el cuerpo de los muros torcidos, empezando por el que menos ha pisado. Devuelve hacia dónde miran los que lo han parado. */
+const push = (p: Vec, from: Vec, boxes: Box[], blocks: Block[]): { x: number; z: number }[] => {
+  const met: { x: number; z: number }[] = []; if (!blocks.length) return met;
+  for (let k = 0; k < 8; k++) {
+    let best: ReturnType<typeof exit> = null; for (const b of around(blocks, p[0], p[2])) if (meets(p, b)) { const e = exit(b, p[0], p[2], BODY.half); if (e && (!best || e.far < best.far)) best = e; }
+    if (!best) break; met.push(best); p[0] += best.x * best.far; p[2] += best.z * best.far;
+  }
+  // En un rincón muy cerrado no hay salida: se queda donde estaba.
+  if (met.length && blocked(p, boxes, blocks)) { p[0] = from[0]; p[2] = from[2]; met.push({ x: 1, z: 0 }, { x: -1, z: 0 }, { x: 0, z: 1 }, { x: 0, z: -1 }); }
+  return met;
+};
+/** Quita la velocidad que va contra lo que lo ha parado. */
+const deflect = (v: Vec, met: { x: number; z: number }[]): void => {
+  for (const n of met) { const into = v[0] * n.x + v[2] * n.z; if (into < 0) { v[0] -= n.x * into; v[2] -= n.z * into; } }
+  // Entre dos paredes que se cierran, lo que una quita la otra lo devuelve.
+  if (met.length > 1 && met.some(n => v[0] * n.x + v[2] * n.z < -1e-6)) { v[0] = 0; v[2] = 0; }
 };
 
 const speed = (v: Vec): number => Math.hypot(v[0], v[2]);
@@ -44,7 +65,7 @@ export const launch = (pad: Pad, at: Vec): Vec => {
 };
 
 export const move = (b: Body, input: Input, arena: Arena): void => {
-  const { boxes } = arena, v = b.vel, sin = Math.sin(input.yaw), cos = Math.cos(input.yaw);
+  const { boxes, blocks = [] } = arena, v = b.vel, sin = Math.sin(input.yaw), cos = Math.cos(input.yaw);
   // Con yaw 0 se mira hacia -z.
   let x = -sin * input.forward + cos * input.side, z = -cos * input.forward - sin * input.side; const size = Math.hypot(x, z);
   if (size) { x /= size; z /= size; }
@@ -81,21 +102,21 @@ export const move = (b: Body, input: Input, arena: Arena): void => {
   v[1] = Math.max(-40, v[1] - GRAVITY * TICK);
 
   const was = b.ground, p = b.pos, from: Vec = [...p];
-  const hx = slide(p, 0, v[0] * TICK, boxes), hz = slide(p, 2, v[2] * TICK, boxes);
-  if (hx || hz) {
+  const hx = slide(p, 0, v[0] * TICK, boxes), hz = slide(p, 2, v[2] * TICK, boxes), met = push(p, from, boxes, blocks);
+  if (hx || hz || met.length) {
     // Otra vez, subiendo un escalón: vale si así se llega más lejos y hay donde pisar.
     const q: Vec = [...from];
-    if (was && !slide(q, 1, STEP, boxes)) {
-      const sx = slide(q, 0, v[0] * TICK, boxes), sz = slide(q, 2, v[2] * TICK, boxes);
-      if (Math.hypot(q[0] - from[0], q[2] - from[2]) > Math.hypot(p[0] - from[0], p[2] - from[2]) + 1e-5 && slide(q, 1, -STEP - .01, boxes)) { p[0] = q[0]; p[1] = q[1]; p[2] = q[2]; if (sx) v[0] = 0; if (sz) v[2] = 0; }
-      else { if (hx) v[0] = 0; if (hz) v[2] = 0; }
-    } else { if (hx) v[0] = 0; if (hz) v[2] = 0; }
+    if (was && !slide(q, 1, STEP, boxes, blocks)) {
+      const sx = slide(q, 0, v[0] * TICK, boxes), sz = slide(q, 2, v[2] * TICK, boxes), over = push(q, [from[0], q[1], from[2]], boxes, blocks);
+      if (Math.hypot(q[0] - from[0], q[2] - from[2]) > Math.hypot(p[0] - from[0], p[2] - from[2]) + 1e-5 && slide(q, 1, -STEP - .01, boxes, blocks)) { p[0] = q[0]; p[1] = q[1]; p[2] = q[2]; if (sx) v[0] = 0; if (sz) v[2] = 0; deflect(v, over); }
+      else { if (hx) v[0] = 0; if (hz) v[2] = 0; deflect(v, met); }
+    } else { if (hx) v[0] = 0; if (hz) v[2] = 0; deflect(v, met); }
   }
-  const down = v[1] <= 0, hy = slide(p, 1, v[1] * TICK, boxes);
+  const down = v[1] <= 0, hy = slide(p, 1, v[1] * TICK, boxes, blocks);
   b.ground = hy && down;
   if (hy) v[1] = 0;
   // Bajando escaleras no se despega del suelo.
-  if (was && !b.ground && down && !leaping) { const q: Vec = [...p]; if (slide(q, 1, -STEP, boxes)) { p[1] = q[1]; v[1] = 0; b.ground = true; } }
+  if (was && !b.ground && down && !leaping) { const q: Vec = [...p]; if (slide(q, 1, -STEP, boxes, blocks)) { p[1] = q[1]; v[1] = 0; b.ground = true; } }
   if (b.ground) { b.launched = -1; if (b.jumped) { b.jumped = false; } else b.chain = 0; }
 
   for (const pad of arena.pads) if (b.ground && Math.abs(p[0] - pad.at[0]) < pad.half && Math.abs(p[2] - pad.at[2]) < pad.half && Math.abs(p[1] - pad.at[1]) < .3) {
