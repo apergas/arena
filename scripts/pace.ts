@@ -15,7 +15,7 @@ try {
     // El sitio del jugador lo lleva un bot, y la vista gira con él.
     g.me.mind = structuredClone(g.game.fighters[1]!.mind);
     const frame = (now: number): void => {
-      times.push(now); const turn = g.me.look - g.yaw; dispatchEvent(new MouseEvent('mousemove', { movementX: -Math.atan2(Math.sin(turn), Math.cos(turn)) / (5 * .0022) }));
+      times.push(now); const turn = g.me.look - g.yaw; dispatchEvent(new MouseEvent('mousemove', { movementX: -Math.atan2(Math.sin(turn), Math.cos(turn)) / (Number(document.querySelector<HTMLInputElement>('#sens')!.value) * .0022) }));
       const over = g.match.phase === 'end'; if (over || now - start > 330e3) ok({ times, kills: g.game.fighters.reduce((n, f) => n + f.kills, 0), over }); else requestAnimationFrame(frame);
     };
     requestAnimationFrame(frame);

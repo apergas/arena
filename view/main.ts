@@ -33,7 +33,7 @@ const camera = new T.PerspectiveCamera(75, 1, .08, 420); camera.rotation.order =
 
 /** Se guarda lo que elige cada uno. Si el navegador no deja, se juega igual. */
 const saved = (k: string, d: number): number => { try { const v = Number(localStorage.getItem(`arena.${k}`) ?? d); return Number.isFinite(v) ? v : d; } catch { return d; } };
-const options = { sens: saved('sens', 5), fov: saved('fov', 100), volume: saved('volume', 80) }; fill(kit.sounds);
+const options = { sens: saved('sens', 3.5), fov: saved('fov', 100), volume: saved('volume', 80) }; fill(kit.sounds);
 const resize = (): void => {
   const w = innerWidth, h = innerHeight; renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(w, h, false);
   // El campo de visión se elige en horizontal, como en los juegos de este tipo, para una pantalla de 16:9.
