@@ -1,5 +1,5 @@
 """Hace lo que se ve en primera persona: la pistola, de diseño propio, y los brazos del soldado agarrándola.
-blender -b --factory-startup -P scripts/blender/hands.py -- assets/source assets/soldier.glb assets/hands.glb
+blender -b --factory-startup -P scripts/blender/hands.py -- assets/source assets/source/soldier/soldier.glb assets/hands.glb
 Antes hay que pasar soldier.py, que deja la malla sin aligerar. Se modela con el cañón hacia +y, que en el juego es hacia delante."""
 import os
 import sys
