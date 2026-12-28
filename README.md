@@ -1,6 +1,6 @@
 # Arena
 
-Juego de disparos en primera persona, rápido y arcade, en el navegador, sin conexión y contra bots. Nombre provisional. Los siete primeros pasos están hechos: una partida completa contra tres bots, con pistola, ametralladora, escopeta, botiquines y armadura, en una nave industrial con aspecto y sonido realistas. El diseño está en [docs/specs/2026-12-27-arena.md](docs/specs/2026-12-27-arena.md) y el estado de cada paso, en [docs/plans/README.md](docs/plans/README.md).
+Juego de disparos en primera persona, rápido y arcade, en el navegador, sin conexión y contra bots. Nombre provisional. Los ocho primeros pasos están hechos: una partida completa contra tres bots, con pistola, ametralladora, escopeta, botiquines y armadura, en dos mapas: una nave industrial y la plaza de la Virgen de Valencia. El diseño está en [docs/specs/2026-12-27-arena.md](docs/specs/2026-12-27-arena.md) y el estado de cada paso, en [docs/plans/README.md](docs/plans/README.md).
 
 ## Jugar
 
@@ -35,7 +35,7 @@ npm run check                    # tipos y pruebas
 node scripts/look.ts <carpeta>   # abre el juego de verdad, lo maneja y hace capturas
 node scripts/city.ts <carpeta>   # lo mismo en Valencia, con capturas de la plaza
 node scripts/soldier.ts <carpeta> # mide pies, cabeza y caída de los soldados, con capturas
-node scripts/pace.ts             # una partida entera en el juego de verdad: su peor segundo
+node scripts/pace.ts             # una partida entera en el juego de verdad: su peor segundo; con «valencia» detrás, en Valencia
 node scripts/matches.ts normal 20 valencia # partidas de bots en Valencia; sin lo último, en la nave
 node scripts/matches.ts normal   # veinte partidas enteras de cuatro bots: que acaben, que nadie se atasque y que sean justas
 ```
@@ -43,10 +43,12 @@ node scripts/matches.ts normal   # veinte partidas enteras de cuatro bots: que a
 ## Cómo está hecho
 
 - `sim/`: las reglas, sin pantalla. `map.ts`, la nave; `place.ts`, Valencia, desde `assets/valencia.json`, que prepara `scripts/place.ts`; `blocks.ts`, los muros en cualquier ángulo; `facade.ts`, dónde van ventanas y balcones; `move.ts`, el movimiento y los choques; `game.ts`, disparos, daño y muertes; `weapons.ts`, las armas, sus balas y el cambio de una a otra; `items.ts`, botiquines, armadura y armas del mapa; `match.ts`, fases, reloj y quién gana; `bot.ts`, lo que decide el bot; `nav.ts`, por dónde puede ir. Los números que cambian el tacto están al principio de `move.ts`; los de cada arma, en `WEAPONS` (`weapons.ts`); el tamaño de los bots, en `BIG` (`game.ts`), y los de cada dificultad, en `SKILL` (`bot.ts`).
-- `view/`: dibujo con Three.js, teclado, ratón, marcador, menú y sonidos. Las formas redondas (`round.ts`) van dentro de las cajas rectas con las que se choca.
-- `scripts/`: empaquetar, probar y preparar los recursos (modelos, texturas, luz y sonidos) desde `assets/source/`. Soldado, brazos, armas y luz salen de Blender (`scripts/blender/`); cajas, plataformas, focos, botiquín y chaleco, de Sculta: `node scripts/sculta.ts` los rehace desde `scripts/sculta/`. Si cambian, hay que poner su huella nueva en `assets/LICENCIAS.md`.
+- `view/`: dibujo con Three.js, teclado, ratón, marcador, menú y sonidos. Las formas redondas (`round.ts`) van dentro de las cajas rectas con las que se choca. Valencia se dibuja con código: `city.ts`, la ciudad; `street.ts`, lo que hay en la calle, y `landmarks.ts`, los monumentos.
+- `scripts/`: empaquetar, probar y preparar los recursos (modelos, texturas, luz y sonidos) desde `assets/source/`. Soldado, brazos, armas y luz salen de Blender (`scripts/blender/`); cajas, plataformas, focos, botiquín, chaleco y las figuras de la fuente, de Sculta: `node scripts/sculta.ts` los rehace desde `scripts/sculta/`. Si cambian, hay que poner su huella nueva en `assets/LICENCIAS.md`.
 
 Identificadores en inglés; pantalla y documentos en español.
+
+El mapa de Valencia sale de datos de [OpenStreetMap](https://www.openstreetmap.org/copyright) (© OpenStreetMap contributors), con licencia [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). `assets/valencia.json` se publica con esa misma licencia. El origen de todo lo demás está en [assets/LICENCIAS.md](assets/LICENCIAS.md).
 
 ## Ramas (GitFlow)
 
@@ -77,6 +79,7 @@ La etiqueta anotada `vX.Y.Z` es la referencia de cada versión. Cada paso que se
 | `v0.5.0` | Ametralladora y escopeta, que se recogen del mapa |
 | `v0.6.0` | Lo mismo, con la nave y sus objetos redondeados |
 | `v0.7.0` | Tres rivales distintos, uno por personaje |
+| `v0.8.0` | Valencia, un segundo mapa sacado de la ciudad real |
 
 Cómo sale una versión:
 
