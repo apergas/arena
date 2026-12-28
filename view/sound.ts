@@ -12,7 +12,8 @@ export type Spot = { water: Vec } | null;
 const VOICES = 24, STEPS = 25, pick = makePicker(Math.random);
 let ctx: AudioContext | null = null, all: GainNode, room: GainNode, wet: GainNode, hall: ConvolverNode, beds: AudioScheduledSourceNode[] = [], spot: Spot = null, dry: GainNode, probe: AnalyserNode, kit: Sounds | null = null, loud = .8, ear: Vec = [0, 0, 0];
 const live = new Set<AudioBufferSourceNode>();
-export const fill = (s: Sounds): void => { kit = s; };
+/** Guarda las grabaciones y lo deja todo montado y en silencio: montarlo cuesta 0,2 s, y al empezar a jugar se notaría como un tirón. */
+export const fill = (s: Sounds): void => { kit = s; build(); };
 
 /** El eco de la nave: ruido que se apaga en 1,1 s y se va quedando sin agudos. */
 const echo = (c: AudioContext): AudioBuffer => {
@@ -28,15 +29,16 @@ const settle = (): void => {
   const bed = (sound: AudioBuffer, db: number, at?: Vec): void => { const s = c.createBufferSource(), g = c.createGain(); s.buffer = sound; s.loop = true; g.gain.value = 10 ** (db / 20); s.connect(g); (at ? g.connect(new PannerNode(c, { panningModel: 'HRTF', distanceModel: 'inverse', refDistance: 5, rolloffFactor: 1.6, positionX: at[0], positionY: at[1], positionZ: at[2] })) : g).connect(dry); s.start(); beds.push(s); };
   if (spot) { bed(kit.plaza, -12); bed(kit.water, 4, spot.water); } else bed(kit.ambient, -32);
 };
-/** El navegador solo deja sonar tras una pulsación. */
-export const wake = (): void => {
-  if (ctx) { void ctx.resume(); return; }
+const build = (): void => {
+  if (ctx) return;
   const c = ctx = new AudioContext(), press = c.createDynamicsCompressor(); hall = c.createConvolver(); wet = c.createGain();
   press.threshold.value = -12; press.knee.value = 8; press.ratio.value = 6; press.attack.value = .002; press.release.value = .15;
   all = c.createGain(); all.gain.value = loud ** 2; probe = c.createAnalyser(); probe.fftSize = 2048; press.connect(all).connect(probe).connect(c.destination);
   dry = c.createGain(); dry.connect(press); room = c.createGain(); room.connect(press); room.connect(hall).connect(wet).connect(press);
-  settle();
+  settle(); void c.suspend();
 };
+/** El navegador solo deja sonar tras una pulsación. */
+export const wake = (): void => { build(); void ctx?.resume(); };
 export const hush = (): void => { void ctx?.suspend(); };
 
 /** Una grabación. Sin sitio es del propio jugador. `rate` cambia un poco el tono, para que no canse. */

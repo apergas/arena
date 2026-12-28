@@ -1,12 +1,15 @@
 /** Piezas para levantar fachadas de piedra: paredes con huecos, arcos, molduras, columnas y torrecillas. Sin pantalla: se prueba en tests/. */
 import * as T from 'three';
+import { edgesOf } from '../sim/facade.ts';
+import type { Edge } from '../sim/facade.ts';
 import type { Vec } from '../sim/map.ts';
+import type { Solid } from '../sim/place.ts';
 
 export type Spot = [number, number];
 /** Una pared: un punto de su pie y hacia dónde mira. `s` crece hacia la derecha de quien la mira, y `d` es lo que sobresale. */
 export interface Frame { at: Spot; out: Spot }
 /** De qué está hecho. `carved` son los dibujos de `makeCarved`. */
-export type Skin = 'ashlar' | 'stucco' | 'glaze' | 'tile' | 'carved';
+export type Skin = 'ashlar' | 'stucco' | 'glaze' | 'tile' | 'carved' | 'marble' | 'leaf' | 'trim' | 'glass' | 'inside';
 export interface Look { skin: Skin; tone: number; /** Trozo del dibujo, en partes de la imagen, contando desde arriba. */ cell?: readonly [number, number, number, number] }
 
 const SHEET = [2048, 1024] as const, cell = (x: number, y: number, w: number, h: number) => [x / SHEET[0], y / SHEET[1], w / SHEET[0], h / SHEET[1]] as const;
@@ -86,6 +89,13 @@ export const makeClay = () => {
   return { tri, quad, face, reveal, niche, rim, box, belt, loft, scaled, spun, column, lid, build };
 };
 export type Clay = ReturnType<typeof makeClay>;
+
+export const frameOf = (e: Edge): Frame => ({ at: [(e.a[0] + e.b[0]) / 2, (e.a[1] + e.b[1]) / 2], out: [e.out[0], e.out[1]] });
+/** Una moldura alrededor de todo un cuerpo. */
+export const hoop = (c: Clay, look: Look, s: Solid, profile: Spot[]): void => { const list = edgesOf(s).filter(e => e.long > .01).slice(0, s.rings[0]!.length); c.belt(look, list.map(e => e.a), list.map(e => [e.out[0], e.out[1]]), profile, true); };
+export const cornice = (y: number, d: number, h: number): Spot[] => [[0, y], [d * .35, y + h * .15], [d * .45, y + h * .45], [d, y + h * .7], [d, y + h], [0, y + h]];
+/** Un contorno metido `d` metros hacia dentro por todos sus lados. */
+export const inset = (s: Solid, d: number): Spot[] => { const list = edgesOf(s).filter(e => e.long > .01).slice(0, s.rings[0]!.length); return list.map((e, i): Spot => { const a = list[(i + list.length - 1) % list.length]!.out, b = e.out, k = -d / Math.max(.5, 1 + a[0] * b[0] + a[1] * b[1]); return [e.a[0] + (a[0] + b[0]) * k, e.a[1] + (a[1] + b[1]) * k]; }); };
 
 /** Busca el primer triángulo que corta una línea, por casillas. Devuelve a qué distancia y hacia dónde mira. */
 export const makeProbe = (shapes: T.BufferGeometry[]) => {

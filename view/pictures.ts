@@ -8,16 +8,16 @@ const texture = (g: CanvasRenderingContext2D, colour: boolean): T.CanvasTexture 
 /** Azar propio, para que los dibujos salgan siempre iguales. */
 const dicer = (seed: number) => (): number => { seed = Math.imul(seed ^ seed >>> 15, 0x2c1b3c6d) + 0x6d2b79f5 | 0; return ((seed ^ seed >>> 14) >>> 0) / 4294967296; };
 
-/** Cada casilla del dibujo de puertas y ventanas: x, y, ancho y alto, de 0 a 1. */
-const cell = (x: number, y: number, w = 1): [number, number, number, number] => [x / 8, y / 2, w / 8, 1 / 2];
-export const LEAF = {
-  window: [cell(0, 0), cell(1, 0), cell(2, 0), cell(3, 0), cell(4, 0)], balcony: [cell(5, 0), cell(2, 0), cell(3, 0), cell(4, 0), cell(6, 0)],
-  door: [cell(7, 0), cell(6, 1)], shop: [cell(0, 1, 2), cell(2, 1, 2), cell(4, 1, 2)], grille: [cell(7, 1)],
+/** El relieve que sugiere un dibujo: lo claro sobresale y lo oscuro se hunde. */
+const bumps = (g: CanvasRenderingContext2D, strength: number): T.CanvasTexture => {
+  const { width: W, height: H } = g.canvas, a = g.getImageData(0, 0, W, H).data, out = canvas(W, H), to = out.createImageData(W, H), b = to.data, lum = new Float32Array(W * H); for (let i = 0; i < W * H; i++) lum[i] = (a[i * 4]! * .3 + a[i * 4 + 1]! * .6 + a[i * 4 + 2]! * .1) / 255;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x, dx = (lum[x ? i - 1 : i]! - lum[x < W - 1 ? i + 1 : i]!) * strength, dy = (lum[y < H - 1 ? i + W : i]! - lum[y ? i - W : i]!) * strength, k = 127 / Math.sqrt(dx * dx + dy * dy + 1); b[i * 4] = 128 + dx * k; b[i * 4 + 1] = 128 - dy * k; b[i * 4 + 2] = 128 + k; b[i * 4 + 3] = 255; }
+  out.putImageData(to, 0, 0); return texture(out, false);
 };
 /** Puertas, ventanas y escaparates en una sola imagen: el color y, aparte, el brillo, para que el cristal refleje el cielo. */
-export const makeLeaves = (): { map: T.Texture; rough: T.Texture } => {
-  const S = 256, H = 512, g = canvas(S * 8, H * 2), r = canvas(S * 8, H * 2), dice = dicer(7);
-  r.fillStyle = 'rgb(0,200,0)'; r.fillRect(0, 0, S * 8, H * 2);
+export const makeLeaves = (): { map: T.Texture; rough: T.Texture; bump: T.Texture } => {
+  const S = 256, H = 512, g = canvas(S * 8, H * 3), r = canvas(S * 8, H * 3), dice = dicer(7);
+  r.fillStyle = 'rgb(0,200,0)'; r.fillRect(0, 0, S * 8, H * 3);
   const box = (x: number, y: number, w: number, h: number, c: string): void => { g.fillStyle = c; g.fillRect(x, y, w, h); };
   /** Un listón con su canto claro y su sombra. */
   const slat = (x: number, y: number, w: number, h: number, c: string): void => { box(x, y, w, h, c); g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(x, y, w, Math.max(1, h * .2)); g.fillStyle = 'rgba(0,0,0,.38)'; g.fillRect(x, y + h * .75, w, h * .25); };
@@ -41,16 +41,23 @@ export const makeLeaves = (): { map: T.Texture; rough: T.Texture } => {
   shop(0, '#5b2323', '#2b2725'); shop(S * 2, '#1f3d4a', '#d8d2c4');
   box(S * 4, H, S * 2, H, '#8b8f90'); for (let j = 0; j < H; j += 15) slat(S * 4, H + j, S * 2, 14, j % 60 ? '#8f9394' : '#878b8c'); g.fillStyle = 'rgba(90,60,30,.12)'; for (let k = 0; k < 30; k++) g.fillRect(S * 4 + dice() * S * 2, H + dice() * H, 3 + dice() * 30, 40 + dice() * 120); sunk(S * 4, H, S * 2, H);
   sash(S * 7, H, '#4a382a', 2, .25); for (let k = 0; k < 8; k++) box(S * 7 + 12 + k * 33, H, 8, H, '#17191a'); for (const y of [90, 250, 410]) box(S * 7, H + y, S, 9, '#17191a');
-  return { map: texture(g, true), rough: texture(r, false) };
+  // Lo que se ve detrás de los cristales: visillos, un cuarto a oscuras y el fondo de una tienda.
+  const V = H * 2; box(0, V, S, H, '#6f6a62'); for (let k = 0; k < S; k += 2) { const t = Math.sin(k * .19) * .5 + Math.sin(k * .43 + 1) * .3; g.fillStyle = `rgba(${t > 0 ? '250,244,230' : '40,36,30'},${Math.abs(t) * .55})`; g.fillRect(k, V, 2, H); } const veil = g.createLinearGradient(0, V, 0, V + H); veil.addColorStop(0, 'rgba(0,0,0,.55)'); veil.addColorStop(.35, 'rgba(0,0,0,.1)'); veil.addColorStop(1, 'rgba(0,0,0,.35)'); g.fillStyle = veil; g.fillRect(0, V, S, H); const gap = g.createLinearGradient(S * .3, 0, S * .7, 0); gap.addColorStop(0, 'rgba(12,12,14,0)'); gap.addColorStop(.35, 'rgba(12,12,14,.95)'); gap.addColorStop(.65, 'rgba(12,12,14,.95)'); gap.addColorStop(1, 'rgba(12,12,14,0)'); g.fillStyle = gap; g.fillRect(S * .3, V, S * .4, H);
+  const room = g.createLinearGradient(S, V, S, V + H); room.addColorStop(0, '#0d0e10'); room.addColorStop(1, '#2a2622'); g.fillStyle = room; g.fillRect(S, V, S, H); box(S + 40, V + 300, 90, 130, '#1a1714'); box(S + 150, V + 90, 60, 80, '#3a332a'); box(S + 156, V + 96, 48, 68, '#4b4a44');
+  const back = g.createLinearGradient(0, V, 0, V + H); back.addColorStop(0, '#d8b98a'); back.addColorStop(.6, '#9c7c55'); back.addColorStop(1, '#4e3b28'); g.fillStyle = back; g.fillRect(S * 2, V, S * 2, H); for (let j = 0; j < 4; j++) { const y = V + 120 + j * 98; for (let x = S * 2 + 14; x < S * 4 - 34;) { const w = 14 + dice() * 26, h = 26 + dice() * 46; box(x, y - h, w, h, `hsl(${dice() * 360},${18 + dice() * 30}%,${32 + dice() * 34}%)`); g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(x + w - 4, y - h, 4, h); x += w + 3 + dice() * 9; } box(S * 2, y, S * 2, 9, '#5d4329'); g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(S * 2, y + 9, S * 2, 12); } for (const x of [.25, .75]) { const l = g.createRadialGradient(S * (2 + x * 2), V + 6, 4, S * (2 + x * 2), V + 6, 190); l.addColorStop(0, 'rgba(255,236,190,.85)'); l.addColorStop(1, 'rgba(255,236,190,0)'); g.fillStyle = l; g.fillRect(S * 2, V, S * 2, H); }
+  // Los rótulos: ocho comercios corrientes, sin nombre propio.
+  ['Forn de pa', 'Llibres', 'Flors', 'Café', 'Ceràmica', 'Antiguitats', 'Orxateria', 'Ventalls'].forEach((word, k) => { const x = S * (4 + k % 2 * 2), y = V + (k >> 1) * H / 4, [c, ink] = [['#5b2323', '#e9d9a8'], ['#1f3d4a', '#f0ece0'], ['#e6dcc6', '#4a2f1c'], ['#26382c', '#d9c48a'], ['#2b2725', '#e6ddc8']][k % 5]!; box(x, y, S * 2, H / 4, c!); g.strokeStyle = ink!; g.lineWidth = 3; g.strokeRect(x + 9, y + 9, S * 2 - 18, H / 4 - 18); g.fillStyle = ink!; g.font = `${k % 3 ? 'italic ' : ''}600 70px Georgia, serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(word, x + S, y + H / 8 + 3, S * 2 - 60); });
+  return { map: texture(g, true), rough: texture(r, false), bump: bumps(g, 2.2) };
 };
 
 /** Un ramo de hojas con naranjas, con el fondo transparente; y un seto tupido. */
-export const makeGreen = (): { spray: T.Texture; hedge: T.Texture } => {
+export const makeGreen = (): { hedge: T.Texture; twig: T.Texture } => {
   const dice = dicer(11), leaf = (g: CanvasRenderingContext2D, x: number, y: number, size: number, light: number): void => { g.save(); g.translate(x, y); g.rotate(dice() * 7); g.fillStyle = `hsl(${88 + dice() * 26},${34 + dice() * 20}%,${light}%)`; g.beginPath(); g.ellipse(0, 0, size, size * .42, 0, 0, 7); g.fill(); g.strokeStyle = 'rgba(210,230,160,.22)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(-size, 0); g.lineTo(size, 0); g.stroke(); g.restore(); };
-  const a = canvas(256, 256); for (let k = 0; k < 150; k++) { const t = dice() * 7, d = Math.sqrt(dice()) * 100; leaf(a, 128 + Math.cos(t) * d, 128 + Math.sin(t) * d, 13 + dice() * 10, 13 + k / 150 * 20); }
-  for (let k = 0; k < 3; k++) { const x = 60 + dice() * 136, y = 60 + dice() * 136, s = a.createRadialGradient(x - 4, y - 4, 1, x, y, 12); s.addColorStop(0, '#ffb347'); s.addColorStop(1, '#d4690c'); a.fillStyle = s; a.beginPath(); a.arc(x, y, 11, 0, 7); a.fill(); }
   const b = canvas(256, 256); b.fillStyle = '#1c2a14'; b.fillRect(0, 0, 256, 256); for (let k = 0; k < 900; k++) { const x = dice() * 256, y = dice() * 256, size = 6 + dice() * 5, light = 14 + k / 900 * 18; for (const [i, j] of [[0, 0], [x < 20 ? 256 : x > 236 ? -256 : 0, 0], [0, y < 20 ? 256 : y > 236 ? -256 : 0]] as const) leaf(b, x + i, y + j, size, light); }
-  const hedge = texture(b, true); hedge.wrapS = hedge.wrapT = T.RepeatWrapping; return { spray: texture(a, true), hedge };
+  const hedge = texture(b, true); hedge.wrapS = hedge.wrapT = T.RepeatWrapping; 
+  // Una ramita de seto: hojas menudas, las de fuera más claras.
+  const t = canvas(128, 128); for (let k = 0; k < 95; k++) { const u = dice() * 7, far = Math.sqrt(dice()) * 50; leaf(t, 64 + Math.cos(u) * far, 64 + Math.sin(u) * far, 6 + dice() * 5, 15 + k / 95 * 24); }
+  return { hedge, twig: texture(t, true) };
 };
 
 /** El suelo visto desde arriba: `tint` lo tiñe, con las franjas de la plaza y la sombra al pie de las paredes; `mask` dice qué hay en cada sitio, mármol en rojo y tierra en verde. */
@@ -80,7 +87,7 @@ export const makeWater = (): T.Texture => {
 };
 
 /** Tracerías, puertas y relieves de los monumentos, cada uno en su casilla de `CARVED`. */
-export const makeCarved = (): { map: T.Texture; rough: T.Texture } => {
+export const makeCarved = (): { map: T.Texture; rough: T.Texture; bump: T.Texture } => {
   const [W, H] = CARVED.size, g = canvas(W, H), r = canvas(W, H), dice = dicer(17), STONE = '#d9ccb2', DARK = '#1a1d20'; r.fillStyle = 'rgb(0,210,0)'; r.fillRect(0, 0, W, H);
   type Name = Exclude<keyof typeof CARVED, 'size'>;
   /** Trabaja en una casilla, con el origen en su esquina y sin salirse. */
@@ -103,5 +110,5 @@ export const makeCarved = (): { map: T.Texture; rough: T.Texture } => {
   inside('ogee', (w, h) => { g.fillStyle = '#cbbd9f'; g.fillRect(0, 0, w, h); for (const x of [1 / 6, .5, 5 / 6]) { g.fillStyle = DARK; g.beginPath(); const c = w * x, a = w * .13; g.moveTo(c - a, h); g.lineTo(c - a, h * .3); g.arc(c - a * .45, h * .27, a * .55, Math.PI, Math.PI * 1.7); g.arc(c, h * .2, a * .5, Math.PI * .9, Math.PI * .1); g.arc(c + a * .45, h * .27, a * .55, Math.PI * 1.3, 0); g.lineTo(c + a, h); g.fill(); } for (const x of [1 / 3, 2 / 3]) { carve(9, () => { g.moveTo(w * x, h); g.lineTo(w * x, h * .32); }); g.fillStyle = '#ded2b8'; g.fillRect(w * x - 13, h * .29, 26, 16); g.fillRect(w * x - 11, h - 18, 22, 18); } carve(8, () => { g.moveTo(8, h * .06); g.lineTo(w - 8, h * .06); }); });
   inside('saints', (w, h) => { g.fillStyle = '#8d8068'; g.fillRect(0, 0, w, h); const n = 11; for (let k = 0; k < n; k++) { const x = (k + .5) * w / n; g.fillStyle = '#5a5040'; g.beginPath(); g.moveTo(x - 17, h); g.lineTo(x - 17, h * .4); g.quadraticCurveTo(x - 15, h * .15, x, h * .1); g.quadraticCurveTo(x + 15, h * .15, x + 17, h * .4); g.lineTo(x + 17, h); g.fill(); figure(x, h - 5, h * .7); } for (let k = 0; k <= n; k++) carve(6, () => { g.moveTo(k * w / n, h); g.lineTo(k * w / n, 0); }); for (let k = 0; k < n; k++) carve(4, () => { g.moveTo(k * w / n, h * .3); g.lineTo((k + .5) * w / n, 3); g.lineTo((k + 1) * w / n, h * .3); }); });
   // Suciedad en la piedra, para que no parezca recién tallada.
-  for (let k = 0; k < 900; k++) { g.fillStyle = `rgba(40,30,18,${dice() * .05})`; g.fillRect(dice() * W, dice() * H, 4 + dice() * 40, 10 + dice() * 90); } return { map: texture(g, true), rough: texture(r, false) };
+  for (let k = 0; k < 900; k++) { g.fillStyle = `rgba(40,30,18,${dice() * .05})`; g.fillRect(dice() * W, dice() * H, 4 + dice() * 40, 10 + dice() * 90); } return { map: texture(g, true), rough: texture(r, false), bump: bumps(g, 1.6) };
 };

@@ -4,21 +4,18 @@ import { edgesOf } from '../sim/facade.ts';
 import type { Edge } from '../sim/facade.ts';
 import type { Vec } from '../sim/map.ts';
 import type { Mark, Place, Solid } from '../sim/place.ts';
-import { CARVED, arch, between, circle, makeClay, makeProbe, middle, put, rect, ringAt } from './relief.ts';
+import { CARVED, arch, between, circle, cornice, frameOf, hoop, inset, makeClay, makeProbe, middle, put, rect, ringAt } from './relief.ts';
 import type { Clay, Frame, Look, Skin, Spot } from './relief.ts';
+import { fronted } from './front.ts';
 
 const STONE: Look = { skin: 'ashlar', tone: 0xdcd5c9 }, PALE: Look = { skin: 'ashlar', tone: 0xebe4d6 }, SHADE: Look = { skin: 'ashlar', tone: 0x9c8f7a }, DEEP: Look = { skin: 'ashlar', tone: 0x4a4238 }, NIGHT: Look = { skin: 'stucco', tone: 0x1d1a17 };
 const ROOF: Look = { skin: 'tile', tone: 0xffffff }, BLUE: Look = { skin: 'glaze', tone: 0x1f3860 }, RIB: Look = { skin: 'glaze', tone: 0xd8d2c2 }, ROSY: Look = { skin: 'stucco', tone: 0xe0b196 }, CREAM: Look = { skin: 'stucco', tone: 0xe6dcc6 };
 const carved = (name: Exclude<keyof typeof CARVED, 'size'>, tone = 0xffffff): Look => ({ skin: 'carved', tone, cell: CARVED[name] });
 
-const frameOf = (e: Edge): Frame => ({ at: [(e.a[0] + e.b[0]) / 2, (e.a[1] + e.b[1]) / 2], out: [e.out[0], e.out[1]] });
 /** Una pared entera, con los huecos que se le quiten. */
 const wall = (c: Clay, look: Look, f: Frame, half: number, y0: number, y1: number, holes: Spot[][] = []): void => c.face(look, f, rect(-half, half, y0, y1), holes);
 /** Las paredes lisas de un cuerpo y su tapa. */
 const shell = (c: Clay, s: Solid, look: Look, top: Look, only: (e: Edge) => boolean = () => true): void => { for (const e of edgesOf(s)) if (e.long > .01 && only(e)) wall(c, look, frameOf(e), e.long / 2, s.low, s.high); c.lid(top, s.rings, s.high); };
-/** Una moldura alrededor de todo un cuerpo. */
-const hoop = (c: Clay, look: Look, s: Solid, profile: Spot[]): void => { const list = edgesOf(s).filter(e => e.long > .01).slice(0, s.rings[0]!.length); c.belt(look, list.map(e => e.a), list.map(e => [e.out[0], e.out[1]]), profile, true); };
-const cornice = (y: number, d: number, h: number): Spot[] => [[0, y], [d * .35, y + h * .15], [d * .45, y + h * .45], [d, y + h * .7], [d, y + h], [0, y + h]];
 const DOME = Array.from({ length: 9 }, (_, k) => k * Math.PI / 18);
 /** Una cúpula sobre un anillo, con nervios claros y su linterna. */
 const cupola = (c: Clay, ring: Spot[], y: number, high: number, ribs: number, top: number): void => {
@@ -119,17 +116,44 @@ const crown = (c: Clay, drum: Solid, dome: Solid, lantern: Solid): void => {
   hoop(c, PALE, lantern, cornice(lantern.low + 3.6, .35, .5)); cupola(c, L, lantern.low + 4, 1.8, 8, .12); const [x, z] = middle(L); ball(c, RIB, x, lantern.low + 6.1, z, .28); c.box(NIGHT, { at: [x, z], out: [1, 0] }, -.04, .04, lantern.low + 6.3, lantern.low + 8, -.04, .04); c.box(NIGHT, { at: [x, z], out: [1, 0] }, -.4, .4, lantern.low + 7.3, lantern.low + 7.38, -.04, .04);
 };
 
-/** El Palau de la Generalitat: sillería, ventanas góticas de tres luces y galería de arquillos bajo el alero. */
-const palace = (c: Clay, s: Solid): void => {
-  const tall = s.mark === 'tower', top = s.high, loggia = top - 3.3, floors = tall ? [[1.6, 3.2, false], [5.6, 9.4, true], [11.6, 15.4, true], [16.9, 18.4, false]] as const : [[1.7, 3.3, false], [5.4, 9.2, true]] as const;
+const PALAU: Look = { skin: 'ashlar', tone: 0xe4dfd8 }, WORN: Look = { skin: 'ashlar', tone: 0xbdb3a5 }, IRON: Look = { skin: 'glaze', tone: 0x1b1e1d }, BEAM: Look = { skin: 'glaze', tone: 0x4a3423 };
+/** Una ventana de tres luces góticas entre columnillas, con su marco. */
+const triple = (c: Clay, f: Frame, m: number, w: number, y0: number, y1: number): Spot[] => {
+  const path = rect(m - w, m + w, y0, y1); c.niche(f, path, .4, WORN, carved('ogee', 0xb5ab9c)); c.rim(WORN, f, [path[1]!, path[2]!, path[3]!, path[0]!], .24, .1); c.box(WORN, f, m - w - .3, m + w + .3, y0 - .24, y0, 0, .24);
+  for (const k of [-1, 1]) { const p = put(f, m + k * w / 3, 0, -.27); c.column(PALE, p[0], p[2], .055, y0, y1 - (y1 - y0) * .27, 7); } return path;
+};
+/** Un hueco sencillo con marco, y cornisa encima si se pide. */
+const plainWindow = (c: Clay, f: Frame, m: number, w: number, y0: number, y1: number, hood = true): Spot[] => { const path = rect(m - w, m + w, y0, y1); c.niche(f, path, .34, WORN, carved('casement')); c.rim(WORN, f, [path[1]!, path[2]!, path[3]!, path[0]!], .17, .07); c.box(WORN, f, m - w - .22, m + w + .22, y0 - .15, y0, 0, .12); if (hood) { c.box(WORN, f, m - w - .2, m + w + .2, y1 + .17, y1 + .42, 0, .08); c.box(WORN, f, m - w - .32, m + w + .32, y1 + .42, y1 + .54, 0, .2); } return path; };
+
+/** Una torre del Palau, según las fotos: tres luces bajo frontón, ventanitas, balcón corrido de hierro y balaustrada con bolas y pináculos. */
+const tower = (c: Clay, s: Solid): void => {
+  const top = s.high, walk = 18.3, deep = .85;
   for (const e of edgesOf(s)) {
-    if (e.long < .01) continue; const f = frameOf(e), half = e.long / 2, holes: Spot[][] = [], n = Math.max(1, Math.round(e.long / 5.6)), w = e.long / n; if (e.long > 3) {
-      for (let k = 0; k < n; k++) for (const [y0, y1, grand] of floors) { const m = -half + w * (k + .5), path = rect(m - (grand ? 1.05 : .5), m + (grand ? 1.05 : .5), y0, y1); c.niche(f, path, .28, PALE, carved(grand ? 'ogee' : 'casement')); holes.push(path); c.rim(PALE, f, [path[1]!, path[2]!, path[3]!, path[0]!], .18, y0 < 3 ? .06 : .12); if (grand) c.box(PALE, f, m - 1.35, m + 1.35, y0 - .2, y0, 0, .3); }
-      for (let k = 0, q = Math.round(e.long / 1.5), v = e.long / q; k < q; k++) { const m = -half + v * (k + .5); holes.push(c.niche(f, arch(m, v * .34, loggia + .5, loggia + 1.7, v * .34), .5, SHADE, DEEP)); const p = put(f, m - v / 2, 0, .02); c.column(PALE, p[0], p[2], .09, loggia + .5, loggia + 1.7, 6); }
+    if (e.long < .01) continue; const f = frameOf(e), half = e.long / 2, holes: Spot[][] = [], n = e.long < 3 ? 0 : Math.max(1, Math.round(e.long / 4.8)), w = e.long / Math.max(1, n);
+    for (let k = 0; k < n; k++) {
+      const m = -half + w * (k + .5); holes.push(plainWindow(c, f, m, .62, 2.5, 4.2), triple(c, f, m, .95, 5.9, 9.4), plainWindow(c, f, m, .36, 11.9, 12.9, false), plainWindow(c, f, m, .55, 14.2, 16.4), plainWindow(c, f, m, .45, walk + .35, walk + 2.3, false));
+      c.box(WORN, f, m - 1.3, m + 1.3, 9.66, 9.95, 0, .2); c.face(WORN, f, [[m - 1.3, 9.95], [m + 1.3, 9.95], [m, 10.95]], [], .05); c.rim(WORN, f, [[m + 1.36, 9.95], [m, 11], [m - 1.36, 9.95]], .16, .24);
+      if (k) { const a = m - w / 2; if (n > 2 && k === n - 1) { const door = arch(a, 1.15, 0, 2.7, 1.15), line = door.slice(1).concat([door[0]!]); c.niche(f, door, .5, WORN, carved('door')); holes.push(door); c.rim(PALE, f, line, .85, .05); c.rim(WORN, f, line, .12, .1); c.box(WORN, f, a - .3, a + .3, 4.95, 5.6, 0, .12); } const slit = arch(a, .27, 6.3, 8.6, .4); c.niche(f, slit, .34, WORN, NIGHT); holes.push(slit); c.rim(WORN, f, slit.slice(1).concat([slit[0]!]), .13, .06); c.box(WORN, f, a - .42, a + .42, 6.16, 6.3, 0, .1); }
     }
-    wall(c, STONE, f, half, 0, top, holes); if (e.long > 3) for (let k = 0, q = Math.round(e.long / 1.9); k < q; k++) { const m = -half + e.long * (k + .5) / q; c.box(STONE, f, m - .42, m + .42, top + .3, top + 1.1, -.45, 0); const p = put(f, m, 0, -.22); ball(c, PALE, p[0], top + 1.32, p[2], .22); }
+    wall(c, PALAU, f, half, 0, top, holes); if (e.long < 1) continue;
+    // La barandilla del balcón corrido y la balaustrada de arriba.
+    for (let k = 0, q = Math.round((e.long + deep * 2) / .17); k <= q; k++) { const m = -half - deep + .05 + (e.long + deep * 2 - .1) * k / q; c.box(IRON, f, m - .011, m + .011, walk, walk + 1.02, deep - .08, deep - .055); } for (const y of [walk + .1, walk + 1]) c.box(IRON, f, -half - deep + .05, half + deep - .05, y, y + .04, deep - .09, deep - .045);
+    for (let k = 0, q = Math.round(e.long / .36); k < q; k++) { const p = put(f, -half + e.long * (k + .5) / q, 0, .12); c.loft(PALE, c.spun(p[0], p[2], [[.09, top + .28], [.12, top + .5], [.06, top + 1.05]], 5)); }
+    for (let k = 1, q = Math.max(1, Math.round(e.long / 2.7)); k < q; k++) { const m = -half + e.long * k / q, p = put(f, m, 0, .12); c.box(PALE, f, m - .2, m + .2, top + .2, top + 1.32, -.1, .32); c.loft(PALE, c.spun(p[0], p[2], [[.14, top + 1.32], [.07, top + 1.45], [.2, top + 1.62], [.23, top + 1.78], [.14, top + 1.96], [.02, top + 2.05]], 8), true); }
   }
-  hoop(c, PALE, s, [[.08, 0], [.08, .8], [0, .95]]); for (const y of tall ? [4.6, 10.4, 16.1] : [4.5]) hoop(c, PALE, s, cornice(y, .16, .3)); hoop(c, PALE, s, cornice(loggia, .2, .35)); hoop(c, PALE, s, cornice(top - .5, .65, .8)); c.lid(ROOF, s.rings, top + .02);
+  for (const [x, z] of s.rings[0]!) { c.loft(PALE, c.spun(x, z, [[.4, top + .2], [.4, top + 1.35], [.32, top + 1.4], [.27, top + 1.5], [.03, top + 3.2]], 4, Math.PI / 4 - .25)); }
+  hoop(c, WORN, s, [[.07, 0], [.07, 1.1], [.03, 1.2], [0, 1.2]]); hoop(c, WORN, s, cornice(5, .12, .26)); hoop(c, WORN, s, [[0, walk - 1], [.1, walk - .95], [.12, walk - .6], [.3, walk - .5], [.42, walk - .28], [deep - .06, walk - .2], [deep, walk - .12], [deep, walk], [0, walk]]); hoop(c, WORN, s, [[0, top - .75], [.12, top - .7], [.15, top - .4], [.45, top - .22], [.6, top - .1], [.6, top + .02], [.35, top + .1], [.35, top + .28], [-.1, top + .28]]); hoop(c, PALE, s, [[-.1, top + 1.05], [.28, top + 1.05], [.32, top + 1.12], [.28, top + 1.2], [-.1, top + 1.2], [-.1, top + 1.05]]); c.lid(SHADE, s.rings, top + .02);
+};
+/** El cuerpo central: ventanas de tres luces, galería de arquillos y un alero de madera y teja muy volado. */
+const palace = (c: Clay, s: Solid): void => {
+  const eave = s.high, arcade = eave - 2.35;
+  for (const e of edgesOf(s)) {
+    if (e.long < .01) continue; const f = frameOf(e), half = e.long / 2, holes: Spot[][] = [], n = e.long < 3 ? 0 : Math.max(1, Math.round(e.long / 3.7)), w = e.long / Math.max(1, n);
+    for (let k = 0; k < n; k++) { const m = -half + w * (k + .5); holes.push(plainWindow(c, f, m, .6, 2.4, 4.3), triple(c, f, m, .72, 5.8, 8.7)); }
+    if (n) for (let k = 0, q = Math.round(e.long / 1.3), v = e.long / q; k < q; k++) { const m = -half + v * (k + .5), path = arch(m, v * .33, arcade, arcade + .85, v * .33); holes.push(c.niche(f, path, .6, WORN, DEEP)); c.rim(WORN, f, path.slice(1).concat([path[0]!]), .1, .05); }
+    wall(c, PALAU, f, half, 0, eave, holes); if (n) for (let k = 0, q = Math.round(e.long / .75); k < q; k++) { const m = -half + e.long * (k + .5) / q; c.box(BEAM, f, m - .08, m + .08, eave - .3, eave - .08, 0, .85); }
+  }
+  hoop(c, WORN, s, [[.12, 0], [.12, 1.1], [0, 1.25]]); hoop(c, WORN, s, cornice(5, .1, .24)); hoop(c, WORN, s, cornice(arcade - .35, .14, .24)); hoop(c, BEAM, s, [[0, eave - .08], [1, eave - .08]]); hoop(c, ROOF, s, [[1, eave - .08], [1.05, eave], [-3, eave + 1.7]]); c.lid(ROOF, [inset(s, 3)], eave + 1.68);
 };
 
 /** Un monumento: sus caras por materiales. */
@@ -145,16 +169,32 @@ export const raise = (d: Place): Landmark[] => {
   make('capillas', c => { for (const s of of('chapel')) { const y = s.high; for (const e of edgesOf(s)) { const f = frameOf(e), half = e.long / 2, path = arch(0, half * .32, y - 1.9, y - .9, half * .32); c.niche(f, path, .25, PALE, carved('casement')); wall(c, STONE, f, half, 0, y, [path]); } hoop(c, PALE, s, cornice(y - .35, .3, .4)); const [x, z] = middle(s.rings[0]!); cupola(c, s.rings[0]!, y, 3.7, 8, .1); spire(c, PALE, x, z, .3, y + 3.6, y + 4.5, y + 5.6); } });
   make('micalet', c => { for (const s of of('micalet')) micalet(c, s); });
   make('basílica', c => { for (const s of of('basilica')) basilica(c, s); const [a] = of('drum'), [b] = of('dome'), [l] = of('lantern'); if (a && b && l) crown(c, a, b, l); });
-  make('palau', c => { for (const s of [...of('palace'), ...of('tower')]) palace(c, s); });
+  make('palau', c => { for (const s of of('palace')) palace(c, s); for (const s of of('tower')) tower(c, s); });
   make('fuente', c => { for (const s of of('plinth')) { shell(c, s, SHADE, SHADE); hoop(c, PALE, s, [[0, s.high - .22], [.1, s.high - .16], [.1, s.high - .02], [0, s.high]]); } for (const p of d.props) if (p.kind === 'girl') c.loft(PALE, c.spun(p.at[0], p.at[1], [[.34, .6], [.34, .95], [.27, 1.02], [.27, 1.08], [.01, 1.08]], 10)); });
   return out;
 };
 
-/** Dónde da de verdad un tiro que ha parado en un monumento: en lo que se ve, que puede estar algo más adentro o más afuera de lo que choca. */
-export const makeSettle = (d: Place, all: Landmark[]) => {
+/** Las terrazas de piedra: murete, albardilla y suelo de losas. En la de l'Almoina, el lucernario: una lámina de agua sobre cristal que deja ver las ruinas. */
+export const museum = (d: Place, decks: Solid[]): Landmark => {
+  const c = makeClay(), floor: Look = { skin: 'marble', tone: 0xc9b9a6 }, STEEL: Look = { skin: 'trim', tone: 0x4a4f50 }; for (const s of decks) {
+    const y = s.high; for (const e of edgesOf(s)) if (e.long > .01) wall(c, STONE, frameOf(e), e.long / 2, 0, y); hoop(c, PALE, s, [[0, y - .17], [.06, y - .14], [.07, y - .03], [.04, y], [-.42, y + .002]]); c.lid(floor, [inset(s, .4), ...s.rings.slice(1)], y);
+    const [x, z] = [66, 6], a = s.rings[0]!; let on = false; a.forEach(([p, q], i) => { const [u, v] = a[(i + 1) % a.length]!; if (q > z !== v > z && x < (u - p) * (z - q) / (v - q) + p) on = !on; }); if (!on) continue;
+    const f: Frame = { at: [x, z], out: [-.98, .199] }, W = 6, D = 3.2, at = (s0: number, d0: number, h: number): Vec => put(f, s0, y + h, d0), slab = (look: Look, s0: number, s1: number, d0: number, d1: number, h: number): void => c.quad(look, [at(s0, d0, h), at(s1, d0, h), at(s1, d1, h), at(s0, d1, h)], [0, 1, 0], [[s0, d0], [s1, d0], [s1, d1], [s0, d1]]);
+    slab({ skin: 'glaze', tone: 0x1d3f45 }, -W, W, -D, D, .012); for (const [s0, s1, d0, d1] of [[-5, -4.6, -2.6, 1.4], [-5, -1.8, 1, 1.4], [-2.2, -1.8, -.6, 1.4], [-3.4, -.6, -2.6, -2.2], [.2, .6, -2.8, 2.6], [.6, 3.4, .4, .8], [3, 3.4, -1.9, .8], [4.2, 5.4, -2.4, -1.2], [1.4, 2.2, 1.7, 2.5], [4.4, 5, 1.2, 2.6]] as const) slab({ skin: 'glaze', tone: 0x4d6460 }, s0, s1, d0, d1, .016); slab({ skin: 'glass', tone: 0xffffff }, -W, W, -D, D, .05); for (const k of [-1, 1]) { c.box(PALE, f, -W - .35, W + .35, y, y + .09, k * (D + .17) - .18, k * (D + .17) + .18); c.box(PALE, f, k * (W + .17) - .18, k * (W + .17) + .18, y, y + .09, -D, D); slab(PALE, -W - .35, W + .35, k * (D + .17) - .18, k * (D + .17) + .18, .09); slab(PALE, k * (W + .17) - .18, k * (W + .17) + .18, -D, D, .09); } for (let k = 1; k < 6; k++) slab(STEEL, -W + k * 2 - .03, -W + k * 2 + .03, -D, D, .056); for (const k of [-1, 0, 1]) slab(STEEL, -W, W, k * 1.6 - .03, k * 1.6 + .03, .057);
+  }
+  // Las vallas de obra que cierran el mapa: postes, travesaños y albardilla, para que no sean una chapa lisa.
+  for (const s of d.solids) if (s.kind === 'fence' && s.high > 3 && s.rings[0]!.length < 7) { for (const e of edgesOf(s)) if (e.long > 1) { const f = frameOf(e), half = e.long / 2, n = Math.max(1, Math.round(e.long / 2.4)); for (let k = 0; k <= n; k++) { const m = Math.max(-half + .05, Math.min(half - .05, -half + e.long * k / n)); c.box(STEEL, f, m - .05, m + .05, 0, s.high, 0, .07); } for (const y of [.12, 1.6, s.high - .16]) c.box(STEEL, f, -half, half, y, y + .08, 0, .045); } hoop(c, STEEL, s, [[0, s.high - .05], [.07, s.high - .03], [.07, s.high + .02], [-.08, s.high + .04]]); }
+  return { name: 'terrazas', faces: c.build() };
+};
+
+/** Dónde da de verdad un tiro: en lo que se ve, que puede estar algo más adentro o más afuera de lo que choca. En las casas solo cuenta si ha dado en la pared, y no en un balcón. */
+export const makeSettle = (d: Place, all: Landmark[], fronts: Landmark[] = []) => {
+  const homes = fronts.length ? d.solids.filter(fronted).map(s => { const x = s.rings[0]!.map(p => p[0]), z = s.rings[0]!.map(p => p[1]); return { s, x0: Math.min(...x), x1: Math.max(...x), z0: Math.min(...z), z1: Math.max(...z) }; }) : [], street = makeProbe(fronts.flatMap(l => [...l.faces.values()])), within = (r: Spot[], x: number, z: number): boolean => { let on = false; r.forEach(([a, b], i) => { const [p, q] = r[(i + 1) % r.length]!; if (b > z !== q > z && x < (p - a) * (z - b) / (q - b) + a) on = !on; }); return on; };
   const probe = makeProbe(all.flatMap(l => [...l.faces.values()])), boxes = d.solids.filter(s => s.mark).map(s => { const x = s.rings[0]!.map(p => p[0]), z = s.rings[0]!.map(p => p[1]); return [Math.min(...x) - .8, Math.max(...x) + .8, Math.min(...z) - .8, Math.max(...z) + .8] as const; });
   return (from: Vec, p: Vec, normal: Vec): { at: Vec; normal: Vec } | null => {
-    if (p[1] < .02 || !boxes.some(b => p[0] > b[0] && p[0] < b[1] && p[2] > b[2] && p[2] < b[3])) return { at: p, normal }; const long = Math.hypot(p[0] - from[0], p[1] - from[1], p[2] - from[2]) || 1, u: Vec = [(p[0] - from[0]) / long, (p[1] - from[1]) / long, (p[2] - from[2]) / long], hit = probe(from, u, Math.max(0, long - 6), long + 4);
+    if (p[1] < .02) return { at: p, normal }; const long = Math.hypot(p[0] - from[0], p[1] - from[1], p[2] - from[2]) || 1, u: Vec = [(p[0] - from[0]) / long, (p[1] - from[1]) / long, (p[2] - from[2]) / long];
+    if (!boxes.some(b => p[0] > b[0] && p[0] < b[1] && p[2] > b[2] && p[2] < b[3])) { const x = p[0] + u[0] * .03, z = p[2] + u[2] * .03; if (!homes.some(b => x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1 && p[1] > b.s.low && p[1] < b.s.high - .02 && within(b.s.rings[0]!, x, z))) return { at: p, normal }; const hit = street(from, u, Math.max(0, long - .8), long + 2.5); return hit ? { at: [from[0] + u[0] * hit.t, from[1] + u[1] * hit.t, from[2] + u[2] * hit.t], normal: hit.normal } : { at: p, normal }; }
+    const hit = probe(from, u, Math.max(0, long - 6), long + 4);
     return hit ? { at: [from[0] + u[0] * hit.t, from[1] + u[1] * hit.t, from[2] + u[2] * hit.t], normal: hit.normal } : p[1] > 5 ? null : { at: p, normal };
   };
 };

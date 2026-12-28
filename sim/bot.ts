@@ -5,7 +5,7 @@ import { ARMOUR, near, wants } from './items.ts';
 import type { ItemKind } from './items.ts';
 import type { Vec } from './map.ts';
 import { TICK } from './move.ts';
-import { nearest, route, survey } from './nav.ts';
+import { nearest, reach, route, survey } from './nav.ts';
 import type { Link } from './nav.ts';
 import { WEAPONS, isGun } from './weapons.ts';
 
@@ -74,7 +74,7 @@ export const think = (g: Game, me: Fighter): Intent => {
     if (!m.path.length || m.plan <= 0) {
       // En el aire se sigue con lo que se llevaba.
       if (me.body.ground) {
-        const here = nearest(g.nav, p); let to = m.fetch >= 0 ? nearest(g.nav, g.items[m.fetch]!.at) : m.last ? nearest(g.nav, m.last) : -1; if (to === here && m.fetch < 0) { m.last = null; to = -1; }
+        const here = reach(g.nav, g.arena, p); let to = m.fetch >= 0 ? nearest(g.nav, g.items[m.fetch]!.at) : m.last ? nearest(g.nav, m.last) : -1; if (to === here && m.fetch < 0) { m.last = null; to = -1; }
         if (to < 0) {
           // De ronda: una de cada tres veces, a por un arma si no lleva otra; y si no, una de cada tres a por la armadura.
           if (!m.path.length && !arms.gun && random(g) < 1 / 3) m.fetch = choose(g, me, isGun);
@@ -92,10 +92,11 @@ export const think = (g: Game, me: Fighter): Intent => {
       if (Math.hypot(q[0] - p[0], q[2] - p[2]) < .55 && Math.abs(q[1] - p[1]) < .7) { m.path.shift(); m.spent = 0; }
       // Un paso que no sale (lo han empujado, ha caído en otro sitio) se deja y se piensa otro camino.
       else if (m.spent > next.cost * TICK * 2 / pace + 1) m.path = [];
-      if (next.jump && q[1] - p[1] > .3) jump = true;
+      // En la calle también se salta de un punto a otro igual de alto, por encima de un seto: el salto es al arrancar.
+      if (next.jump && (q[1] - p[1] > .3 || g.arena.blocks?.length && m.spent < .25)) jump = true;
       m.slow = m.slow < 0 || me.body.ground && Math.hypot(me.body.vel[0], me.body.vel[2]) < 2 * pace ? m.slow + TICK : 0;
       // Enganchado en un canto: antes de pensar otro camino vuelve al centro del punto en el que está.
-      if (m.slow > .6) { m.path = []; m.slow = -.3; } if (m.slow < 0) { const c = g.nav.at[nearest(g.nav, p)]!; x = c[0] - p[0]; z = c[2] - p[2]; }
+      if (m.slow > .6) { m.path = []; m.slow = -.3; } if (m.slow < 0) { const c = g.nav.at[reach(g.nav, g.arena, p)]!; x = c[0] - p[0]; z = c[2] - p[2]; }
     }
   }
 
