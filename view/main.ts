@@ -61,6 +61,8 @@ const makeWorld = (name: MapName) => {
 const worlds = new Map<MapName, ReturnType<typeof makeWorld>>(), enter = (name: MapName) => { let w = worlds.get(name); if (!w) worlds.set(name, w = makeWorld(name)); return w; };
 let world = enter((() => { try { return MAPS.find(m => m === localStorage.getItem('arena.map')) ?? 'hall'; } catch { return 'hall'; } })());
 const start = () => makeMatch(world.arena, world.nav, level, (Math.random() * 2 ** 31) | 0), board = makeBoard();
+/** El fondo de cada sitio. En Valencia, el agua suena donde está la fuente. */
+const listen = (): void => { const w = (valencia as unknown as Place).areas.find(a => a.kind === 'water')?.rings[0]; sound.move(world.name === 'valencia' && w ? { water: [w.reduce((s, p) => s + p[0], 0) / w.length, 1, w.reduce((s, p) => s + p[1], 0) / w.length] } : null); }; listen();
 let match = start(), game = match.game, me = game.fighters[0]!;
 let yaw = me.look, pitch = 0, playing = false, hold = false, tap = 0, swap = false, grasp = false, wheel = 0;
 const release = (): void => { keys.clear(); hold = swap = grasp = false; tap = 0; document.body.classList.remove('tab'); };
@@ -69,7 +71,7 @@ const begun = (on: boolean): void => { document.body.classList.toggle('begun', o
 const renew = (): void => { match = start(); game = match.game; me = game.fighters[0]!; game.news.length = 0; yaw = me.look; pitch = 0; eye = me.body.pos[1]; dip = 0; debt = 0; feed.replaceChildren(); world.fight.reset(); document.body.classList.remove('over'); begun(false); if (!playing) hush(); };
 const set = (on: boolean): void => { playing = on; release(); document.body.classList.toggle('playing', on); if (on) { begun(true); wake(); } else if (match.phase !== 'end') hush(); };
 for (const r of document.querySelectorAll<HTMLInputElement>('[name=level]')) { r.checked = r.value === level; r.addEventListener('change', () => { level = r.value as Rivals; renew(); try { localStorage.setItem('arena.level', level); } catch { /* se juega igual */ } }); }
-for (const r of document.querySelectorAll<HTMLInputElement>('[name=map]')) { r.checked = r.value === world.name; r.addEventListener('change', () => { world.fight.reset(); world = enter(r.value as MapName); renew(); try { localStorage.setItem('arena.map', world.name); } catch { /* se juega igual */ } }); }
+for (const r of document.querySelectorAll<HTMLInputElement>('[name=map]')) { r.checked = r.value === world.name; r.addEventListener('change', () => { world.fight.reset(); world = enter(r.value as MapName); listen(); renew(); try { localStorage.setItem('arena.map', world.name); } catch { /* se juega igual */ } }); }
 /** Los botones tardan un segundo en servir: quien acaba disparando no debe pulsarlos sin querer. */
 const finish = (): void => { board.end(match); document.body.classList.add('over'); const buttons = document.querySelectorAll<HTMLButtonElement>('#end button'); buttons.forEach(b => { b.disabled = true; }); setTimeout(() => buttons.forEach(b => { b.disabled = false; }), 1000); document.exitPointerLock(); };
 

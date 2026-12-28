@@ -11,7 +11,7 @@ Los originales se descargan en `assets/source/`, que no se guarda en git. Aquí 
 | `items.glb` | Botiquín y chaleco propios, con `scripts/sculta/items.sculta` | Proyecto Arena | Propio | 2026-12-27 | 0caa8368c0873d96 |
 | `props.glb` | Cajas, contenedores, plataformas, focos, rejillas y abrazaderas propios, con `scripts/sculta/props.sculta` | Proyecto Arena | Propio | 2026-12-27 | 3fc297325758ae99 |
 | `light.jpg` | Luz calculada con `scripts/atlas.ts` y `scripts/blender/light.py` | Proyecto Arena | Propio | 2026-12-27 | 2e7121dde47e1ea0 |
-| `valencia.json` | Edificios, calles, árboles y farolas de [OpenStreetMap](https://www.openstreetmap.org/copyright), con `scripts/place.ts` | © OpenStreetMap contributors | ODbL 1.0; este fichero se publica con esa misma licencia | 2026-12-28 | 438a938ba16b81b3 |
+| `valencia.json` | Edificios, calles, árboles y bancos de [OpenStreetMap](https://www.openstreetmap.org/copyright), con `scripts/place.ts` | © OpenStreetMap contributors | ODbL 1.0; este fichero se publica con esa misma licencia | 2026-12-28 | b9fff0bd353c73e8 |
 | `map/floor_map.jpg` | [concrete_floor_02](https://polyhaven.com/a/concrete_floor_02), con `scripts/maps.py` | Poly Haven | CC0 1.0 | 2026-12-27 | 46dfd01b48e0a8c3 |
 | `map/floor_normal.jpg` | [concrete_floor_02](https://polyhaven.com/a/concrete_floor_02), con `scripts/maps.py` | Poly Haven | CC0 1.0 | 2026-12-27 | 5ac0d4801f0219c4 |
 | `map/floor_arm.jpg` | [concrete_floor_02](https://polyhaven.com/a/concrete_floor_02), con `scripts/maps.py` | Poly Haven | CC0 1.0 | 2026-12-27 | 09684e2361eda0f6 |
@@ -47,6 +47,20 @@ Los originales se descargan en `assets/source/`, que no se guarda en git. Aquí 
 | `sound/step_metal.wav` | [Metal footsteps on concrete](https://opengameart.org/content/metal-footsteps-on-concrete), con `scripts/sounds.ts` | Thimras | CC0 1.0 | 2026-12-27 | bed6faaf24a42409 |
 | `sound/step_wood.wav` | [Impact Sounds](https://kenney.nl/assets/impact-sounds), con `scripts/sounds.ts` | Kenney | CC0 1.0 | 2026-12-27 | c4786e70263d346c |
 | `sound/wood.wav` | [Impact Sounds](https://kenney.nl/assets/impact-sounds), con `scripts/sounds.ts` | Kenney | CC0 1.0 | 2026-12-27 | 5fbe4f5b12d54508 |
+| `day.jpg` | [kloofendal_48d_partly_cloudy_puresky](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky), con `scripts/day.py` | Greg Zaal y Jarod Guest, Poly Haven | CC0 1.0 | 2026-12-28 | c0a50d77c0a5886a |
+| `day.hdr` | [kloofendal_48d_partly_cloudy_puresky](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky), con `scripts/day.py` | Greg Zaal y Jarod Guest, Poly Haven | CC0 1.0 | 2026-12-28 | 26324fa3589aada7 |
+| `map/stucco_map.jpg` | [plastered_wall](https://polyhaven.com/a/plastered_wall), con `scripts/maps.py` | Amal Kumar, Poly Haven | CC0 1.0 | 2026-12-28 | 334c59204154855b |
+| `map/stucco_normal.jpg` | [plastered_wall](https://polyhaven.com/a/plastered_wall), con `scripts/maps.py` | Amal Kumar, Poly Haven | CC0 1.0 | 2026-12-28 | 046d2c1d65749f92 |
+| `map/ashlar_map.jpg` | [sandstone_blocks_08](https://polyhaven.com/a/sandstone_blocks_08), con `scripts/maps.py` | Rob Tuytel, Poly Haven | CC0 1.0 | 2026-12-28 | 976f5f7b1ca126c8 |
+| `map/ashlar_normal.jpg` | [sandstone_blocks_08](https://polyhaven.com/a/sandstone_blocks_08), con `scripts/maps.py` | Rob Tuytel, Poly Haven | CC0 1.0 | 2026-12-28 | f9b00047671dc3bd |
+| `map/tile_map.jpg` | [clay_roof_tiles_02](https://polyhaven.com/a/clay_roof_tiles_02), con `scripts/maps.py` | Amal Kumar, Poly Haven | CC0 1.0 | 2026-12-28 | b66944822690d5a6 |
+| `map/tile_normal.jpg` | [clay_roof_tiles_02](https://polyhaven.com/a/clay_roof_tiles_02), con `scripts/maps.py` | Amal Kumar, Poly Haven | CC0 1.0 | 2026-12-28 | e4d403ae2339f898 |
+| `map/marble_map.jpg` | [marble_01](https://polyhaven.com/a/marble_01), con `scripts/maps.py` | Rob Tuytel, Poly Haven | CC0 1.0 | 2026-12-28 | ded9404837911310 |
+| `map/marble_normal.jpg` | [marble_01](https://polyhaven.com/a/marble_01), con `scripts/maps.py` | Rob Tuytel, Poly Haven | CC0 1.0 | 2026-12-28 | e79cbd5cb62d399b |
+| `map/granite_map.jpg` | [granite_tile_04](https://polyhaven.com/a/granite_tile_04), con `scripts/maps.py` | Amal Kumar, Poly Haven | CC0 1.0 | 2026-12-28 | fb9d4a5e780978c8 |
+| `map/granite_normal.jpg` | [granite_tile_04](https://polyhaven.com/a/granite_tile_04), con `scripts/maps.py` | Amal Kumar, Poly Haven | CC0 1.0 | 2026-12-28 | 6326bd5d959562f2 |
+| `sound/plaza.ogg` | [Pedestrian plaza #2](https://bigsoundbank.com/pedestrian-plaza-2-s0602.html), los primeros 24 s, con `scripts/loops.ts` | Joseph Sardin, BigSoundBank | CC0 1.0 | 2026-12-28 | 15b16e1b8bc6e47e |
+| `sound/water.ogg` | [Fountain of a Japanese Temple](https://bigsoundbank.com/detail-0913-fountain-of-a-japanese-temple.html), los primeros 10 s, con `scripts/loops.ts` | Joseph Sardin, BigSoundBank | CC0 1.0 | 2026-12-28 | b9fb04e94d053315 |
 
 | Original | Huella |
 |---|---|

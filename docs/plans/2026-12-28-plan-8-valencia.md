@@ -45,11 +45,11 @@ export interface Arena { /* lo de ahora */ blocks?: Block[]; items?: { kind: Ite
 - [x] **Paso 7:** en el menú, «Mapa: Arena / Valencia», que se recuerda y se cambia entre partidas. La escena y los caminos de cada mapa se hacen la primera vez que se elige. Créditos de OpenStreetMap con su enlace.
 - [x] **Paso 8:** `matches.ts` y `look.ts` admiten el mapa. Veinte partidas sin atascos y menos de 15 segundos de media hasta encontrar a otro. Si no se cumple, se reduce el lado.
 - [x] **Paso 9:** huella y licencia ODbL en `assets/LICENCIAS.md`; commit `[ARENA-F8-T2]: Add the streets of Valencia`.
-- [ ] **Parada: el usuario lo prueba** y confirma la zona, el tamaño y el ritmo.
+- [x] **Parada: el usuario lo prueba** y confirma la zona, el tamaño y el ritmo.
 
 **Al hacerla.** 89 pruebas; la nave juega idéntica. En Valencia, 60 partidas de bots (20 por dificultad) sin atascos, entre 5 y 9 segundos de media hasta ver a otro, y 60 imágenes por segundo. `arena.html` pasa a 24,9 MB. Las comprobaciones en el juego de verdad están en `scripts/city.ts`.
 
-- La descarga pesó 5,9 MB, algo más de lo estimado. Los monumentos vienen por partes y con altura; también hay árboles, farolas y bancos uno a uno.
+- La descarga pesó 5,9 MB, algo más de lo estimado. Los monumentos vienen por partes y con altura; también hay árboles y bancos uno a uno. Farolas no: las 46 de la descarga caen fuera de la zona.
 - **349 edificios no traen altura** y la llevan estimada, entre 3 y 5 plantas. En las fotos, los del lado oeste de la plaza tienen unas 7: se corrige en la tarea 3.
 - Los edificios pegados comparten pared, y en cada junta había que cerrar la costura para no engancharse (`seam`, en `sim/place.ts`).
 - L'Almoina tenía un patio hundido del que no se podía salir: ahora es una terraza de 1,2 m. Se han quitado sus barandillas.
@@ -58,16 +58,25 @@ export interface Arena { /* lo de ahora */ blocks?: Block[]; items?: { kind: Ite
 
 ### Tarea 3: la ciudad
 
-**Ficheros:** `view/city.ts`, `view/sound.ts`, `view/effects.ts`; nuevos `view/facade.ts` y `scripts/sculta/street.sculta`; pruebas en `tests/facade.test.ts`.
+**Ficheros:** `view/city.ts`, `view/sound.ts`; nuevos `sim/facade.ts`, `view/street.ts`, `view/pictures.ts`, `scripts/day.py` y `scripts/loops.ts`; pruebas en `tests/facade.test.ts`.
 
-- [ ] **Paso 1: permiso del usuario** para la lista de descargas, con fuente, licencia y tamaño de cada una: un cielo de día y, si las que hay no sirven, texturas de revoco, piedra, teja y pavimento. Se le piden también fotos suyas de la zona.
-- [ ] **Paso 2:** `facade.ts`, sin pantalla: a partir de un lado abierto, su altura y la semilla, dónde van plantas, balcones, ventanas, puertas y locales. Pruebas: nada se sale de la fachada, nada sobresale más de 10 cm sin chocar y la misma semilla da lo mismo.
-- [ ] **Paso 3:** fachadas y tejados al estilo de Ciutat Vella. Las piezas repetidas se dibujan juntas.
-- [ ] **Paso 4:** pavimento, naranjos, farolas, bancos, terrazas y contenedores con Sculta. Los grandes entran en el mapa como bloques, y se vuelven a pasar las pruebas de caminos.
-- [ ] **Paso 5:** sol de Valencia a la hora elegida, cielo y sombras que siguen al jugador.
-- [ ] **Paso 6:** sonido de exterior y tiros al cielo sin marca.
-- [ ] **Paso 7:** capturas, 60 imágenes por segundo, tamaño y tiempo de carga; commit `[ARENA-F8-T3]: Dress the streets of Valencia`.
+- [x] **Paso 1: permiso del usuario** para la lista de descargas, con fuente, licencia y tamaño de cada una: un cielo de día y, si las que hay no sirven, texturas de revoco, piedra, teja y pavimento. Se le piden también fotos suyas de la zona.
+- [x] **Paso 2:** `facade.ts`, sin pantalla: a partir de un lado abierto, su altura y la semilla, dónde van plantas, balcones, ventanas, puertas y locales. Pruebas: nada se sale de la fachada, nada sobresale más de 10 cm sin chocar y la misma semilla da lo mismo.
+- [x] **Paso 3:** fachadas y tejados al estilo de Ciutat Vella. Las piezas repetidas se dibujan juntas.
+- [x] **Paso 4:** pavimento, naranjos, farolas, bancos, terrazas y contenedores con Sculta. Los grandes entran en el mapa como bloques, y se vuelven a pasar las pruebas de caminos.
+- [x] **Paso 5:** sol de Valencia a la hora elegida, cielo y sombras que siguen al jugador.
+- [x] **Paso 6:** sonido de exterior y tiros al cielo sin marca.
+- [x] **Paso 7:** capturas, 60 imágenes por segundo, tamaño y tiempo de carga; commit `[ARENA-F8-T3]: Dress the streets of Valencia`.
 - [ ] **Parada: el usuario lo prueba** y confirma que se siga con los monumentos en esa zona.
+
+**Al hacerla.** 94 pruebas; la nave juega idéntica. En Valencia, 36 partidas de bots (12 por dificultad) sin atascos, entre 5 y 9 segundos de media hasta ver a otro, y 60 imágenes por segundo. `arena.html` pesa 27,7 MB: quedan 2,3 para los monumentos, que son 1,7 de ficheros, porque dentro del HTML ocupan un tercio más.
+
+- `facade.ts` está en `sim/` y no en `view/`: los balcones vuelan 45 cm, así que chocan, y eso es cosa de las reglas.
+- El mobiliario se hace con código en `street.ts`, sin Sculta, y puertas, ventanas y hojas se dibujan al cargar en `pictures.ts`. Así no ocupan sitio en el fichero.
+- Con los balcones, los bloques pasan de 591 a unos 1.200. Para que mirar y disparar no cueste más, solo se comprueban las casillas del camino (`along`, en `sim/blocks.ts`).
+- Las sombras no siguen al jugador: una sola imagen de 4096 cubre toda la zona, a 5 cm por punto, y no se nota.
+- **A ojo, por las fotos:** el sitio de las 9 farolas de la plaza, la altura de cuatro edificios y el color de tres de ellos. Las terrazas salen junto a los bares de OpenStreetMap, y los contenedores, donde caben.
+- La basílica, la catedral, el Micalet y la fuente siguen siendo volúmenes lisos: son la tarea 4.
 
 ### Tarea 4: los monumentos
 

@@ -4,7 +4,7 @@
 
 ### Añadido
 
-- Valencia, un segundo mapa: la plaza de la Virgen y sus calles, con el trazado de OpenStreetMap. De momento, en gris. Se elige en el menú.
+- Valencia, un segundo mapa: la plaza de la Virgen y sus calles, con el trazado de OpenStreetMap. Fachadas con balcones, naranjos, terrazas, cielo de tarde y sonido de calle. Los monumentos, de momento, son volúmenes lisos. Se elige en el menú.
 - Muros en cualquier ángulo, no solo rectos.
 
 ## 0.7.0 (2026-12-28)

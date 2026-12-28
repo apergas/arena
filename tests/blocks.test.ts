@@ -81,3 +81,12 @@ test('en un barrio torcido hay caminos por toda la calle y ninguno por las azote
   const nav = makeNav(barrio); assert.ok(nav.at.every(p => p[1] < .1), 'nadie anda por las azoteas');
   const { cost } = survey(nav, nearest(nav, [0, 0, 0])), lost = nav.at.filter((_, i) => !Number.isFinite(cost[i]!)); assert.ok(lost.length < nav.at.length * .01, `${lost.length} de ${nav.at.length} sin camino`);
 });
+
+test('mirar solo las casillas del camino da lo mismo que mirar todos los bloques', () => {
+  let seed = 3; const dice = (): number => { seed = seed * 16807 % 2147483647; return seed / 2147483647; };
+  const blocks = Array.from({ length: 160 }, () => { const x = dice() * 120 - 60, z = dice() * 120 - 60, r = 1 + dice() * 9, a = dice() * 6, low = dice() < .3 ? 2 : 0; return cutBlocks([[0, 1, 2, 3].map((k): [number, number] => [x + Math.cos(a + k * Math.PI / 2) * r, z + Math.sin(a + k * Math.PI / 2) * r])], low, low + 1 + dice() * 9, 'house', false); }).flat();
+  for (let k = 0; k < 3000; k++) {
+    const o: Vec = [dice() * 130 - 65, dice() * 4, dice() * 130 - 65], a = dice() * 6.3, up = k % 5 ? dice() * .4 - .2 : 0, n = Math.hypot(1, up), d: Vec = k % 50 ? [Math.cos(a) / n, up / n, Math.sin(a) / n] : [k % 100 ? 1 : 0, 0, k % 100 ? 0 : -1];
+    const all = Math.min(100, ...blocks.map(b => wall(o, d, [], 100, [b]).t)); assert.ok(Math.abs(wall(o, d, [], 100, blocks).t - all) < 1e-9, `${o} ${d}`);
+  }
+});

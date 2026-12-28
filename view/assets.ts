@@ -31,6 +31,18 @@ import containerArm from '../assets/map/container_arm.jpg';
 import planksMap from '../assets/map/planks_map.jpg';
 import planksNormal from '../assets/map/planks_normal.jpg';
 import planksArm from '../assets/map/planks_arm.jpg';
+import day from '../assets/day.hdr';
+import dome from '../assets/day.jpg';
+import ashlarMap from '../assets/map/ashlar_map.jpg';
+import ashlarNormal from '../assets/map/ashlar_normal.jpg';
+import graniteMap from '../assets/map/granite_map.jpg';
+import graniteNormal from '../assets/map/granite_normal.jpg';
+import marbleMap from '../assets/map/marble_map.jpg';
+import marbleNormal from '../assets/map/marble_normal.jpg';
+import stuccoMap from '../assets/map/stucco_map.jpg';
+import stuccoNormal from '../assets/map/stucco_normal.jpg';
+import tileMap from '../assets/map/tile_map.jpg';
+import tileNormal from '../assets/map/tile_normal.jpg';
 import ambient from '../assets/sound/ambient.ogg';
 import casing from '../assets/sound/casing.wav';
 import concrete from '../assets/sound/concrete.wav';
@@ -38,6 +50,8 @@ import die from '../assets/sound/die.wav';
 import hurt from '../assets/sound/hurt.wav';
 import land from '../assets/sound/land.wav';
 import metal from '../assets/sound/metal.wav';
+import plaza from '../assets/sound/plaza.ogg';
+import water from '../assets/sound/water.ogg';
 import shot from '../assets/sound/shot.wav';
 import shotgun from '../assets/sound/shotgun.wav';
 import smg from '../assets/sound/smg.wav';
@@ -52,7 +66,9 @@ import type { Noise } from './takes.ts';
 
 /** Color, relieve y, en una sola imagen, sombra, brillo y metal. */
 export interface Sheets { map: T.Texture; normal: T.Texture; arm: T.Texture }
-export interface Kit { /** Los tres personajes, con un solo esqueleto y las animaciones. */ squad: GLTF; hands: GLTF; /** Las armas largas y los brazos que las sujetan. */ guns: GLTF; sky: T.DataTexture; items: GLTF; /** Cajas, contenedores, plataformas, focos y rejillas. */ props: GLTF; maps: Record<Skin, Sheets>; /** Luz rebotada, ya calculada. */ light: T.Texture; sounds: Sounds }
+/** Lo de la ciudad no lleva la tercera imagen: su brillo es uno para toda la pared. */
+export type Stone = 'ashlar' | 'granite' | 'marble' | 'stucco' | 'tile';
+export interface Kit { /** El día en Valencia: la luz que da el cielo y lo que se ve de él. */ day: T.DataTexture; dome: T.Texture; /** Los tres personajes, con un solo esqueleto y las animaciones. */ squad: GLTF; hands: GLTF; /** Las armas largas y los brazos que las sujetan. */ guns: GLTF; sky: T.DataTexture; items: GLTF; /** Cajas, contenedores, plataformas, focos y rejillas. */ props: GLTF; maps: Record<Skin, Sheets> & Record<Stone, Omit<Sheets, 'arm'>>; /** Luz rebotada, ya calculada. */ light: T.Texture; sounds: Sounds }
 export const bytes = (d: Uint8Array<ArrayBuffer>): ArrayBuffer => d.buffer.slice(d.byteOffset, d.byteOffset + d.byteLength);
 const model = (d: Uint8Array<ArrayBuffer>): Promise<GLTF> => new GLTFLoader().parseAsync(bytes(d), '');
 
@@ -69,21 +85,22 @@ const SHEETS: Record<Skin, [Uint8Array<ArrayBuffer>, Uint8Array<ArrayBuffer>, Ui
   container: [containerMap, containerNormal, containerArm],
   planks: [planksMap, planksNormal, planksArm],
 };
-const sheets = async (): Promise<Kit['maps']> => Object.fromEntries(await Promise.all(Object.entries(SHEETS).map(async ([n, [map, normal, arm]]) => [n, { map: await picture(map, true), normal: await picture(normal, false), arm: await picture(arm, false) }]))) as Kit['maps'];
+const STONES: Record<Stone, [Uint8Array<ArrayBuffer>, Uint8Array<ArrayBuffer>]> = { ashlar: [ashlarMap, ashlarNormal], granite: [graniteMap, graniteNormal], marble: [marbleMap, marbleNormal], stucco: [stuccoMap, stuccoNormal], tile: [tileMap, tileNormal] };
+const sheets = async (): Promise<Kit['maps']> => Object.fromEntries(await Promise.all(Object.entries({ ...SHEETS, ...STONES }).map(async ([n, [map, normal, arm]]) => [n, { map: await picture(map!, true), normal: await picture(normal!, false), ...(arm && { arm: await picture(arm, false) }) }]))) as Kit['maps'];
 
 const NOISES: Record<Noise, Uint8Array<ArrayBuffer>> = { shot, smg, shotgun, concrete, metal, wood, step_concrete: stepConcrete, step_metal: stepMetal, step_wood: stepWood, land, casing, hurt, die };
 const sounds = async (): Promise<Sounds> => {
   const c = new OfflineAudioContext(1, 1, 44100), read = (d: Uint8Array<ArrayBuffer>): Promise<AudioBuffer> => c.decodeAudioData(bytes(d));
   const cut = async (n: Noise): Promise<AudioBuffer[]> => { const b = await read(NOISES[n]), size = Math.floor(b.length / TAKES[n]); return Array.from({ length: TAKES[n] }, (_, k) => { const t = c.createBuffer(1, size, b.sampleRate); t.copyToChannel(b.getChannelData(0).slice(k * size, (k + 1) * size), 0); return t; }); };
   // El ambiente se repite: los dos últimos segundos se funden con los dos primeros para que no se note el salto.
-  const loop = async (): Promise<AudioBuffer> => { const d = (await read(ambient)).getChannelData(0), n = 88200, size = d.length - n, t = c.createBuffer(1, size, 44100), o = d.slice(0, size); for (let i = 0; i < n; i++) { const k = i / n * Math.PI / 2; o[i] = d[i]! * Math.sin(k) + d[size + i]! * Math.cos(k); } t.copyToChannel(o, 0); return t; };
-  const names = Object.keys(NOISES) as Noise[], [bed, ...cuts] = await Promise.all([loop(), ...names.map(cut)]);
-  return { ...Object.fromEntries(names.map((n, i) => [n, cuts[i]!])) as Record<Noise, AudioBuffer[]>, ambient: bed };
+  const loop = async (file: Uint8Array<ArrayBuffer>): Promise<AudioBuffer> => { const d = (await read(file)).getChannelData(0), n = 88200, size = d.length - n, t = c.createBuffer(1, size, 44100), o = d.slice(0, size); for (let i = 0; i < n; i++) { const k = i / n * Math.PI / 2; o[i] = d[i]! * Math.sin(k) + d[size + i]! * Math.cos(k); } t.copyToChannel(o, 0); return t; };
+  const names = Object.keys(NOISES) as Noise[], [beds, ...cuts] = await Promise.all([Promise.all([ambient, plaza, water].map(loop)), ...names.map(cut)]);
+  return { ...Object.fromEntries(names.map((n, i) => [n, cuts[i]!])) as Record<Noise, AudioBuffer[]>, ambient: beds[0]!, plaza: beds[1]!, water: beds[2]! };
 };
 
 /** `progress` va de 0 a 1. Si algo falla, dice qué. */
 export const loadKit = async (progress: (part: number) => void): Promise<Kit> => {
-  const jobs = { squad: () => model(squad), hands: () => model(hands), guns: () => model(guns), sky: () => around(sky), items: () => model(items), props: () => model(props), maps: sheets, sounds, light: async () => { const t = await picture(light, true, false); t.channel = 1; t.generateMipmaps = false; t.minFilter = T.LinearFilter; return t; } }, names = Object.keys(jobs) as (keyof typeof jobs)[], kit: Record<string, unknown> = {}; let done = 0;
+  const jobs = { squad: () => model(squad), hands: () => model(hands), guns: () => model(guns), sky: () => around(sky), day: () => around(day), dome: () => picture(dome, true), items: () => model(items), props: () => model(props), maps: sheets, sounds, light: async () => { const t = await picture(light, true, false); t.channel = 1; t.generateMipmaps = false; t.minFilter = T.LinearFilter; return t; } }, names = Object.keys(jobs) as (keyof typeof jobs)[], kit: Record<string, unknown> = {}; let done = 0;
   await Promise.all(names.map(async n => { try { kit[n] = await jobs[n](); } catch (e) { throw new Error(`No se ha podido cargar «${n}»`, { cause: e }); } progress(++done / names.length); }));
   return kit as unknown as Kit;
 };
