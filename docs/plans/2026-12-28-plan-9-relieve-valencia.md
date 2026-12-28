@@ -27,3 +27,12 @@
 ### Tarea 4: versión 0.9.0
 
 - [x] **Paso 1:** con el visto bueno del usuario, documentos, versión, `main` y etiqueta.
+
+### Tarea 5: la fuente del Turia del usuario
+
+- [x] **Paso 1:** analizar el modelo y renderizarlo: 713.000 triángulos, dos tercios de ellos de agua quieta. Mide lo mismo que la fuente del mapa y mira hacia el mismo lado.
+- [x] **Paso 2:** `scripts/blender/fountain.py`: 162.000 triángulos, con sus materiales y la sombra propia en los vértices. Los sillares van enteros, para no perder las juntas.
+- [x] **Paso 3:** `view/fountain.ts`: el agua en marcha. Los hilos de la cascada pasan a ser un dibujo que baja; las láminas ondean, la espuma hierve y cada chorro levanta ondas.
+- [x] **Paso 4:** los choques, en `sim/place.ts`: vaso, agua que se vadea, anillo, pedestal y figuras. `tests/fountain.test.ts` comprueba que encajan con lo que se ve.
+- [x] **Paso 5:** 72 partidas de bots sin atascos, la nave idéntica, 60 imágenes por segundo y 3,8 s hasta poder jugar.
+- [x] **Parada:** el usuario da el visto bueno; sale en la 0.9.2.

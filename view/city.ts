@@ -9,9 +9,10 @@ import type { Place, Solid } from '../sim/place.ts';
 import type { Kit } from './assets.ts';
 import { makeSettle, museum, raise } from './landmarks.ts';
 import { LEAF, front, fronted, toneOf } from './front.ts';
-import { makeCarved, makeGround, makeLeaves, makeWater } from './pictures.ts';
+import { makeCarved, makeGround, makeLeaves } from './pictures.ts';
 import type { Skin } from './relief.ts';
-import { makeFountain, makeStreet, paint } from './street.ts';
+import { makeFountain } from './fountain.ts';
+import { makeStreet, paint } from './street.ts';
 
 /** Valencia a mediados de abril, hacia las cinco menos cuarto de la tarde: el sol a 48 grados, al suroeste. Con y hacia arriba y el norte hacia -z. Igual que en scripts/day.py. */
 const SUN = new T.Vector3(-.545, .743, .388).normalize(), HAZE = 0xb9c8d8;
@@ -78,7 +79,7 @@ export const makeCity = (d: Place, arena: Arena, kit: Kit): { scene: T.Scene; fr
     // El cristal deja ver lo de detrás y devuelve el cielo.
     glass: new T.MeshStandardMaterial({ color: 0x8fa6b3, metalness: .95, roughness: .05, transparent: true, opacity: .3, depthWrite: false, envMap: kit.day, envMapIntensity: .6 }) };
   const fronts = front(d), hall = museum(d, decks); for (const l of [...landmarks, ...fronts, hall]) for (const [skin, g] of l.faces) { const m = still(g, clays[skin], skin !== 'glass' && skin !== 'inside'); m.name = l.name; if (skin === 'glass') m.receiveShadow = false; }
-  const flow = makeWater(); makeFountain(scene, d, kit.fountain.scene, flow);
+  const fountain = makeFountain(scene, d, kit.fountain.scene, stucco.normal, kit.day), settle = makeSettle(d, [...landmarks, hall], fronts);
 
   // Un solo suelo con tres piedras: así no parpadea nada donde se juntan.
   const ground = makeGround(d, REACH), floor = new T.MeshStandardMaterial({ map: granite.map, normalMap: granite.normal, roughness: .8 });
@@ -91,11 +92,10 @@ export const makeCity = (d: Place, arena: Arena, kit: Kit): { scene: T.Scene; fr
       .replace('#include <normal_fragment_maps>', 'vec3 bump = mix(texture2D(normalMap, vPlace / 2.4).xyz, texture2D(marbleNormal, vPlace / 3.0).xyz, kindOf.r) * 2.0 - 1.0; bump.xy *= 1.0 - kindOf.g; normal = normalize((viewMatrix * vec4(bump.x, bump.z, bump.y, 0.0)).xyz);');
   };
   still(new T.PlaneGeometry(700, 700).rotateX(-Math.PI / 2), floor, false);
-  const wave = stucco.normal.clone(); wave.repeat.setScalar(1 / 2.5); for (const a of d.areas) if (a.kind === 'water') { const r = a.rings[0]!, x = r.reduce((s, p) => s + p[0], 0) / r.length, z = r.reduce((s, p) => s + p[1], 0) / r.length; still(cap([r.map(([p, q]): [number, number] => [x + (p - x) * .9, z + (q - z) * .86])], .715, 0x2d5a5c), new T.MeshStandardMaterial({ vertexColors: true, normalMap: wave, normalScale: new T.Vector2(1.6, 1.6), roughness: .12, envMap: kit.day, envMapIntensity: .16 }), false); }
   const near = makeStreet(scene, d, openings, kit);
 
   scene.add(new T.HemisphereLight(0xe6e2da, 0xc9ad84, .8));
   const sun = new T.DirectionalLight(0xffe9c4, 3.3), R = d.half * 1.42; sun.position.copy(SUN).multiplyScalar(190); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -.0004; sun.shadow.normalBias = .05; Object.assign(sun.shadow.camera, { left: -R, right: R, top: R, bottom: -R, near: 20, far: 360 }); scene.add(sun);
   const to = SUN.toArray() as Vec, sunAt = (p: Vec): number => wall(p, to, [], 150, arena.blocks).t < 150 ? 0 : 1;
-  return { scene, sunAt, settle: makeSettle(d, [...landmarks, hall], fronts), frame: (time, camera) => { near(camera); flow.offset.y = time * 1.3 % 1; wave.offset.set(time * .05 % 1, time * .08 % 1); } };
+  return { scene, sunAt, settle: (from, p, normal) => { const spot = fountain.settle(from, p); return spot === undefined ? settle(from, p, normal) : spot; }, frame: (time, camera) => { near(camera); fountain.frame(time); } };
 };
