@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { around, covers } from '../sim/blocks.ts';
-import { BALCONY, GROUND, edgesOf, facades, floorsOf, ledge, split } from '../sim/facade.ts';
+import { BALCONY, GROUND, edgesOf, facades, floorsOf, ledge, seedOf, split } from '../sim/facade.ts';
 import { BODY, blocked } from '../sim/move.ts';
 import { PROP, makePlace, plot } from '../sim/place.ts';
 import type { Place } from '../sim/place.ts';
@@ -37,4 +37,14 @@ test('lo que sobresale de la pared choca, y por debajo de los balcones se pasa',
 test('los monumentos no llevan ventanas de casa y nadie aparece dentro de nada', () => {
   assert.ok(real.solids.filter(s => s.plain).length > 20); for (const o of facades(real)) assert.ok(!real.solids[o.owner]!.plain);
   for (const s of real.spawns) assert.ok(!blocked([s.at[0], .01, s.at[2]], arena.boxes, arena.blocks)); for (const e of real.solids.flatMap(edgesOf)) assert.ok(Math.abs(Math.hypot(...e.out) - 1) < 1e-9);
+});
+
+test('las partes de un mismo edificio van del mismo color, con ventanas en los miradores y sin paredes ciegas', () => {
+  const all = facades(real), parts = real.solids.map((s, owner) => ({ s, owner })).filter(({ s }) => s.home !== undefined && s.play);
+  // Dos casas vecinas detrás de l'Almoina: una con cuatro miradores y otra con uno.
+  const bays = parts.filter(({ s }) => s.low > 0 && s.rings[0]!.every(([x, z]) => x > 70 && x < 74 && z > 49 && z < 69)), homes = [...new Set(bays.map(({ s }) => seedOf(s)))]; assert.equal(bays.length, 5); assert.deepEqual(homes.map(h => bays.filter(({ s }) => s.home === h).length).sort(), [1, 4]);
+  for (const { owner } of bays) assert.ok(all.filter(o => o.owner === owner).length >= 2, `el mirador ${owner}, sin ventanas`);
+  for (const h of homes) assert.ok(parts.some(({ s }) => s.home === h && s.low === 0 && s.high > 9), 'cada mirador va con el cuerpo de su casa');
+  const front = all.filter(o => homes.includes(real.solids[o.owner]!.home!) && o.out[0] < -.9); assert.ok(front.filter(o => o.y > 9).length >= 4, 'hay ventanas por encima de los miradores'); assert.ok(front.filter(o => o.y < GROUND).length >= 5, 'y huecos en la planta baja');
+  for (const a of front) for (const b of front) if (a !== b && real.solids[a.owner]!.home === real.solids[b.owner]!.home) assert.ok(Math.hypot(a.at[0] - b.at[0], a.at[1] - b.at[1]) >= (a.w + b.w) / 2 - .01 || a.y >= b.y + b.h || b.y >= a.y + a.h, 'dos huecos se pisan');
 });
