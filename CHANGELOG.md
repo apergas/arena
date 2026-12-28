@@ -1,5 +1,9 @@
 # Cambios
 
+## 0.9.3 (2026-12-28)
+
+- **Sensibilidad del ratón** más baja de partida, de 5 a 3,5, para apuntar mejor. Quien ya la hubiera cambiado en el menú conserva la suya.
+
 ## 0.9.2 (2026-12-28)
 
 - **Fuente del Turia nueva** en la plaza de Valencia: el río con su cuerno de la abundancia, las ocho acequias con su nombre y el agua en movimiento. Se puede vadear, y al pedestal se sube de un salto.

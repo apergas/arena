@@ -84,6 +84,7 @@ La etiqueta anotada `vX.Y.Z` es la referencia de cada versión. Cada paso que se
 | `v0.9.0` | Valencia con relieve, el jardín del Palau, terrazas y contenedores |
 | `v0.9.1` | Lo mismo, con las tiendas, las terrazas y los setos corregidos |
 | `v0.9.2` | Lo mismo, con la fuente del Turia nueva |
+| `v0.9.3` | Lo mismo, con el ratón menos sensible de partida |
 
 Cómo sale una versión:
 
