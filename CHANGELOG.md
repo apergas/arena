@@ -2,6 +2,8 @@
 
 ## Sin publicar
 
+- **Tres personajes**: cada rival es uno distinto (antiterrorista, asalto e irregular) en lugar del mismo soldado en tres colores. Empiezan con pistola y cogen las armas del mapa, igual que antes.
+
 ## 0.6.0 (2026-12-28)
 
 - **Formas redondeadas**: pilares, cantos de balcones y puentes, escalones y cerchas dejan de ser cuadrados. Hay bidones, cofres de transporte, bajantes con volantes, conductos de aire y cables. Se choca y se dispara igual que antes.
