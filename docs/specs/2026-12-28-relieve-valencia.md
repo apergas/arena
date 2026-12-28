@@ -20,7 +20,7 @@ El usuario diseñó veintiún modelos: cuatro contenedores, naranjos y limonero,
 - **Preparación:** `street.py` y `plants.py` los aligeran sin cambiar cómo se ven. Las plantas tienen varios detalles, y `view/herd.ts` elige según la distancia; lo que queda a la espalda usa el mínimo, porque solo da sombra.
 - **Jardín:** entero, con la colocación del diseño, dentro del recinto real y con la entrada principal hacia el Palau. Sustituye a los setos, bancos y árboles que daba OpenStreetMap en ese recinto. A los parterres se puede subir; flores y rosales no paran a nadie.
 - **Verja:** no deja pasar, pero sí ver y disparar. Es la clase `bars` de `sim/map.ts`. El zócalo sí para los tiros.
-- **Contenedores:** en islas de uno a cuatro, pegadas a la pared, sin tapar puertas ni escaparates y dejando paso.
+- **Contenedores:** cuatro grupos como mucho, repartidos por los fondos de calle, contra las vallas de obra o muros ciegos. Nunca en un monumento, junto a una terraza ni delante de una puerta, un escaparate o una ventana (petición del usuario al probarlo).
 - **Terrazas y toldos:** mesas de dos estilos con su sombrilla, y toldos abiertos en algunos locales. Por debajo se pasa.
 - **Bots:** el jardín descubrió dos fallos. Tomaban como salida el punto más cercano aunque estuviera tras una verja, y no saltaban entre dos puntos igual de altos. Corregidos solo para la calle.
 

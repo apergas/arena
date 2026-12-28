@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { around, covers } from '../sim/blocks.ts';
+import { edgesOf, facades } from '../sim/facade.ts';
 import { wall } from '../sim/game.ts';
 import { BODY, TICK, blocked, makeBody, move } from '../sim/move.ts';
 import { makeNav, nearest, reach, survey } from '../sim/nav.ts';
@@ -34,9 +35,14 @@ test('al centro del jardín se entra andando por las tres puertas', () => {
   for (const [u, v] of [[0, -10.5], [9, 0], [-9, 0]] as const) { const [x, , z] = put(u, v); assert.ok(!around(arena.blocks!, x, z).some(b => covers(b, x, z, BODY.half)), `la puerta ${u},${v} está tapada`); }
 });
 
-test('los contenedores no se pisan entre sí ni tapan el paso, y hay de los cuatro tipos', () => {
-  const bins = real.props.filter(p => ['organic', 'plastic', 'paper', 'glass'].includes(p.kind)); assert.equal(new Set(bins.map(b => b.kind)).size, 4); assert.ok(bins.length > 20); for (const a of bins) for (const b of bins) assert.ok(a === b || Math.hypot(a.at[0] - b.at[0], a.at[1] - b.at[1]) > 1.6);
-  for (const b of bins) { const [x, z] = b.at, ring = plot([x, z], b.yaw, .5, 1.6); assert.ok(ring.slice(2).every(([p, q]) => !blocked([p, .01, q], arena.boxes, arena.blocks)), `delante de ${x},${z}`); }
+test('los contenedores van en pocos grupos repartidos, contra paredes sin nada y lejos de los monumentos', () => {
+  const bins = real.props.filter(p => ['organic', 'plastic', 'paper', 'glass'].includes(p.kind)); assert.equal(new Set(bins.map(b => b.kind)).size, 4); assert.ok(bins.length >= 10 && bins.length <= 20, `${bins.length}`); for (const a of bins) for (const b of bins) { const d = Math.hypot(a.at[0] - b.at[0], a.at[1] - b.at[1]); assert.ok(a === b || d > 1.6 && (d < 8 || d > 25), 'ni pisados ni grupos juntos'); }
+  const low = facades(real).filter(o => o.near && o.y < 3.4), marks = real.solids.filter(s => s.mark && s.low < 3).flatMap(edgesOf);
+  for (const { at: [x, z], yaw, kind } of bins) {
+    for (const o of low) { const dx = x - o.at[0], dz = z - o.at[1], ahead = dx * o.out[0] + dz * o.out[1], side = Math.abs(dx * o.out[1] - dz * o.out[0]); assert.ok(ahead < -.5 || ahead > 3 || side > o.w / 2 + .8, `${kind} de ${x},${z} delante de ${o.kind}`); }
+    for (const e of marks) { const u = [(e.b[0] - e.a[0]) / e.long, (e.b[1] - e.a[1]) / e.long] as const, k = Math.max(0, Math.min(e.long, (x - e.a[0]) * u[0] + (z - e.a[1]) * u[1])); assert.ok(Math.hypot(x - e.a[0] - u[0] * k, z - e.a[1] - u[1] * k) > 5, `${kind} de ${x},${z} contra un monumento`); }
+    const ring = plot([x, z], yaw, .5, 1.6); assert.ok(ring.slice(2).every(([p, q]) => !blocked([p, .01, q], arena.boxes, arena.blocks)), `delante de ${x},${z}`);
+  }
 });
 
 test('hay terrazas de los dos estilos, y por debajo de sombrillas y toldos se pasa', () => {
