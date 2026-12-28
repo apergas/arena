@@ -2,7 +2,8 @@
 import type { ItemKind } from './items.ts';
 
 export type Vec = [number, number, number];
-export type Kind = 'floor' | 'wall' | 'low' | 'high' | 'step' | 'crate' | 'house' | 'stone' | 'fence' | 'hedge' | 'trunk';
+/** `bars` es una reja: no deja pasar a nadie, pero sí la vista y los tiros. */
+export type Kind = 'floor' | 'wall' | 'low' | 'high' | 'step' | 'crate' | 'house' | 'stone' | 'fence' | 'hedge' | 'trunk' | 'bars';
 export interface Box { min: Vec; max: Vec; kind: Kind }
 /** Lanza a quien la pisa hacia `to`, subiendo hasta `apex`. */
 export interface Pad { at: Vec; half: number; to: Vec; apex: number }

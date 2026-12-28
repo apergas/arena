@@ -52,6 +52,8 @@ const bay = (long: number, low: number, high: number): Slot[] => {
 };
 /** La planta baja que sostiene un mirador: una reja o una puerta en cada tramo donde no caben más. */
 const foot = (long: number, high: number, dice: number): Slot[] => long < 2 || high < 2.6 ? [] : [dice < .35 ? { kind: 'door', s: long / 2, y: 0, w: 1.2, h: Math.min(2.4, high - .5) } : { kind: 'grille', s: long / 2, y: 1.05, w: 1, h: Math.min(1.5, high - 1.5) }];
+/** Una columna de ventanas en un saliente estrecho, donde no caben más. */
+const slim = (long: number, high: number): Slot[] => { const { count, step } = floorsOf(high); return long < 1.5 ? [] : Array.from({ length: count }, (_, k): Slot => ({ kind: 'window', s: long / 2, y: GROUND + k * step + .85, w: Math.min(1.05, long - .75), h: Math.min(k === count - 1 && count > 2 ? 1.2 : 1.6, step - 1.05) })); };
 /** Junta los tramos seguidos de una misma pared. Los edificios hechos de partes la traen cortada en cada junta, y en un tramo corto no cabe nada. */
 const walls = (edges: Edge[]): Edge[][] => {
   const out: Edge[][] = []; for (const e of edges) { const w = out.at(-1), p = w?.at(-1); if (p && p.b === e.a && p.out[0] * e.out[0] + p.out[1] * e.out[1] > .999) w!.push(e); else out.push([e]); }
@@ -69,7 +71,7 @@ export const facades = (d: Place): Opening[] => {
   d.solids.forEach((o, owner) => {
     if (o.plain || o.low > 0 && (o.home === undefined || o.low < 2.4) || o.kind !== 'house' && o.kind !== 'stone' || o.high < 2.6) return; const seed = seedOf(o);
     (o.home === undefined ? edgesOf(o).map(e => [e]) : walls(edgesOf(o))).forEach((wall, side) => {
-      const long = wall.reduce((n, e) => n + e.long, 0); let slots = o.low > 0 ? bay(long, o.low, o.high) : split(long, o.high, seed, side, o.tone === undefined ? undefined : 0); if (!slots.length && o.home !== undefined && o.low === 0 && o.high <= GROUND) slots = foot(long, o.high, mix(seed, 300 + side));
+      const long = wall.reduce((n, e) => n + e.long, 0); let slots = o.low > 0 ? bay(long, o.low, o.high) : split(long, o.high, seed, side, o.tone === undefined ? undefined : 0); if (!slots.length && o.home !== undefined && o.low === 0 && o.high <= GROUND) slots = foot(long, o.high, mix(seed, 300 + side)); if (!slots.length && (o.play || o.home !== undefined) && o.low === 0) slots = slim(long, o.high);
       for (const slot of slots) {
         if (!o.play && slot.y < GROUND) continue; let s = slot.s, k = 0; while (k < wall.length - 1 && s > wall[k]!.long) s -= wall[k++]!.long;
         const e = wall[k]!, u = [(e.b[0] - e.a[0]) / e.long, (e.b[1] - e.a[1]) / e.long] as const, x = e.a[0] + u[0] * s, z = e.a[1] + u[1] * s, deep = slot.kind === 'balcony' ? BALCONY.deep + .15 : .3, half = slot.w / 2 + (slot.kind === 'balcony' ? .3 : .1), low = slot.y + (slot.y ? 0 : .3), high = slot.y + slot.h;

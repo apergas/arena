@@ -7,15 +7,15 @@ import type { ItemKind } from '../sim/items.ts';
 import type { Vec } from '../sim/map.ts';
 import { makeNav, nearest, survey } from '../sim/nav.ts';
 import { makePlace } from '../sim/place.ts';
-import { PLINTH, PROP, plot } from '../sim/place.ts';
-import type { Mark, Place, Prop, Solid } from '../sim/place.ts';
-import { edgesOf, seedOf } from '../sim/facade.ts';
+import { AWNING, PLINTH, PROP, plot } from '../sim/place.ts';
+import type { Mark, Piece, Place, Prop, Solid } from '../sim/place.ts';
+import { GROUND, edgesOf, facades, seedOf } from '../sim/facade.ts';
 
 type Ring = [number, number][];
 interface Geo { lat: number; lon: number }
 export interface Element { type: 'node' | 'way' | 'relation'; id: number; lat?: number; lon?: number; tags?: Record<string, string>; geometry?: Geo[]; members?: { type: string; role: string; geometry?: Geo[] }[] }
 /** `half`: medio lado de la zona de juego. `far`: hasta dónde se dibuja más allá. */
-export interface Plan { name: string; centre: Geo; half: number; far: number; seed: number; date: string }
+export interface Plan { name: string; centre: Geo; half: number; far: number; seed: number; date: string; /** El jardín diseñado aparte, y dónde va: sustituye a lo que haya dentro del contorno que lo encierra. */ garden?: { at: [number, number]; yaw: number; pieces: Piece[] } }
 /** Entre la fuente del Turia y la puerta de los Apóstoles. */
 const VALENCIA = { name: 'Valencia', centre: { lat: 39.476275, lon: -.375195 }, half: 75, far: 100, seed: 42 };
 /** El que une la basílica con la catedral por encima de la calle. */
@@ -23,12 +23,12 @@ const ARCHES = [1287107024];
 /** Barandillas de l'Almoina: dejan un foso de metro y medio en el que un bot no se sabe mover. */
 const RAILS = [809242078, 1285627910, 1285627911];
 /** Alturas y colores que no están en los datos, a ojo por las fotos de la plaza: las casas del lado oeste y la Casa Vestuari. */
-const SEEN: Record<number, { high: number; tone?: number }> = { 414793963: { high: 24, tone: 0xd6b48c }, 414793978: { high: 17, tone: 0xe2b765 }, 414793969: { high: 17, tone: 0xe6d3ac }, 624143436: { high: 14 } };
+const SEEN: Record<number, { high: number; tone?: number }> = { 414793963: { high: 24, tone: 0xd6b48c }, 414793978: { high: 17, tone: 0xe2b765 }, 414793969: { high: 17, tone: 0xe6d3ac }, 624143436: { high: 14 }, 809242074: { high: 15, tone: 0xb07a66 } };
 /** Las partes de los monumentos. Las alturas que se cambian van a ojo por las fotos, menos el cimborrio (unos 40 m) y el Micalet (51), que están publicadas. */
 const MARKS: Record<number, { mark: Mark; low?: number; high?: number }> = {
   1287107075: { mark: 'girola', high: 14.2 }, 1287107076: { mark: 'chevet', high: 17.5 }, 367909501: { mark: 'nave' }, 1287107070: { mark: 'portal', high: 12 }, 386225954: { mark: 'cimborrio', high: 40 }, 1287107071: { mark: 'turret' }, 625039852: { mark: 'micalet' },
   ...Object.fromEntries([386499176, 386499180, 1287107031, 1287107032, 1287107033, 1287107034, 1287107035, 1287107036].map(id => [id, { mark: 'chapel' as const, low: 0 }])),
-  135630265: { mark: 'basilica' }, 387030403: { mark: 'drum' }, 387384484: { mark: 'dome', high: 25 }, 388158790: { mark: 'lantern' }, 1285287691: { mark: 'tower', high: 23 }, 1285287692: { mark: 'tower', high: 23 }, 1285287693: { mark: 'palace', high: 16 },
+  135630265: { mark: 'basilica' }, 387030403: { mark: 'drum' }, 387384484: { mark: 'dome', high: 25 }, 388158790: { mark: 'lantern' }, 1285287691: { mark: 'tower', high: 23 }, 1285287692: { mark: 'tower', high: 23 }, 1285287693: { mark: 'palace', high: 12.6 },
 };
 /** Contornos que ya cubren sus partes, y partes que repiten el contorno: si se dibujan los dos, se pisan. La espadaña del Micalet se modela aparte. */
 const TWICE = [135630267, 11137438, 1287107025, 1287107026, 385173835, 385173836];
@@ -36,6 +36,10 @@ const TWICE = [135630267, 11137438, 1287107025, 1287107026, 385173835, 385173836
 const DOOR = { wide: 3.5, tight: 1.75, deep: 2.6, top: 9.2 };
 /** Las farolas de la plaza tampoco están: sitios aproximados, por las fotos. */
 const LAMPS: [number, number][] = [[-31, -13], [-31, 3], [-27, 19], [13, -15], [12, 3], [8, 17], [-9, 21], [-20, -40], [8, -34]];
+/** El jardín del usuario, delante del Palau: girado hacia su fachada y con la puerta principal mirándola. Cabe dentro del recinto de verdad. */
+const GARDEN = { at: [-55, -32] as [number, number], yaw: -1.347 };
+/** Saca de un `.glb` dónde va cada pieza. */
+const layout = (file: string): Piece[] => { const b = readFileSync(file), j = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString()) as { nodes: { name: string; translation?: Vec; rotation?: number[]; scale?: Vec }[] }; return j.nodes.map(({ name, translation = [0, 0, 0], rotation: q = [0, 0, 0, 1], scale = [1, 1, 1] }) => ({ model: name.split('.')[0]!, at: translation, yaw: -2 * Math.atan2(q[1]!, q[3]!), long: scale[0] })); };
 const FLOOR = 3, FENCE = 3.2, TERRACE = { under: 1.6, high: 1.2 }, THIN = { wall: [.35, 1], hedge: [.8, .9], fence: [.12, 2] } as const;
 
 const inside = (r: Ring, x: number, z: number): boolean => { let on = false; r.forEach(([a, b], i) => { const [c, d] = r[(i + 1) % r.length]!; if (b > z !== d > z && x < (c - a) * (z - b) / (d - b) + a) on = !on; }); return on; };
@@ -44,21 +48,33 @@ const dice = (n: number, seed: number): number => { let t = Math.imul(n ^ seed *
 const number = (v: string | undefined): number | null => { const n = parseFloat(v ?? ''); return Number.isFinite(n) && n >= 0 ? n : null; };
 const cm = (v: number): number => Math.round(v * 100) / 100 + 0;
 
+const BINS = { organic: 1, plastic: 1, paper: 1, glass: 1 };
 /** Coloca farolas, bancos, terrazas y contenedores donde dejan pasar. Los bancos y los bares son los de los datos; lo demás, a ojo. */
-const dress = ({ half, seed }: Plan, solids: Solid[], poles: Place['poles'], benches: [number, number][], bars: [number, number][]): Prop[] => {
+const dress = ({ half, seed }: Plan, solids: Solid[], poles: Place['poles'], benches: [number, number][], bars: [number, number][], garden: Piece[] = []): Prop[] => {
   const out: Prop[] = [], near = solids.filter(s => s.play && s.low < 3), sides = near.filter(s => s.kind === 'house' || s.kind === 'stone').flatMap(edgesOf), within = (p: [number, number], m: number): boolean => Math.max(...p.map(Math.abs)) < half - m;
   /** Lo más cercano a un punto: a qué distancia y qué lado es. */
   const gap = ([x, z]: [number, number], list = sides) => { let far = Infinity, edge = list[0]!; for (const e of list) { const u = (e.b[0] - e.a[0]) / e.long, v = (e.b[1] - e.a[1]) / e.long, k = Math.max(0, Math.min(e.long, (x - e.a[0]) * u + (z - e.a[1]) * v)), d = Math.hypot(x - e.a[0] - u * k, z - e.a[1] - v * k); if (d < far) { far = d; edge = e; } } return { far, edge }; };
-  const every = near.flatMap(edgesOf), buried = ([x, z]: [number, number]): boolean => near.some(s => inside(s.rings[0]!, x, z)), apart = (p: [number, number], m: number): boolean => [...poles.map(o => o.at), ...out.map(o => o.at)].every(o => Math.hypot(o[0] - p[0], o[1] - p[1]) > m);
+  const every = [...near.flatMap(edgesOf), ...(garden.length ? edgesOf({ rings: [plot(GARDEN.at, GARDEN.yaw, 9.24, 10.75)] } as Solid) : [])], buried = ([x, z]: [number, number]): boolean => near.some(s => inside(s.rings[0]!, x, z)), apart = (p: [number, number], m: number): boolean => [...poles.map(o => o.at), ...out.map(o => o.at)].every(o => Math.hypot(o[0] - p[0], o[1] - p[1]) > m);
   const turn = (e: { a: [number, number]; b: [number, number] }): number => cm(Math.atan2(e.b[1] - e.a[1], e.b[0] - e.a[0]));
   const free = (p: [number, number], m: number): boolean => within(p, 3) && !buried(p) && gap(p, every).far > m;
   if (!sides.length) return out;
   if (half === VALENCIA.half) for (const at of LAMPS) if (free(at, 1.2) && apart(at, 1.5)) poles.push({ at, kind: 'lamp' });
   for (const at of benches) if (free(at, 1.1) && apart(at, .9)) out.push({ kind: 'bench', at, yaw: turn(gap(at).edge) });
   // Una terraza por bar, a tres metros y medio de la fachada, solo donde sobra sitio al otro lado.
-  for (const bar of bars) { const { edge: e } = gap(bar), u = [(e.b[0] - e.a[0]) / e.long, (e.b[1] - e.a[1]) / e.long] as const, s = (bar[0] - e.a[0]) * u[0] + (bar[1] - e.a[1]) * u[1]; for (const k of [-1, 0, 1]) { const at = [cm(e.a[0] + u[0] * (s + k * 3.6) + e.out[0] * 3.6), cm(e.a[1] + u[1] * (s + k * 3.6) + e.out[1] * 3.6)] as [number, number], over: [number, number] = [at[0] + e.out[0] * 5, at[1] + e.out[1] * 5]; if (free(at, 2.6) && free(over, 1) && apart(at, 3)) out.push({ kind: 'table', at, yaw: turn(e) }); } }
-  // Contenedores pegados a la pared en calles anchas, lejos de la plaza y entre sí.
-  sides.forEach((e, i) => { if (e.long < 6) return; const k = .25 + dice(i, seed + 9) * .5, at = [cm(e.a[0] + (e.b[0] - e.a[0]) * k + e.out[0] * .75), cm(e.a[1] + (e.b[1] - e.a[1]) * k + e.out[1] * .75)] as [number, number], over: [number, number] = [at[0] + e.out[0] * 3.4, at[1] + e.out[1] * 3.4]; if (Math.hypot(at[0] + 8, at[1] + 5) > 42 && free(at, .7) && free(over, .9) && out.every(o => o.kind !== 'bin' || Math.hypot(o.at[0] - at[0], o.at[1] - at[1]) > 22) && apart(at, 2.5)) out.push({ kind: 'bin', at, yaw: turn(e) }); });
+  let served = 0; for (const bar of bars) { const had = out.length, { edge: e } = gap(bar), u = [(e.b[0] - e.a[0]) / e.long, (e.b[1] - e.a[1]) / e.long] as const, s = (bar[0] - e.a[0]) * u[0] + (bar[1] - e.a[1]) * u[1]; for (const k of [-1, 0, 1]) { const at = [cm(e.a[0] + u[0] * (s + k * 3.6) + e.out[0] * 3.6), cm(e.a[1] + u[1] * (s + k * 3.6) + e.out[1] * 3.6)] as [number, number], over: [number, number] = [at[0] + e.out[0] * 5, at[1] + e.out[1] * 5]; if (free(at, 2.6) && free(over, 1) && apart(at, 3)) out.push({ kind: 'table', at, yaw: cm(turn(e) + Math.PI), style: served % 2 ? 1 : 0 }); } if (out.length > had) served++; }
+  // Islas de contenedores pegadas a la pared en calles anchas, lejos de la plaza y entre sí, sin tapar puertas ni escaparates.
+  let turnOf = 0; const holes = facades({ solids } as Place).filter(o => o.near), low = holes.filter(o => o.y < GROUND - .5 && o.kind !== 'grille'), ROW = ['organic', 'plastic', 'paper', 'glass'] as const, long = (n: number): number => [...ROW, ...ROW].slice(turnOf, turnOf + n).reduce((t, k) => t + PROP[k].half[0] * 2 + .14, 0);
+  sides.forEach((e, i) => {
+    const u = [(e.b[0] - e.a[0]) / e.long, (e.b[1] - e.a[1]) / e.long] as const, spot = (s: number, d: number): [number, number] => [cm(e.a[0] + u[0] * s + e.out[0] * d), cm(e.a[1] + u[1] * s + e.out[1] * d)], shut = low.filter(o => o.out[0] * e.out[0] + o.out[1] * e.out[1] > .99 && Math.abs((o.at[0] - e.a[0]) * e.out[0] + (o.at[1] - e.a[1]) * e.out[1]) < .3).map(o => [(o.at[0] - e.a[0]) * u[0] + (o.at[1] - e.a[1]) * u[1], o.w / 2 + .1] as const);
+    for (let n: number = ROW.length; n; n--) for (let k = 0; k < 5; k++) {
+      const room = e.long - long(n) - 1; if (room < 0) break; let s = .5 + room * ((k * .2 + dice(i, seed + 9)) % 1); const row = Array.from({ length: n }, (_, j) => ROW[(j + turnOf) % ROW.length]!).map(kind => { const half = PROP[kind].half[0], m = s + half; s += half * 2 + .14; return { kind, m, half, at: spot(m, .86) }; });
+      if (!row.every(({ m, half, at }) => Math.hypot(at[0] + 8, at[1] + 5) > 40 && free(at, .7) && free(spot(m, 4.2), .9) && shut.every(([c, w]) => Math.abs(c - m) > w + half) && out.every(o => !(o.kind in BINS) || Math.hypot(o.at[0] - at[0], o.at[1] - at[1]) > 20) && apart(at, 2.2))) continue;
+      out.push(...row.map(({ kind, at }) => ({ kind, at, yaw: cm(turn(e) + Math.PI) }))); turnOf = (turnOf + n) % ROW.length; return;
+    }
+  });
+  // Toldos abiertos en los locales de los bares y en alguno más, donde la calle es ancha.
+  const shops = holes.filter(o => o.kind === 'shop' && Math.floor(o.dice * 3) < 2 && o.w > 1.6), tables = out.filter(o => o.kind === 'table');
+  for (const o of shops) { const at = o.at.map(cm) as [number, number], bar = tables.some(t => Math.hypot(t.at[0] - at[0], t.at[1] - at[1]) < 6), ahead = [1.4, 3, 4.6].map((d): [number, number] => [at[0] + o.out[0] * d, at[1] + o.out[1] * d]), wide = cm(Math.min(4.04, o.w + .5)); if ((bar || o.dice * 61 % 1 < .3) && ahead.every(p => within(p, 1) && !buried(p) && gap(p).far > 1.1) && out.every(p => p.kind !== 'awning' || Math.hypot(p.at[0] - at[0], p.at[1] - at[1]) > (p.wide! + wide) / 2 + .1) && poles.every(p => Math.hypot(p.at[0] - ahead[0]![0], p.at[1] - ahead[0]![1]) > AWNING.deep)) out.push({ kind: 'awning', at, yaw: cm(Math.atan2(-o.out[0], o.out[1])), wide }); }
   return out.filter(p => Math.max(...plot(p.at, p.yaw, PROP[p.kind].half[0], PROP[p.kind].half[1]).flat().map(Math.abs)) < half - 1);
 };
 
@@ -91,7 +107,7 @@ export const convert = (all: Element[], plan: Plan): Place => {
   const solids: Solid[] = [], poles: Place['poles'] = [], benches: [number, number][] = [], bars: [number, number][] = [], areas: Place['areas'] = [], girls: Prop[] = []; let guessed = 0;
   const add = (rings: Ring[], low: number, high: number, kind: Solid['kind'], plain = false, tone?: number, mark?: Mark): void => { if (rings[0]!.length > 2 && high > low && touches(rings[0]!, half + far)) solids.push({ rings, low: cm(low), high: cm(high), kind, walk: low === 0 && high <= 1.6 && kind !== 'fence' && (kind !== 'hedge' || area(rings[0]!) > 4), play: touches(rings[0]!, half + 1), ...((plain || mark) && { plain: true as const }), ...(tone !== undefined && { tone }), ...(mark && { mark }) }); };
 
-  const parts = list.filter(e => e.type !== 'node' && e.tags?.['building:part']).flatMap(e => shapes(e).map(rings => ({ id: e.id, rings, low: MARKS[e.id]?.low ?? floor(e.tags!), high: MARKS[e.id]?.high ?? height(e.tags!) }))), old = (t: Record<string, string>): boolean => ['church', 'cathedral', 'historic', 'government', 'bell_tower'].includes(t.building ?? '') || 'historic' in t;
+  const parts = list.filter(e => e.type !== 'node' && e.tags?.['building:part']).flatMap(e => shapes(e).map(rings => ({ id: e.id, rings, low: MARKS[e.id]?.low ?? floor(e.tags!), high: MARKS[e.id]?.high ?? height(e.tags!) }))), old = (t: Record<string, string>): boolean => ['church', 'cathedral', 'historic', 'government', 'bell_tower'].includes(t.building ?? '') || 'historic' in t || t.museum === 'archaeological';
   const stone: Ring[] = [], holy: Ring[] = [];
   for (const e of list) if (e.type !== 'node' && e.tags?.building && e.tags.building !== 'no') for (const rings of shapes(e)) {
     const t = e.tags, kind = old(t) ? 'stone' : 'house'; const plain = ['church', 'cathedral', 'bell_tower', 'chapel'].includes(t.building!) || 'building' in t && t.amenity === 'place_of_worship'; if (kind === 'stone') stone.push(rings[0]!); if (plain) holy.push(rings[0]!); if (TWICE.includes(e.id)) continue;
@@ -130,13 +146,21 @@ export const convert = (all: Element[], plan: Plan): Place => {
     const sort = t.barrier as keyof typeof THIN, [wide, tall] = THIN[sort], line = e.geometry!.map(spot);
     for (let i = 1; i < line.length; i++) { const [a, b] = [line[i - 1]!, line[i]!], n = Math.hypot(b[0] - a[0], b[1] - a[1]); if (n < .15 || Math.max(...a.map(Math.abs), ...b.map(Math.abs)) > half + 5) continue; const x = (b[0] - a[0]) / n * wide / 2, z = (b[1] - a[1]) / n * wide / 2; add([[[a[0] - x + z, a[1] - z - x], [b[0] + x + z, b[1] + z - x], [b[0] + x - z, b[1] + z + x], [a[0] - x - z, a[1] - z + x]].map(p => p.map(cm)) as Ring], 0, number(t.height) ?? tall, sort === 'wall' ? 'stone' : sort); }
   }
+  // El jardín diseñado: fuera los setos, las vallas, los bancos y los árboles que hubiera en el recinto, que pasa a ser plaza.
+  let garden: Piece[] | undefined; if (plan.garden) {
+    const { at: [gx, gz], yaw, pieces } = plan.garden, yard = areas.find(a => a.kind === 'garden' && inside(a.rings[0]!, gx, gz)), c = Math.cos(yaw), n = Math.sin(yaw); if (!yard) throw new Error('No se encuentra el recinto del jardín');
+    garden = pieces.map(p => ({ model: p.model, at: [cm(gx + p.at[0] * c - p.at[2] * n), p.at[1], cm(gz + p.at[0] * n + p.at[2] * c)], yaw: cm(yaw + p.yaw), long: p.long }));
+    const [x0, x1, z0, z1] = span(yard.rings[0]!), on = ([x, z]: [number, number], m = 0): boolean => x > x0 - m && x < x1 + m && z > z0 - m && z < z1 + m; for (let i = solids.length; i--;) if (['hedge', 'fence'].includes(solids[i]!.kind) && solids[i]!.high < 3 && on(mid(solids[i]!.rings[0]!), 4.5)) solids.splice(i, 1);
+    for (const list of [poles, benches] as const) for (let i = list.length; i--;) { const o = list[i]!, p = Array.isArray(o) ? o : o.at; if (inside(yard.rings[0]!, ...p)) list.splice(i, 1); }
+    yard.rings = [plot([gx, gz], yaw, 9.24, 10.75).map(p => p.map(cm)) as Ring]; const base = garden.find(p => p.model === 'Camino'); if (base) base.at[1] = .012;
+  }
   // Donde no hay edificio en el borde, una valla de obra.
   const walls = solids.filter(s => s.play && s.low === 0 && s.high >= FENCE), full = (x: number, z: number): boolean => walls.some(s => inside(s.rings[0]!, x, z) && !s.rings.slice(1).some(h => inside(h, x, z)));
   for (const [axis, sign] of [[0, -1], [0, 1], [1, -1], [1, 1]] as const) {
     let from: number | null = null; const at = sign * (half - .15), point = (s: number, off: number): [number, number] => axis === 0 ? [cm(at + off), cm(s)] : [cm(s), cm(at + off)];
     for (let k = 0; k <= half * 4; k++) { const s = -half + k / 2, free = k < half * 4 && !full(...point(s, 0)); if (free) from ??= s; else if (from !== null) { const a = from - .5, b = s + .1; from = null; add([[point(a, -.1), point(b, -.1), point(b, .1), point(a, .1)]], 0, FENCE, 'fence'); } }
   }
-  return { name: plan.name, centre, half, date: plan.date, credit: '© OpenStreetMap contributors, ODbL 1.0', guessed, solids, poles, props: [...dress(plan, solids, poles, benches, bars), ...girls], areas, spawns: [], items: [] };
+  return { name: plan.name, centre, half, date: plan.date, credit: '© OpenStreetMap contributors, ODbL 1.0', guessed, solids, poles, props: [...dress(plan, solids, poles, benches, bars, garden), ...girls], ...(garden && { garden }), areas, spawns: [], items: [] };
 };
 
 /** Reparte apariciones y objetos: siempre lo más lejos posible, andando, de lo ya puesto. */
@@ -162,7 +186,7 @@ if (import.meta.main) {
     if (!r.ok) throw new Error(`Overpass responde ${r.status}: no se ha cambiado nada`); const text = await r.text(); JSON.parse(text); mkdirSync(dir, { recursive: true }); writeFileSync(file, text);
   }
   const data = JSON.parse(readFileSync(file, 'utf8')) as { osm3s: { timestamp_osm_base: string }; elements: Element[] };
-  const { place, reach } = furnish(convert(data.elements, { ...VALENCIA, date: data.osm3s.timestamp_osm_base.slice(0, 10) })), arena = makePlace(place), out = join(root, 'assets/valencia.json');
+  const { place, reach } = furnish(convert(data.elements, { ...VALENCIA, garden: { ...GARDEN, pieces: layout(join(root, 'assets/source/street/JardinGeneralitat.glb')) }, date: data.osm3s.timestamp_osm_base.slice(0, 10) })), arena = makePlace(place), out = join(root, 'assets/valencia.json');
   writeFileSync(out, JSON.stringify(place) + '\n');
   for (const e of data.elements) if (e.tags?.tunnel || e.tags?.bridge) { const g = e.geometry?.[0]; if (g && Math.abs(g.lat - c.lat) * 110950 < VALENCIA.half && Math.abs(g.lon - c.lon) * 85900 < VALENCIA.half) console.log('se deja fuera', e.id, e.tags.tunnel ? 'un paso cubierto' : 'un puente'); }
   console.log(`${place.solids.length} cuerpos, ${place.solids.filter(s => s.play).length} en juego y ${arena.blocks!.length} bloques; ${place.guessed} edificios sin altura conocida; se llega al ${(reach * 100).toFixed(1)} % de los puntos; ${(readFileSync(out).length / 1e3).toFixed(0)} kB`);

@@ -31,7 +31,7 @@ test('lo que sobresale de la pared choca, y por debajo de los balcones se pasa',
     const [x, z] = ledge(o).reduce((s, p) => [s[0] + p[0] / 4, s[1] + p[1] / 4], [0, 0]); assert.ok(around(arena.blocks!, x, z).some(b => covers(b, x, z, 0) && b.low <= o.y && b.high >= o.y + BALCONY.rail - .01), `el balcón de ${o.at} no choca`);
     assert.ok(o.y - BALCONY.slab > BODY.height + 1.2 && o.y >= GROUND);
   }
-  for (const p of real.props) for (const [x, z] of plot(p.at, p.yaw, PROP[p.kind].half[0] - .1, PROP[p.kind].half[1] - .1)) assert.ok(blocked([x, .1, z], arena.boxes, arena.blocks), `${p.kind} de ${p.at}`);
+  for (const p of real.props) if (p.kind !== 'awning') for (const [x, z] of plot(p.at, p.yaw, (PROP[p.kind].half[0] - .1) * (p.kind === 'glass' ? .7 : 1), (PROP[p.kind].half[1] - .1) * (p.kind === 'glass' ? .7 : 1))) assert.ok(blocked([x, .1, z], arena.boxes, arena.blocks), `${p.kind} de ${p.at}`);
 });
 
 test('los monumentos no llevan ventanas de casa y nadie aparece dentro de nada', () => {

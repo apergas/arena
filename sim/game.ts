@@ -60,13 +60,13 @@ const pierce = (o: Vec, d: Vec, b: Block, reach: number): { t: number; normal: V
 export const wall = (o: Vec, d: Vec, boxes: Box[], reach: number, blocks: Block[] = []): { t: number; normal: Vec | null } => {
   let t = reach, normal: Vec | null = null;
   for (const b of boxes) { const e = enter(o, d, b.min, b.max); if (e && e.t < t) { t = e.t; normal = [0, 0, 0]; if (e.axis >= 0) normal[e.axis] = -Math.sign(d[e.axis]!); } }
-  if (blocks.length) along(blocks, o, d, t, b => { const e = pierce(o, d, b, t); if (e && e.t < t) { t = e.t; normal = e.normal; } return t; });
+  if (blocks.length) along(blocks, o, d, t, b => { if (b.kind === 'bars') return t; const e = pierce(o, d, b, t); if (e && e.t < t) { t = e.t; normal = e.normal; } return t; });
   return { t, normal };
 };
 const clear = (a: Vec, b: Vec, { boxes, blocks }: Arena): boolean => { const d = b.map((v, i) => v - a[i]!) as Vec, n = Math.hypot(...d); if (n < 1e-6) return true; const u = d.map(v => v / n) as Vec;
   // Basta con encontrar un muro en medio, no el más cercano.
   if (boxes.some(b => { const e = enter(a, u, b.min, b.max); return e !== null && e.t < n; })) return false;
-  let free = true; if (blocks?.length) along(blocks, a, u, n, b => { const e = pierce(a, u, b, n); if (!e || e.t >= n) return n; free = false; return -1; }); return free;
+  let free = true; if (blocks?.length) along(blocks, a, u, n, b => { if (b.kind === 'bars') return n; const e = pierce(a, u, b, n); if (!e || e.t >= n) return n; free = false; return -1; }); return free;
 };
 /** Si de los ojos de uno al pecho o a la cabeza del otro no hay nada en medio. */
 export const sees = (g: Game, a: Fighter, b: Fighter): boolean => { const [x, y, z] = b.body.pos, o = eyeOf(a); return clear(o, [x, y + 1.1, z], g.arena) || clear(o, [x, y + 1.65, z], g.arena); };

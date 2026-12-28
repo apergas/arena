@@ -2,7 +2,7 @@
 import type { Block, Box, Kind, Vec } from '../sim/map.ts';
 
 export type Surface = 'concrete' | 'metal' | 'wood';
-const SURFACE: Record<Kind, Surface> = { floor: 'concrete', wall: 'concrete', low: 'metal', high: 'metal', step: 'metal', crate: 'wood', house: 'concrete', stone: 'concrete', fence: 'metal', hedge: 'wood', trunk: 'wood' };
+const SURFACE: Record<Kind, Surface> = { floor: 'concrete', wall: 'concrete', low: 'metal', high: 'metal', step: 'metal', crate: 'wood', bars: 'metal', house: 'concrete', stone: 'concrete', fence: 'metal', hedge: 'wood', trunk: 'wood' };
 /** Qué se dibuja en cada caja suelta: contenedor, bidones, el cofre de encima de un contenedor o caja de madera. */
 export const crateOf = (b: Box): 'container' | 'drums' | 'case' | 'planks' | null => {
   if (b.kind !== 'crate') return null; const [x, y, z] = b.max.map((v, i) => v - b.min[i]!) as Vec;
