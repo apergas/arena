@@ -15,7 +15,7 @@ test('todo recurso consta en LICENCIAS.md con la huella del fichero que hay', ()
 test('el soldado trae todos los movimientos y no pesa de más', () => {
   const b = readFileSync(join(root, 'soldier.glb')), j = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString()) as { animations: { name: string }[]; accessors: { count: number }[]; materials: { emissiveTexture?: object }[]; meshes: { primitives: { indices: number }[] }[] };
   const names = j.animations.map(a => a.name);
-  for (const n of ['Idle_Loop', 'Walk_Loop', 'Jog_Fwd_Loop', 'Sprint_Loop', 'Jump_Start', 'Jump_Loop', 'Jump_Land', 'Pistol_Idle_Loop', 'Pistol_Shoot', 'Pistol_Aim_Up', 'Pistol_Aim_Neutral', 'Pistol_Aim_Down', 'Hit_Chest', 'Hit_Head', 'Death01']) assert.ok(names.includes(n), `falta ${n}`);
+  for (const n of ['Idle_Loop', 'Walk_Loop', 'Jog_Fwd_Loop', 'Sprint_Loop', 'Jump_Start', 'Jump_Loop', 'Jump_Land', 'Pistol_Idle_Loop', 'Pistol_Shoot', 'Pistol_Aim_Up', 'Pistol_Aim_Neutral', 'Pistol_Aim_Down', 'Long_Aim_Up', 'Long_Aim_Neutral', 'Long_Aim_Down', 'Hit_Chest', 'Hit_Head', 'Death01']) assert.ok(names.includes(n), `falta ${n}`);
   const parts = j.meshes.flatMap(m => m.primitives); assert.ok(parts.reduce((n, p) => n + j.accessors[p.indices]!.count / 3, 0) <= 20000); assert.ok(j.materials.some(m => m.emissiveTexture), 'falta la máscara de equipo'); assert.ok(b.length < 4e6);
 });
 
