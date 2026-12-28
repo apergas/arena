@@ -1,10 +1,8 @@
 # Cambios
 
-## Sin publicar
+## 0.8.1 (2026-12-28)
 
-### Corregido
-
-- En Valencia, las casas que OpenStreetMap describe por partes salían a franjas de colores y sin ventanas. Ahora cada una lleva un solo color, con ventanas en los miradores y puertas y rejas en la planta baja.
+- **Fachadas corregidas**: en Valencia, las casas que OpenStreetMap describe por partes salían a franjas de colores y sin ventanas. Ahora cada una lleva un solo color, con ventanas en los miradores y puertas y rejas en la planta baja.
 
 ## 0.8.0 (2026-12-28)
 
