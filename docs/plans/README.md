@@ -14,4 +14,4 @@ Cada paso acaba en algo que se puede jugar, y se para para que el usuario lo pru
 | 6 | Formas redondeadas. [Diseño](../specs/2026-12-28-formas-redondeadas.md) y [plan](2026-12-28-plan-6-formas-redondeadas.md) | `v0.6.0` | Hecho |
 | 7 | Tres personajes. [Diseño](../specs/2026-12-28-personajes.md) y [plan](2026-12-28-plan-7-personajes.md) | `v0.7.0` | Hecho |
 | 8 | Valencia: un segundo mapa, sacado de la ciudad real. [Diseño](../specs/2026-12-28-valencia.md) y [plan](2026-12-28-plan-8-valencia.md) | `v0.8.0` | Hecho |
-| 9 | Relieve en Valencia: fachadas, Palau, l'Almoina y los modelos del usuario (jardín, contenedores y terrazas). [Diseño](../specs/2026-12-28-relieve-valencia.md) y [plan](2026-12-28-plan-9-relieve-valencia.md) | `v0.9.0` | En curso |
+| 9 | Relieve en Valencia: fachadas, Palau, l'Almoina y los modelos del usuario (jardín, contenedores y terrazas). [Diseño](../specs/2026-12-28-relieve-valencia.md) y [plan](2026-12-28-plan-9-relieve-valencia.md) | `v0.9.0` | Hecho |

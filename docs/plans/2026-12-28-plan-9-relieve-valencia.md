@@ -22,8 +22,8 @@
 - [x] **Paso 2:** el jardín, los contenedores, las terrazas y los toldos en el mapa, con sus choques y la reja que deja ver.
 - [x] **Paso 3:** dibujarlos, con el detalle de las plantas según la distancia (`view/herd.ts`).
 - [x] **Paso 4:** los bots, sin atascos en 108 partidas; la nave, idéntica.
-- [ ] **Parada:** el usuario lo prueba.
+- [x] **Parada:** el usuario lo prueba.
 
 ### Tarea 4: versión 0.9.0
 
-- [ ] **Paso 1:** con el visto bueno del usuario, documentos, versión, `main` y etiqueta.
+- [x] **Paso 1:** con el visto bueno del usuario, documentos, versión, `main` y etiqueta.
