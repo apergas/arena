@@ -2,6 +2,14 @@
 
 ## Sin publicar
 
+## 0.5.0 (2026-12-28)
+
+- **Ametralladora y escopeta**, que se recogen del mapa: dos ametralladoras en los balcones bajos y dos escopetas en el suelo. La ametralladora dispara muy seguido y se abre en ráfagas largas; la escopeta lanza diez perdigones y manda de cerca.
+- **Se lleva la pistola y otra arma.** Se alterna con Q o con la rueda, y con E se cambia por la que hay en el suelo. Al quedarse sin balas o al morir se pierde; la pistola sigue sin límite.
+- **El arma y sus balas** se ven abajo a la derecha.
+- **Los bots** también las recogen: la ametralladora, en ráfagas; la escopeta, solo de cerca. Se ve en sus manos el arma que llevan.
+- **Modelos, brazos y sonido propios** de cada arma. La escopeta se bombea entre tiros y echa cartuchos rojos.
+
 ## 0.4.0 (2026-12-27)
 
 - **Soldados realistas** en vez de muñecos de cajas: andan, corren, saltan, apuntan, acusan los tiros y caen.
