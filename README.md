@@ -80,6 +80,7 @@ La etiqueta anotada `vX.Y.Z` es la referencia de cada versión. Cada paso que se
 | `v0.6.0` | Lo mismo, con la nave y sus objetos redondeados |
 | `v0.7.0` | Tres rivales distintos, uno por personaje |
 | `v0.8.0` | Valencia, un segundo mapa sacado de la ciudad real |
+| `v0.8.1` | Lo mismo, con las fachadas de varias partes corregidas |
 
 Cómo sale una versión:
 
