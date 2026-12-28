@@ -1,4 +1,5 @@
 /** Por dónde se puede ir: puntos cada metro y medio y, entre ellos, solo los pasos que un cuerpo de verdad consigue dar. */
+import { around, covers } from './blocks.ts';
 import type { Arena, Vec } from './map.ts';
 import { blocked, makeBody, move } from './move.ts';
 
@@ -8,11 +9,12 @@ export interface Nav { at: Vec[]; links: Link[][] }
 const GAP = 1.5, UP = 1.3;
 
 export const makeNav = (arena: Arena): Nav => {
-  const at: Vec[] = [], cells = new Map<string, number[]>(), n = Math.floor((arena.half - .5) / GAP);
+  const blocks = arena.blocks ?? [], at: Vec[] = [], cells = new Map<string, number[]>(), n = Math.floor((arena.half - .5) / GAP);
   for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) {
     const x = i * GAP, z = j * GAP, here: number[] = [];
-    for (const y of new Set(arena.boxes.filter(b => x > b.min[0] && x < b.max[0] && z > b.min[2] && z < b.max[2] && b.max[1] < arena.top).map(b => b.max[1]))) {
-      const p: Vec = [x, y + .001, z]; if (!blocked(p, arena.boxes)) { here.push(at.length); at.push(p); }
+    const tops = arena.boxes.filter(b => x > b.min[0] && x < b.max[0] && z > b.min[2] && z < b.max[2] && b.max[1] < arena.top).map(b => b.max[1]).concat(blocks.length ? around(blocks, x, z).filter(b => b.walk && covers(b, x, z, 0)).map(b => b.high) : []);
+    for (const y of new Set(tops)) {
+      const p: Vec = [x, y + .001, z]; if (!blocked(p, arena.boxes, blocks)) { here.push(at.length); at.push(p); }
     }
     cells.set(`${i},${j}`, here);
   }
@@ -24,8 +26,19 @@ export const makeNav = (arena: Arena): Nav => {
       const tries = b[1] - a[1] > .8 ? [true] : b[1] - a[1] > .3 ? [false, true] : [false];
       for (const jump of tries) { const link = attempt(nav, arena, a, m, jump); if (link) { nav.links[k]!.push(link); break; } }
     }
+    // En la calle hay setos y muretes: donde andando no se pasa, se prueba a saltar, también hasta el punto siguiente.
+    if (blocks.length) for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) if (di || dj) {
+      const flat = (s: number): number | undefined => (cells.get(`${i + di * s},${j + dj * s}`) ?? []).find(m => Math.abs(nav.at[m]![1] - a[1]) < .3), one = flat(1); if (one !== undefined && nav.links[k]!.some(l => l.to === one)) continue;
+      for (const m of [one, flat(2)]) if (m !== undefined) { const link = attempt(nav, arena, a, m, true); if (link) { nav.links[k]!.push(link); break; } }
+    }
   });
-  return nav;
+  return blocks.length && arena.spawns.length ? prune(nav, arena.spawns[0]!.at) : nav;
+};
+
+/** Deja solo los puntos a los que se llega: en una ciudad hay parterres y patios cerrados, y nadie debe intentar ir. */
+const prune = (nav: Nav, from: Vec): Nav => {
+  const { cost } = survey(nav, nearest(nav, from)), name = new Map<number, number>(); nav.at.forEach((_, i) => { if (Number.isFinite(cost[i]!)) name.set(i, name.size); });
+  return { at: nav.at.filter((_, i) => name.has(i)), links: nav.links.filter((_, i) => name.has(i)).map(l => l.map(k => ({ ...k, to: name.get(k.to)!, via: name.get(k.via) ?? name.get(k.to)! }))) };
 };
 
 /** Da el paso con el movimiento del juego. Si pisa una plataforma o se tira de un borde, lleva a donde caiga. */

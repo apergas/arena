@@ -1,6 +1,7 @@
 /** Lo que salta con cada tiro y cada caída: humo, polvo, chispas, astillas, casquillos, cartuchos y agujeros. */
 import * as T from 'three';
-import type { Box, Vec } from '../sim/map.ts';
+import { around, covers, exit } from '../sim/blocks.ts';
+import type { Block, Box, Vec } from '../sim/map.ts';
 import { flame } from './hands.ts';
 import type { Surface } from './surface.ts';
 
@@ -23,7 +24,7 @@ const hole = (metal: boolean): T.Texture => canvas(64, g => {
   blob(g, 32, 32, metal ? 9 : 13, [[0, 'rgba(6,6,7,1)'], [.6, 'rgba(10,10,11,.95)'], [1, 'rgba(12,12,13,0)']]);
 });
 
-export const makeEffects = (scene: T.Scene, boxes: Box[]): Effects => {
+export const makeEffects = (scene: T.Scene, boxes: Box[], blocks: Block[] = []): Effects => {
   const m = new T.Matrix4(), q = new T.Quaternion(), v = new T.Vector3(), w = new T.Vector3(), tint = new T.Color(), none = new T.Matrix4().makeScale(0, 0, 0);
   /** Reserva fija: disparar no crea nada. */
   const pool = (count: number, shape: T.BufferGeometry, skin: T.Material, shadow = false) => {
@@ -56,6 +57,10 @@ export const makeEffects = (scene: T.Scene, boxes: Box[]): Effects => {
       const { pos: p } = b; if (p.x <= o.min[0] || p.x >= o.max[0] || p.y <= o.min[1] || p.y >= o.max[1] || p.z <= o.min[2] || p.z >= o.max[2]) continue;
       let axis = 0, far = Infinity, to = 0; for (let i = 0; i < 3; i++) for (const e of [o.min[i]!, o.max[i]!]) { const d = Math.abs(p.getComponent(i) - e); if (d < far) { far = d; axis = i; to = e; } }
       p.setComponent(axis, to); const out = -b.vel.getComponent(axis) * b.bounce; b.vel.multiplyScalar(.65); b.vel.setComponent(axis, out); b.spin.multiplyScalar(.5); if (axis === 1 && Math.abs(out) < .5) { b.vel.set(0, 0, 0); b.fall = 0; b.spin.set(0, 0, 0); } return true;
+    }
+    if (blocks.length) for (const o of around(blocks, b.pos.x, b.pos.z)) {
+      if (b.pos.y <= o.low || b.pos.y >= o.high || !covers(o, b.pos.x, b.pos.z, 0)) continue; const e = exit(o, b.pos.x, b.pos.z, 0); if (!e) continue;
+      b.pos.x += e.x * e.far; b.pos.z += e.z * e.far; const into = b.vel.x * e.x + b.vel.z * e.z; if (into < 0) { b.vel.x -= e.x * into * (1 + b.bounce); b.vel.z -= e.z * into * (1 + b.bounce); } return true;
     }
     return false;
   };

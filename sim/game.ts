@@ -3,7 +3,7 @@ import { hear, makeMind, think } from './bot.ts';
 import type { Level, Mind } from './bot.ts';
 import { FULL, collect, makeItems, restock } from './items.ts';
 import type { Item, ItemKind } from './items.ts';
-import type { Arena, Box, Vec } from './map.ts';
+import type { Arena, Block, Box, Vec } from './map.ts';
 import { BODY, TICK, makeBody, move } from './move.ts';
 import type { Body, Input } from './move.ts';
 import type { Nav } from './nav.ts';
@@ -43,14 +43,29 @@ const enter = (o: Vec, d: Vec, min: Vec, max: Vec): { t: number; axis: number } 
   }
   return { t, axis };
 };
-export const wall = (o: Vec, d: Vec, boxes: Box[], reach: number): { t: number; normal: Vec | null } => {
-  let t = reach, normal: Vec | null = null;
-  for (const b of boxes) { const e = enter(o, d, b.min, b.max); if (e && e.t < t) { t = e.t; normal = [0, 0, 0]; if (e.axis >= 0) normal[e.axis] = -Math.sign(d[e.axis]!); } }
+/** Lo mismo con un muro torcido: el último lado que cruza al entrar es la cara en la que da. */
+const pierce = (o: Vec, d: Vec, b: Block, reach: number): { t: number; normal: Vec } | null => {
+  const e = enter(o, d, b.min, b.max); if (!e || e.t > reach) return null;
+  let t = 0, end = Infinity, normal: Vec = [0, 0, 0];
+  const cut = (into: number, room: number, x: number, y: number, z: number): boolean => {
+    if (Math.abs(into) < 1e-9) return room >= 0; const k = room / into; if (into < 0) { if (k > t) { t = k; normal = [x, y, z]; } } else end = Math.min(end, k); return t <= end;
+  };
+  if (!cut(d[1], b.high - o[1], 0, 1, 0) || !cut(-d[1], o[1] - b.low, 0, -1, 0)) return null;
+  for (const s of b.sides) if (!cut(d[0] * s.x + d[2] * s.z, s.at - o[0] * s.x - o[2] * s.z, s.x, 0, s.z)) return null;
   return { t, normal };
 };
-const clear = (a: Vec, b: Vec, boxes: Box[]): boolean => { const d = b.map((v, i) => v - a[i]!) as Vec, n = Math.hypot(...d); return n < 1e-6 || wall(a, d.map(v => v / n) as Vec, boxes, n).t >= n; };
+export const wall = (o: Vec, d: Vec, boxes: Box[], reach: number, blocks: Block[] = []): { t: number; normal: Vec | null } => {
+  let t = reach, normal: Vec | null = null;
+  for (const b of boxes) { const e = enter(o, d, b.min, b.max); if (e && e.t < t) { t = e.t; normal = [0, 0, 0]; if (e.axis >= 0) normal[e.axis] = -Math.sign(d[e.axis]!); } }
+  for (const b of blocks) { const e = pierce(o, d, b, t); if (e && e.t < t) { t = e.t; normal = e.normal; } }
+  return { t, normal };
+};
+const clear = (a: Vec, b: Vec, { boxes, blocks }: Arena): boolean => { const d = b.map((v, i) => v - a[i]!) as Vec, n = Math.hypot(...d); if (n < 1e-6) return true; const u = d.map(v => v / n) as Vec;
+  // Basta con encontrar un muro en medio, no el más cercano.
+  return !boxes.some(b => { const e = enter(a, u, b.min, b.max); return e !== null && e.t < n; }) && !blocks?.some(b => { const e = pierce(a, u, b, n); return e !== null && e.t < n; });
+};
 /** Si de los ojos de uno al pecho o a la cabeza del otro no hay nada en medio. */
-export const sees = (g: Game, a: Fighter, b: Fighter): boolean => { const [x, y, z] = b.body.pos, o = eyeOf(a); return clear(o, [x, y + 1.1, z], g.arena.boxes) || clear(o, [x, y + 1.65, z], g.arena.boxes); };
+export const sees = (g: Game, a: Fighter, b: Fighter): boolean => { const [x, y, z] = b.body.pos, o = eyeOf(a); return clear(o, [x, y + 1.1, z], g.arena) || clear(o, [x, y + 1.65, z], g.arena); };
 
 const appear = (g: Game, f: Fighter): void => {
   // Lo más lejos posible de los demás, con algo de azar para que no sea siempre el mismo sitio.
@@ -59,7 +74,7 @@ const appear = (g: Game, f: Fighter): void => {
   f.body = makeBody(best.at); f.before = [...best.at]; f.look = best.yaw; f.pitch = 0; f.health = HEALTH; f.armour = 0; f.dead = 0; f.arms = makeArms(); if (f.mind) f.mind = makeMind(f.mind.level); g.news.push({ type: 'spawn', who: f.id });
 };
 export const makeGame = (arena: Arena, nav: Nav, bots: { name: string; level: Level }[], seed: number, player: string | null = 'Tú'): Game => {
-  const g: Game = { arena, nav, fighters: [], items: makeItems(), news: [], seed };
+  const g: Game = { arena, nav, fighters: [], items: makeItems(arena.items), news: [], seed };
   const add = (name: string, mind: Mind | null): void => { const f: Fighter = { id: g.fighters.length, name, mind, big: mind !== null, body: makeBody([0, 0, 0]), before: [0, 0, 0], look: 0, pitch: 0, health: HEALTH, armour: 0, shots: 0, hits: 0, arms: makeArms(), dead: 1, kills: 0, deaths: 0 }; appear(g, f); g.fighters.push(f); };
   if (player !== null) add(player, null); for (const b of bots) add(b.name, makeMind(b.level));
   return g;
@@ -70,7 +85,7 @@ export const hurt = (f: Fighter, damage: number): void => { const soak = Math.mi
 
 /** Hasta dónde llega un tiro desde `o` hacia `d`. */
 const trace = (g: Game, f: Fighter, o: Vec, d: Vec): Ray => {
-  const stop = wall(o, d, g.arena.boxes, REACH); let t = stop.t, hit: Fighter | null = null, head = false;
+  const stop = wall(o, d, g.arena.boxes, REACH, g.arena.blocks); let t = stop.t, hit: Fighter | null = null, head = false;
   for (const e of g.fighters) if (e !== f && !e.dead) {
     const [x, y, z] = e.body.pos, tall = e.big ? BIG.tall : 1, wide = e.big ? BIG.wide : 1, w = BODY.half * wide, face = FACE * wide, neck = y + (e.big ? BIG.neck : NECK);
     const a = enter(o, d, [x - w, y, z - w], [x + w, neck, z + w]), b = enter(o, d, [x - face, neck, z - face], [x + face, y + (BODY.height + .04) * tall, z + face]);

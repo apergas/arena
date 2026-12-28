@@ -11,6 +11,7 @@ Los originales se descargan en `assets/source/`, que no se guarda en git. Aquí 
 | `items.glb` | Botiquín y chaleco propios, con `scripts/sculta/items.sculta` | Proyecto Arena | Propio | 2026-12-27 | 0caa8368c0873d96 |
 | `props.glb` | Cajas, contenedores, plataformas, focos, rejillas y abrazaderas propios, con `scripts/sculta/props.sculta` | Proyecto Arena | Propio | 2026-12-27 | 3fc297325758ae99 |
 | `light.jpg` | Luz calculada con `scripts/atlas.ts` y `scripts/blender/light.py` | Proyecto Arena | Propio | 2026-12-27 | 2e7121dde47e1ea0 |
+| `valencia.json` | Edificios, calles, árboles y farolas de [OpenStreetMap](https://www.openstreetmap.org/copyright), con `scripts/place.ts` | © OpenStreetMap contributors | ODbL 1.0; este fichero se publica con esa misma licencia | 2026-12-28 | 438a938ba16b81b3 |
 | `map/floor_map.jpg` | [concrete_floor_02](https://polyhaven.com/a/concrete_floor_02), con `scripts/maps.py` | Poly Haven | CC0 1.0 | 2026-12-27 | 46dfd01b48e0a8c3 |
 | `map/floor_normal.jpg` | [concrete_floor_02](https://polyhaven.com/a/concrete_floor_02), con `scripts/maps.py` | Poly Haven | CC0 1.0 | 2026-12-27 | 5ac0d4801f0219c4 |
 | `map/floor_arm.jpg` | [concrete_floor_02](https://polyhaven.com/a/concrete_floor_02), con `scripts/maps.py` | Poly Haven | CC0 1.0 | 2026-12-27 | 09684e2361eda0f6 |

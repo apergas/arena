@@ -13,3 +13,4 @@ Cada paso acaba en algo que se puede jugar, y se para para que el usuario lo pru
 | 5 | Ametralladora y escopeta. [Diseño](../specs/2026-12-27-armas.md) y [plan](2026-12-27-plan-5-armas.md) | `v0.5.0` | Hecho |
 | 6 | Formas redondeadas. [Diseño](../specs/2026-12-28-formas-redondeadas.md) y [plan](2026-12-28-plan-6-formas-redondeadas.md) | `v0.6.0` | Hecho |
 | 7 | Tres personajes. [Diseño](../specs/2026-12-28-personajes.md) y [plan](2026-12-28-plan-7-personajes.md) | `v0.7.0` | Hecho |
+| 8 | Valencia: un segundo mapa, sacado de la ciudad real. [Diseño](../specs/2026-12-28-valencia.md) y [plan](2026-12-28-plan-8-valencia.md) | `v0.8.0` | En curso: hechas las tareas 1 y 2, por probar |
