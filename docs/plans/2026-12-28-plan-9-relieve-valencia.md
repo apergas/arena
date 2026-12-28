@@ -35,4 +35,4 @@
 - [x] **Paso 3:** `view/fountain.ts`: el agua en marcha. Los hilos de la cascada pasan a ser un dibujo que baja; las láminas ondean, la espuma hierve y cada chorro levanta ondas.
 - [x] **Paso 4:** los choques, en `sim/place.ts`: vaso, agua que se vadea, anillo, pedestal y figuras. `tests/fountain.test.ts` comprueba que encajan con lo que se ve.
 - [x] **Paso 5:** 72 partidas de bots sin atascos, la nave idéntica, 60 imágenes por segundo y 3,8 s hasta poder jugar.
-- [ ] **Parada:** el usuario lo prueba.
+- [x] **Parada:** el usuario da el visto bueno; sale en la 0.9.2.

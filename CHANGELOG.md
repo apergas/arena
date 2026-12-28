@@ -1,5 +1,10 @@
 # Cambios
 
+## 0.9.2 (2026-12-28)
+
+- **Fuente del Turia nueva** en la plaza de Valencia: el río con su cuerno de la abundancia, las ocho acequias con su nombre y el agua en movimiento. Se puede vadear, y al pedestal se sube de un salto.
+- Tres botiquines de Valencia cambian de sitio.
+
 ## 0.9.1 (2026-12-28)
 
 - **Tiendas con sentido**: en Valencia, los locales con terraza son orxateria, café u horno, y ya no hay orxateria sin terraza ni mesas sueltas en medio de la calle.
