@@ -1,5 +1,11 @@
 # Cambios
 
+## Sin publicar
+
+### Corregido
+
+- En Valencia, las casas que OpenStreetMap describe por partes salían a franjas de colores y sin ventanas. Ahora cada una lleva un solo color, con ventanas en los miradores y puertas y rejas en la planta baja.
+
 ## 0.8.0 (2026-12-28)
 
 - **Valencia**, un segundo mapa: la plaza de la Virgen y sus calles, con el trazado de OpenStreetMap. Fachadas con balcones, naranjos, terrazas, cielo de tarde y sonido de calle. Con la catedral, el Micalet, la basílica, el Palau de la Generalitat y la fuente del Turia sobre su planta real. Se elige en el menú.

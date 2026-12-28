@@ -9,7 +9,7 @@ import { makeNav, nearest, survey } from '../sim/nav.ts';
 import { makePlace } from '../sim/place.ts';
 import { PLINTH, PROP, plot } from '../sim/place.ts';
 import type { Mark, Place, Prop, Solid } from '../sim/place.ts';
-import { edgesOf } from '../sim/facade.ts';
+import { edgesOf, seedOf } from '../sim/facade.ts';
 
 type Ring = [number, number][];
 interface Geo { lat: number; lon: number }
@@ -105,7 +105,15 @@ export const convert = (all: Element[], plan: Plan): Place => {
     if (known !== null && known <= TERRACE.under && floor(t) === 0) { add([rings[0]!], 0, TERRACE.high, kind); continue; }
     if (t.building === 'roof') add(rings, Math.max(2.6, (known ?? 3) - .3), known ?? 3, kind); else add(rings, floor(t), known ?? (3 + Math.floor(dice(e.id, seed) * 3)) * FLOOR, kind, plain, SEEN[e.id]?.tone, MARKS[e.id]?.mark);
   }
+  const whole = solids.filter(s => !s.plain);
   for (const p of parts) if (p.high !== null && !TWICE.includes(p.id)) { const within = (list: Ring[]): boolean => list.some(r => inside(r, ...mid(p.rings[0]!))); add(p.rings, p.low, p.high, within(stone) ? 'stone' : 'house', within(holy), undefined, MARKS[p.id]?.mark); }
+  // Las partes de una casa comparten número con su contorno, para que no parezcan casas distintas.
+  // Si una parte ocupa dos contornos, los dos son el mismo edificio.
+  const share = (p: Ring, w: Ring): number => { const [a, b, c, d] = span(p); let all = 0, both = 0; for (let i = 0; i < 20; i++) for (let j = 0; j < 20; j++) { const x = a + (b - a) * (i + .5) / 20, z = c + (d - c) * (j + .5) / 20; if (inside(p, x, z)) { all++; if (inside(w, x, z)) both++; } } return all ? both / all : 0; };
+  for (const p of solids) if (!p.plain && !whole.includes(p)) {
+    const on = whole.filter(w => touches(w.rings[0]!, half + far) && share(p.rings[0]!, w.rings[0]!) > .1); if (!on.length) continue;
+    const had = new Set(on.flatMap(w => w.home ?? [])), home = on.find(w => w.home !== undefined)?.home ?? seedOf({ rings: on[0]!.rings }); for (const s of solids) if (s.home !== undefined && had.has(s.home) || s === p || on.includes(s)) s.home = home;
+  }
   carve(solids);
   for (const e of list) {
     const t = e.tags; if (!t) continue;
