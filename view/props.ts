@@ -34,8 +34,11 @@ const BOARDS = 9, SEAM = 62 / 1024;
 /** El modelo de una caja o de un contenedor en el sitio de su caja: con la luz ya calculada para ella y lo hundido, más oscuro. */
 export const fitCrate = (root: T.Object3D, b: Shell, span: number, patch: (face: number) => Patch): T.BufferGeometry => {
   // El gemelo del otro lado del mapa va girado media vuelta, como todo lo demás.
-  const joined = mergeGeometries(partsOf(root, crateModel(b)).map(p => p.shape)), mid = b.min.map((v, i) => (v + b.max[i]!) / 2), twin = mid[0]! < 0; if (twin) joined.rotateY(Math.PI); joined.translate(mid[0]!, b.min[1], mid[2]!);
-  const g = joined.toNonIndexed(), at = g.attributes.position as T.BufferAttribute, uv = new Float32Array(at.count * 2), uv1 = new Float32Array(at.count * 2), colour = new Float32Array(at.count * 3);
+  const joined = mergeGeometries(partsOf(root, crateModel(b)).map(p => p.shape)), mid = b.min.map((v, i) => (v + b.max[i]!) / 2); if (mid[0]! < 0) joined.rotateY(Math.PI); return clad(joined.translate(mid[0]!, b.min[1], mid[2]!), b, span, patch);
+};
+/** Da a una malla, que ya está en su sitio, la textura y la luz de la caja que sustituye. Si trae color, lo oscurece donde se hunde. */
+export const clad = (joined: T.BufferGeometry, b: Shell, span: number, patch: (face: number) => Patch, round = false): T.BufferGeometry => {
+  const g = joined.index ? joined.toNonIndexed() : joined, own = g.attributes.color, at = g.attributes.position as T.BufferAttribute, uv = new Float32Array(at.count * 2), uv1 = new Float32Array(at.count * 2), other = new Float32Array(at.count * 3), smooth = g.attributes.normal!, colour = new Float32Array(at.count * 3);
   const p = new T.Vector3(), q = new T.Vector3(), r = new T.Vector3(), n = new T.Vector3(), side = new T.Vector3(), wood = b.skin === 'planks';
   /** Lo hundido que está un punto respecto a una cara: +x, -x, +y, -y, +z, -z. */
   const deep = (v: T.Vector3, face: number): number => { const a = face >> 1, x = v.getComponent(a); return face % 2 ? x - b.min[a]! : b.max[a]! - x; };
@@ -47,19 +50,21 @@ export const fitCrate = (root: T.Object3D, b: Shell, span: number, patch: (face:
       const middle = new T.Vector3().fromBufferAttribute(at, i).addScaledVector(q, 1 / 3).addScaledVector(r, 1 / 3);
       // Coge la luz de la cara que tiene más cerca y más de frente. La de abajo no la ve nadie.
       let face = 2, best = -Infinity; for (const f of [0, 1, 2, 4, 5]) { const s = n.getComponent(f >> 1) * (f % 2 ? -1 : 1) - deep(middle, f) * 3; if (s > best) { best = s; face = f; } }
-      const light = patch(face), axis = n.toArray().reduce((m, v, k, a) => Math.abs(v) > Math.abs(a[m]!) + 1e-6 ? k : m, 0);
+      // En lo redondo, un costado coge la luz de dos caras y pasa poco a poco de una a otra.
+      let next = -1; if (round) { const s = [0, 1, 2].map(k => smooth.getX(i + k)).reduce((a, b) => a + b), t = [0, 1, 2].map(k => smooth.getZ(i + k)).reduce((a, b) => a + b); if (n.y > .7) face = 2; else { face = s < 0 ? 1 : 0; next = t < 0 ? 5 : 4; } }
+      const axis = n.toArray().reduce((m, v, k, a) => Math.abs(v) > Math.abs(a[m]!) + 1e-6 ? k : m, 0);
       if (wood) side.crossVectors(n, long).normalize();
       for (let k = i; k < i + 3; k++) {
         const v = new T.Vector3().fromBufferAttribute(at, k), part = (a: number): number => Math.min(1, Math.max(0, (v.getComponent(a) - b.min[a]!) / (b.max[a]! - b.min[a]!)));
-        const [s, t] = face < 2 ? [face ? part(2) : 1 - part(2), part(1)] : face === 2 ? [part(0), 1 - part(2)] : [face === 4 ? part(0) : 1 - part(0), part(1)];
-        uv1[k * 2] = light.u + s * light.w; uv1[k * 2 + 1] = light.v + t * light.h;
-        const near = Math.min(...[0, 1, 2, 4, 5].map(f => Math.max(0, deep(v, f)))), shade = wood ? 1 - .72 * Math.min(1, near / .036) ** 1.5 : 1 - .34 * Math.min(1, near / .05); colour.fill(shade, k * 3, k * 3 + 3);
+        const spot = (face: number): [number, number] => { const l = patch(face), [s, t] = face < 2 ? [face ? part(2) : 1 - part(2), part(1)] : face === 2 ? [part(0), 1 - part(2)] : [face === 4 ? part(0) : 1 - part(0), part(1)]; return [l.u + s * l.w, l.v + t * l.h]; };
+        uv1.set(spot(face), k * 2); if (next >= 0) { const nx = smooth.getX(k) ** 2, nz = smooth.getZ(k) ** 2; other.set([...spot(next), nz / Math.max(1e-6, nx + nz)], k * 3); }
+        const near = Math.min(...[0, 1, 2, 4, 5].map(f => Math.max(0, deep(v, f)))), shade = wood ? 1 - .72 * Math.min(1, near / .036) ** 1.5 : 1 - .34 * Math.min(1, near / .05); for (const c of [0, 1, 2]) colour[k * 3 + c] = shade * (own ? own.getComponent(k, c) : 1);
         if (wood) { v.sub(p.copy(centre)); const across = Math.min(.46, Math.max(-.46, v.dot(side) / (span / BOARDS))); uv[k * 2] = SEAM + (piece * 4 % BOARDS + .5 + across) / BOARDS; uv[k * 2 + 1] = v.dot(long) / span + piece * .37; }
         else { const x = v.x - b.min[0], y = v.y - b.min[1], z = v.z - b.min[2]; uv[k * 2] = (axis === 0 ? z : x) / span; uv[k * 2 + 1] = (axis === 1 ? z : y) / span; }
       }
     }
   });
-  g.setAttribute('uv', new T.BufferAttribute(uv, 2)); g.setAttribute('uv1', new T.BufferAttribute(uv1, 2)); g.setAttribute('color', new T.BufferAttribute(colour, 3)); return g;
+  g.setAttribute('uv', new T.BufferAttribute(uv, 2)); g.setAttribute('uv1', new T.BufferAttribute(uv1, 2)); g.setAttribute('color', new T.BufferAttribute(colour, 3)); g.setAttribute('other', new T.BufferAttribute(other, 3)); return g;
 };
 
 /** Focos, rejillas y abrazaderas: el modelo que toca, girado hacia dentro de la nave. */
