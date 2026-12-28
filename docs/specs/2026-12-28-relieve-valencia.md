@@ -9,7 +9,8 @@ Petición del usuario (2026-12-28), al probar la 0.8.1: las paredes, los escapar
 - **Escaparates:** un interior de verdad, con fondo, estantes y género detrás del cristal.
 - **Balcones:** barrotes con barriga, ménsulas y losa moldurada, dentro de lo que ya choca.
 - **Paredes:** manchas y suciedad al pie, para que no parezcan un color liso.
-- **Verjas con enredadera:** hojas sueltas que rompen el contorno.
+- **Setos de junto a la catedral:** los mismos del jardín, en lugar de una verja con hojas (petición del usuario tras la 0.9.0).
+- **Rótulos:** los locales con terraza son orxateria, café u horno; sin terraza no hay orxateria. Una mesa sola no se pone.
 - **Palau de la Generalitat:** según dos fotos del usuario, que solo son referencia. Torres con ventanas de tres luces bajo frontón, ventanitas, balcón corrido de hierro y balaustrada con bolas y pináculos; cuerpo central con galería de arquillos y alero de teja.
 - **L'Almoina:** la plaza elevada pasa de caja lisa a suelo de losas con murete y lucernario; el museo, de piedra. La casa vecina (Casa del Punt de Ganxo) lleva ventanas en todos sus salientes.
 

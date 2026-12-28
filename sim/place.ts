@@ -15,7 +15,7 @@ export interface Piece { model: string; at: Vec; yaw: number; long: number }
 export interface Pole { at: [number, number]; kind: 'tree' | 'lamp' }
 export interface Place {
   name: string; centre: { lat: number; lon: number }; half: number; date: string; credit: string; /** Edificios cuya altura no consta. */ guessed: number;
-  solids: Solid[]; poles: Pole[]; props: Prop[]; /** El jardín de delante del Palau. */ garden?: Piece[]; areas: { rings: Ring[]; kind: 'square' | 'garden' | 'road' | 'water' }[]; spawns: Spawn[]; items: { kind: ItemKind; at: Vec }[];
+  solids: Solid[]; poles: Pole[]; props: Prop[]; /** El jardín de delante del Palau. */ garden?: Piece[]; /** Los setos de junto a la catedral, iguales a los del jardín. */ hedges?: Piece[]; areas: { rings: Ring[]; kind: 'square' | 'garden' | 'road' | 'water' }[]; spawns: Spawn[]; items: { kind: ItemKind; at: Vec }[];
 }
 
 /** Grueso y alto de lo que choca de un árbol y de una farola. */
@@ -67,6 +67,7 @@ export const makePlace = (d: Place): Arena => {
     const { half: [a, b], high, kind: made } = PROP[kind]; blocks.push(...cutBlocks([kind === 'glass' ? ROUND(...at, a) : plot(at, yaw, a, b)], 0, high, made, kind !== 'girl'));
     if (kind === 'table') { const [x, z] = off(at, yaw, 0, SHADE.off); blocks.push(...cutBlocks([ROUND(x, z, SHADE.half)], SHADE.low, SHADE.high, 'hedge', false), ...cutBlocks([ROUND(x, z, .07)], 0, SHADE.low, 'fence', false)); }
   }
+  for (const { at: [x, , z], yaw, long } of d.hedges ?? []) blocks.push(...cutBlocks([plot([x, z], yaw, 1.05 * long, HEDGE.thick / 2)], 0, HEDGE.high, 'hedge', true));
   for (const { model, at: [x, , z], yaw, long } of d.garden ?? []) { if (model === 'Banco') bench([x, z], yaw); if (model === 'Parterre') { const [a, b] = HEDGE.half; blocks.push(...cutBlocks([plot([x, z], yaw, a, b), plot([x, z], yaw, a - HEDGE.thick, b - HEDGE.thick)], 0, HEDGE.high, 'hedge', true)); } for (const { half: [a, b], low, high, kind, walk, round } of PIECE[model] ?? []) blocks.push(...cutBlocks([round ? ROUND(x, z, a) : plot([x, z], yaw, a * long, b)], low, high, kind, !!walk)); }
   for (const s of d.solids) if (s.mark === 'plinth') { const r = s.rings[0]!, x = r.reduce((n, p) => n + p[0], 0) / r.length, z = r.reduce((n, p) => n + p[1], 0) / r.length; for (const b of RIVER) blocks.push(...cutBlocks([[[x + b.from, z - b.half], [x + b.to, z - b.half], [x + b.to, z + b.half], [x + b.from, z + b.half]]], s.high, s.high + b.high, 'fence', false)); }
   // Los balcones van aparte: están por encima de las cabezas y no entran en las juntas.

@@ -1,6 +1,5 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Matrix4, Vector3 } from 'three';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { around, covers } from '../sim/blocks.ts';
@@ -10,8 +9,7 @@ import type { Vec } from '../sim/map.ts';
 import { blocked } from '../sim/move.ts';
 import { makePlace } from '../sim/place.ts';
 import type { Place } from '../sim/place.ts';
-import { front, fronted } from '../view/front.ts';
-import { placed, sprig, sprigs, trimmed } from '../view/green.ts';
+import { WORDS, front, fronted, signs } from '../view/front.ts';
 import { makeSettle } from '../view/landmarks.ts';
 import { makeProbe } from '../view/relief.ts';
 
@@ -38,8 +36,9 @@ test('un tiro a una casa deja la marca donde se ve, también dentro de un hueco,
   assert.ok(hits > 1000, String(hits)); assert.ok(deep > 100, String(deep)); assert.ok(away < hits * .01, `${away} de ${hits}`);
 });
 
-test('las ramitas de los setos no asoman más de 10 cm del seto', () => {
-  const list = sprigs(real, real.half + 4), beds = real.solids.filter(trimmed), p = sprig().attributes.position!, v = new Vector3(), m = new Matrix4(); assert.ok(beds.length > 1); assert.ok(list.length > 1000 && list.length < 60000, String(list.length));
-  let worst = 0; list.forEach((s, i) => {
-    placed(s, i, m); const far = Math.hypot(s.out[0], s.out[2]) > .9; for (let k = 0; k < p.count; k++) { v.fromBufferAttribute(p, k).applyMatrix4(m); worst = Math.max(worst, far ? (v.x - s.at[0]) * s.out[0] + (v.z - s.at[2]) * s.out[2] - .105 : 0); } }); assert.ok(worst > 0 && worst <= .1, worst.toFixed(3));
+test('los locales con terraza son de comer o de beber, y no hay orxateria sin terraza', () => {
+  const words = signs(real), tables = real.props.filter(p => p.kind === 'table'); let fed = 0; assert.ok(words.size > 20);
+  for (const [o, k] of words) { const near = tables.some(t => (t.at[0] - o.at[0]) * o.out[0] + (t.at[1] - o.at[1]) * o.out[1] > 0 && Math.hypot(t.at[0] - o.at[0], t.at[1] - o.at[1]) < 6.5), word = WORDS[k]!; if (near) { fed++; assert.ok(['Orxateria', 'Café', 'Forn de pa'].includes(word), `${word} con terraza en ${o.at}`); } else assert.notEqual(word, 'Orxateria', `sin terraza en ${o.at}`); }
+  assert.ok(fed > 2); assert.ok([...words].some(([, k]) => WORDS[k] === 'Orxateria'));
+  for (const t of tables) assert.ok(tables.some(q => q !== t && Math.hypot(q.at[0] - t.at[0], q.at[1] - t.at[1]) < 8), `mesa suelta en ${t.at}`);
 });
