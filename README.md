@@ -82,6 +82,7 @@ La etiqueta anotada `vX.Y.Z` es la referencia de cada versión. Cada paso que se
 | `v0.8.0` | Valencia, un segundo mapa sacado de la ciudad real |
 | `v0.8.1` | Lo mismo, con las fachadas de varias partes corregidas |
 | `v0.9.0` | Valencia con relieve, el jardín del Palau, terrazas y contenedores |
+| `v0.9.1` | Lo mismo, con las tiendas, las terrazas y los setos corregidos |
 
 Cómo sale una versión:
 
