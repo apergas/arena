@@ -12,4 +12,4 @@ Cada paso acaba en algo que se puede jugar, y se para para que el usuario lo pru
 | 4 | Aspecto realista: modelos, efectos y sonido. [Diseño](../specs/2026-12-27-aspecto-realista.md) y [plan](2026-12-27-plan-4-aspecto-realista.md) | `v0.4.0` | Hecho |
 | 5 | Ametralladora y escopeta. [Diseño](../specs/2026-12-27-armas.md) y [plan](2026-12-27-plan-5-armas.md) | `v0.5.0` | Hecho |
 | 6 | Formas redondeadas. [Diseño](../specs/2026-12-28-formas-redondeadas.md) y [plan](2026-12-28-plan-6-formas-redondeadas.md) | `v0.6.0` | Hecho |
-| 7 | Tres personajes. [Diseño](../specs/2026-12-28-personajes.md) y [plan](2026-12-28-plan-7-personajes.md) | `v0.7.0` | En curso: hecha la tarea 1, por probar |
+| 7 | Tres personajes. [Diseño](../specs/2026-12-28-personajes.md) y [plan](2026-12-28-plan-7-personajes.md) | `v0.7.0` | Hecho |

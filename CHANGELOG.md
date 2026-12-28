@@ -2,6 +2,8 @@
 
 ## Sin publicar
 
+## 0.7.0 (2026-12-28)
+
 - **Tres personajes**: cada rival es uno distinto (antiterrorista, asalto e irregular) en lugar del mismo soldado en tres colores. Empiezan con pistola y cogen las armas del mapa, igual que antes.
 
 ## 0.6.0 (2026-12-28)
