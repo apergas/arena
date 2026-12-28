@@ -9,7 +9,7 @@
 - [x] **Paso 3:** `dressing.ts` y `scene.ts`: cantos de tubo, escalones de media caña, cerchas de tubo, anillos, bajantes, volantes, conductos y cables.
 - [x] **Paso 4:** `npm run check`, `npm run build`, `look.ts` y capturas de antes y después.
 - [x] **Paso 5:** commit `[ARENA-F6-T1]: Round the shapes of the hall`.
-- [ ] **Parada: el usuario lo prueba.**
+- [x] **Parada: el usuario lo prueba.**
 
 **Al hacerla.** 75 pruebas, 61 imágenes por segundo (60 con los cuatro disparando), una partida entera con 57 en su peor segundo, y 22,7 MB. `sim/` y `assets/` no cambian.
 
@@ -19,5 +19,5 @@
 
 ### Tarea 2: versión 0.6.0
 
-- [ ] **Paso 1:** `pace.ts`, documentos y `CHANGELOG.md`.
-- [ ] **Paso 2:** con el visto bueno del usuario, sacar la versión como dice el `README.md`.
+- [x] **Paso 1:** `pace.ts`, documentos y `CHANGELOG.md`.
+- [x] **Paso 2:** con el visto bueno del usuario, sacar la versión como dice el `README.md`.
