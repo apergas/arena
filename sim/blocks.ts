@@ -1,5 +1,5 @@
 /** Muros en cualquier ángulo: prismas verticales de base convexa. Un edificio se parte en varios. */
-import type { Block, Kind } from './map.ts';
+import type { Block, Kind, Vec } from './map.ts';
 
 type Point = [number, number];
 const cross = (o: Point, a: Point, b: Point): number => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
@@ -110,4 +110,14 @@ export const around = (blocks: Block[], x: number, z: number): Block[] => {
     }
   }
   return grid.get(cell(x, z)) ?? none;
+};
+
+const WIDE = 8, sights = new WeakMap<Block[], Map<number, Block[]>>();
+/** Recorre una línea por casillas y enseña a `look` los bloques de cada una, de cerca a lejos. `look` devuelve hasta dónde sigue interesando mirar. */
+export const along = (blocks: Block[], o: Vec, d: Vec, reach: number, look: (b: Block) => number): void => {
+  const key = (i: number, j: number): number => (i + 4096) * 8192 + j + 4096; let grid = sights.get(blocks);
+  if (!grid) { grid = new Map(); sights.set(blocks, grid); for (const b of blocks) for (let i = Math.floor(b.min[0] / WIDE); i <= Math.floor(b.max[0] / WIDE); i++) for (let j = Math.floor(b.min[2] / WIDE); j <= Math.floor(b.max[2] / WIDE); j++) { if (!covers(b, (i + .5) * WIDE, (j + .5) * WIDE, WIDE / 2 + .01)) continue; const k = key(i, j), had = grid.get(k); if (had) had.push(b); else grid.set(k, [b]); } }
+  let i = Math.floor(o[0] / WIDE), j = Math.floor(o[2] / WIDE), t = 0; const si = d[0] > 0 ? 1 : -1, sj = d[2] > 0 ? 1 : -1, di = Math.abs(d[0]) < 1e-9 ? Infinity : WIDE / Math.abs(d[0]), dj = Math.abs(d[2]) < 1e-9 ? Infinity : WIDE / Math.abs(d[2]);
+  let ti = di === Infinity ? Infinity : ((i + (si > 0 ? 1 : 0)) * WIDE - o[0]) / d[0], tj = dj === Infinity ? Infinity : ((j + (sj > 0 ? 1 : 0)) * WIDE - o[2]) / d[2];
+  while (t <= reach) { for (const b of grid.get(key(i, j)) ?? none) reach = Math.min(reach, look(b)); if (ti === Infinity && tj === Infinity) return; if (ti < tj) { t = ti; ti += di; i += si; } else { t = tj; tj += dj; j += sj; } }
 };
