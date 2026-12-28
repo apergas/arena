@@ -15,7 +15,7 @@ export const GIVES: Record<Aid, { health: number; armour: number; back: number }
 const REACH = .9, TALL = 1.2;
 
 /** Los pequeños van por parejas, a los dos lados del mapa: suelo, balcón bajo y balcón alto. */
-export const makeItems = (): Item[] => [
+export const makeItems = (spots?: { kind: ItemKind; at: Vec }[]): Item[] => spots ? spots.map(s => ({ ...s, wait: 0 })) : [
   ...([[15, 0, -6], [6, 3, -19.5], [19.5, 6, -12]] as Vec[]).flatMap(([x, y, z]): Item[] => [{ kind: 'small', at: [x, y, z], wait: 0 }, { kind: 'small', at: [-x, y, -z], wait: 0 }]),
   { kind: 'big', at: [0, 0, 0], wait: 0 }, { kind: 'armour', at: [0, 3, 0], wait: 0 },
   // Ametralladoras en los balcones bajos y escopetas en el suelo.

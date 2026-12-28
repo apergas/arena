@@ -39,3 +39,17 @@ for name, (folder, paint) in LOOK.items():
     Image.fromarray((np.clip(paint(c), 0, 1) * 255).astype(np.uint8)).save(f'{OUT}/{name}_map.jpg', quality=84)
     Image.open(f'{at}_nor_gl_1k.jpg').convert('RGB').save(f'{OUT}/{name}_normal.jpg', quality=84)
     Image.open(f'{at}_arm_1k.jpg').convert('RGB').save(f'{OUT}/{name}_arm.jpg', quality=78)
+
+# La ciudad. Aquí el color lo pone el juego, casa por casa, y el relieve va a la mitad para ahorrar sitio.
+CITY = {
+    'stucco': ('plastered_wall', lambda c: tone(c, (.80, .80, .79), 0, .80, 1.5)),
+    'ashlar': ('sandstone_blocks_08', lambda c: tone(c, (.80, .77, .71), .35, .74, .9)),
+    'tile': ('clay_roof_tiles_02', lambda c: tone(c, (.66, .42, .28), .6, .42, .8)),
+    'marble': ('marble_01', lambda c: tone(c, (.78, .74, .70), .15, .72, .8)),
+    'granite': ('granite_tile_04', lambda c: tone(c, (.62, .60, .57), .2, .58, .8)),
+}
+for name, (folder, paint) in CITY.items():
+    at = f'{SRC}/{folder}/{folder}'
+    c = np.asarray(Image.open(f'{at}_diff_1k.jpg').convert('RGB')) / 255
+    Image.fromarray((np.clip(paint(c), 0, 1) * 255).astype(np.uint8)).save(f'{OUT}/{name}_map.jpg', quality=70)
+    Image.open(f'{at}_nor_gl_1k.jpg').convert('RGB').resize((512, 512), Image.LANCZOS).save(f'{OUT}/{name}_normal.jpg', quality=80)
