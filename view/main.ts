@@ -145,7 +145,7 @@ const draw = (dt: number): void => {
   const s = Math.hypot(me.body.vel[0], me.body.vel[2]); meter.textContent = String(Math.round(s * 3.6)); bar.style.transform = `scaleX(${Math.min(1, s / MAX)})`;
   life.querySelector('b')!.textContent = String(me.health); vest.textContent = me.armour ? `${me.armour} armadura` : ''; life.classList.toggle('low', me.health <= 25); document.body.classList.toggle('dead', me.dead > 0);
   const w = me.arms.held, extra = me.arms.gun && w === 'pistol' ? `${NAMES[me.arms.gun]} ${me.arms.ammo}` : '', other = playing ? offer(game.items, me) : null; arms.querySelector('b')!.textContent = w === 'pistol' ? '∞' : String(me.arms.ammo); arms.querySelector('span')!.textContent = NAMES[w]; arms.querySelector('small')!.textContent = extra; ask.textContent = other && isGun(other.kind) ? `E: cambiar por ${NAMES[other.kind]}` : '';
-  const { fight, shelf, frame, scene } = world; fight.frame(game.fighters, me.id, between, dt, yaw, pitch, s, me.body.ground, dip); shelf(game.items, time); board.frame(match); frame(time); renderer.render(scene, camera); fight.hands.render(renderer); frames++;
+  const { fight, shelf, frame, scene } = world; fight.frame(game.fighters, me.id, between, dt, yaw, pitch, s, me.body.ground, dip); shelf(game.items, time); board.frame(match); frame(time, camera); renderer.render(scene, camera); fight.hands.render(renderer); frames++;
 };
 const tick = (now: number): void => {
   requestAnimationFrame(tick);

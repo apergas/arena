@@ -63,6 +63,13 @@ export const nearest = (nav: Nav, p: Vec): number => {
   return best;
 };
 
+/** El punto más cercano al que se puede ir de verdad desde `p`: en la calle, el más cercano a secas puede estar al otro lado de una verja o de un seto. */
+export const reach = (nav: Nav, arena: Arena, p: Vec): number => {
+  const first = nearest(nav, p); if (!arena.blocks?.length || attempt(nav, arena, p, first, false)) return first;
+  const far = (k: number): number => Math.hypot(...nav.at[k]!.map((v, i) => (v - p[i]!) * (i === 1 ? 3 : 1))), list = nav.at.map((_, k) => k).filter(k => k !== first && Math.abs(nav.at[k]![0] - p[0]) < 3 && Math.abs(nav.at[k]![2] - p[2]) < 3).sort((a, b) => far(a) - far(b)).slice(0, 8);
+  return list.find(k => attempt(nav, arena, p, k, false)) ?? [first, ...list].find(k => attempt(nav, arena, p, k, true)) ?? first;
+};
+
 /** Lo que cuesta llegar a cada punto desde uno, y cómo. */
 export const survey = (nav: Nav, from: number): { cost: Float64Array; path: (to: number) => Link[] } => {
   const cost = new Float64Array(nav.at.length).fill(Infinity), by: ({ from: number; link: Link } | undefined)[] = [], buckets: number[][] = [[from]]; cost[from] = 0;

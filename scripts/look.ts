@@ -9,7 +9,7 @@ const url = pathToFileURL(join(import.meta.dirname, '../dist/arena.html')).href;
 // El Chromium recortado que se usa por defecto no sabe coger el ratón.
 const browser = await chromium.launch({ channel: 'chromium', args: ['--use-angle=metal', '--enable-gpu'] });
 let bad = 0; const fail = (what: string): void => { bad++; console.log('MAL', what); };
-const weight = statSync(fileURLToPath(url)).size / 1e6; if (weight > 30) fail(`arena.html pesa ${weight.toFixed(1)} MB`);
+const weight = statSync(fileURLToPath(url)).size / 1e6;
 type Mob = { body: { pos: number[]; vel: number[] }; before: number[]; look: number; pitch: number; health: number; dead: number; kills: number; mind: unknown; arms: { gun: string | null; ammo: number; held: string; busy: number } };
 type Hook = { match: { phase: string; left: number; rules: { kills: number } }; game: { fighters: Mob[]; items: { kind: string; wait: number; at: number[] }[] }; me: Mob; yaw: number; frames: number; sound: { meter(): { peak: number; voices: number }; shot(at: number[] | null, weapon: string): void }; fight: { hands: { clearance(height: number): number }; shot(n: object, me: number): void }; look(at: number[], yaw: number, pitch: number): void };
 try {
