@@ -2,6 +2,8 @@
 
 ## Sin publicar
 
+- **Formas redondeadas**: pilares, cantos de balcones y puentes, escalones y cerchas dejan de ser cuadrados. Hay bidones, cofres de transporte, bajantes con volantes, conductos de aire y cables. Se choca y se dispara igual que antes.
+
 ## 0.5.0 (2026-12-28)
 
 - **Ametralladora y escopeta**, que se recogen del mapa: dos ametralladoras en los balcones bajos y dos escopetas en el suelo. La ametralladora dispara muy seguido y se abre en ráfagas largas; la escopeta lanza diez perdigones y manda de cerca.
