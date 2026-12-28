@@ -9,11 +9,11 @@ import { makeHands } from './hands.ts';
 import { LOOKS, makeSoldier } from './soldier.ts';
 import type { Soldier } from './soldier.ts';
 import { sound } from './sound.ts';
-import { settle } from './round.ts';
+import { settle as smooth } from './round.ts';
 import { stopShot, surfaceAt } from './surface.ts';
 
-/** `sunAt` dice cuánto sol da en un punto, de 0 a 1. */
-export const makeFight = (scene: T.Scene, camera: T.PerspectiveCamera, kit: Kit, arena: Arena, sunAt: (p: Vec) => number) => {
+/** `sunAt` dice cuánto sol da en un punto, de 0 a 1. `settle` lleva la marca de un tiro a la superficie que se ve, o dice que allí no hay ninguna. */
+export const makeFight = (scene: T.Scene, camera: T.PerspectiveCamera, kit: Kit, arena: Arena, sunAt: (p: Vec) => number, settle?: (from: Vec, p: Vec, normal: Vec) => { at: Vec; normal: Vec } | null) => {
   const CORPSE = 5, hands = makeHands(kit, camera), effects = makeEffects(scene, arena.boxes, arena.blocks);
   /** Dos cuerpos por rival: mientras uno sigue en el suelo, el otro ya ha vuelto. */
   const squad = new Map<number, { pair: [Soldier, Soldier]; on: 0 | 1; gone: [number, number]; fall: number }>();
@@ -42,7 +42,7 @@ export const makeFight = (scene: T.Scene, camera: T.PerspectiveCamera, kit: Kit,
         b.set(...to); if (mine) vel.copy(a).lerp(b, Math.min(1, 2.5 / a.distanceTo(b))); effects.trace(mine ? vel : a, b);
         if (r.hit !== null) { if (r.hit !== me && !bled.has(r.hit)) { bled.add(r.hit); const c = crew(r.hit); c.pair[c.on].flinch(r.head); effects.blood(to, dir); } }
         // De los perdigones, los tres primeros levantan polvo y suenan; los demás solo dejan marca.
-        else if (normal) { const s = to[1] > arena.top ? 'metal' : surfaceAt(arena.boxes, to, arena.blocks), quiet = loud++ >= 3, spot = settle(arena, to, normal); effects.impact(spot.at, spot.normal, s, quiet); if (!quiet) sound.impact(to, s); }
+        else if (normal) { const s = to[1] > arena.top ? 'metal' : surfaceAt(arena.boxes, to, arena.blocks), quiet = loud++ >= 3, spot = settle ? settle(from, to, normal) : smooth(arena, to, normal); if (!spot) continue; effects.impact(spot.at, spot.normal, s, quiet); if (!quiet) sound.impact(to, s); }
       }
       if (weapon === 'shotgun') { hulls.push({ who, wait: PUMP }); return; }
       if (mine) hands.eject(a); else crew(who).pair[crew(who).on].eject(a);

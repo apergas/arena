@@ -7,8 +7,10 @@ import { wall } from '../sim/game.ts';
 import type { Arena, Vec } from '../sim/map.ts';
 import type { Place, Solid } from '../sim/place.ts';
 import type { Kit } from './assets.ts';
-import { LEAF, makeGreen, makeGround, makeLeaves } from './pictures.ts';
-import { makeStreet, paint } from './street.ts';
+import { makeSettle, raise } from './landmarks.ts';
+import { LEAF, makeCarved, makeGreen, makeGround, makeLeaves, makeWater } from './pictures.ts';
+import type { Skin } from './relief.ts';
+import { makeFountain, makeStreet, paint } from './street.ts';
 
 /** Valencia a mediados de abril, hacia las cinco menos cuarto de la tarde: el sol a 48 grados, al suroeste. Con y hacia arriba y el norte hacia -z. Igual que en scripts/day.py. */
 const SUN = new T.Vector3(-.545, .743, .388).normalize(), HAZE = 0xb9c8d8;
@@ -49,7 +51,7 @@ const fit = (o: Opening, house: Solid, leaves: Pile, trims: Pile): void => {
   if (o.kind === 'window' || o.kind === 'grille') strip(trims, o.at, o.out, -s - m, s + m, o.y - .09, o.y, .1, tone);
 };
 
-export const makeCity = (d: Place, arena: Arena, kit: Kit): { scene: T.Scene; frame: (time: number) => void; sunAt: (p: Vec) => number } => {
+export const makeCity = (d: Place, arena: Arena, kit: Kit): { scene: T.Scene; frame: (time: number) => void; sunAt: (p: Vec) => number; settle: ReturnType<typeof makeSettle> } => {
   const scene = new T.Scene(), { tile, stucco, ashlar, marble, granite, sheet } = kit.maps, REACH = d.half + 6; scene.fog = new T.Fog(HAZE, 120, 420); scene.environment = kit.day; scene.environmentIntensity = .5;
   const still = (g: T.BufferGeometry, look: T.Material, cast = true): T.Mesh => { const m = new T.Mesh(g, look); m.matrixAutoUpdate = false; m.castShadow = cast; m.receiveShadow = true; scene.add(m); return m; };
   /** Las medidas de las paredes van en metros: cada textura dice cuántos ocupa. */
@@ -60,6 +62,7 @@ export const makeCity = (d: Place, arena: Arena, kit: Kit): { scene: T.Scene; fr
 
   const plaster = makePile(), stone = makePile(), trims = makePile(), leaves = makePile(), hedges = makePile(), panels = makePile(), metal = makePile(), roofs: T.BufferGeometry[] = [], flats: T.BufferGeometry[] = [], tops: T.BufferGeometry[] = [], tint = new T.Color();
   for (const s of d.solids) {
+    if (s.mark) continue;
     const seed = seedOf(s), house = s.kind === 'house', built = house || s.kind === 'stone', basin = s.plain && s.high < 1, tone = house ? s.tone ?? WALLS[Math.floor(mix(seed, 5) * WALLS.length)]! : basin ? 0xd2c4ba : 0xe3dccd, shade = house ? .9 + mix(seed, 6) * .14 : 1, statue = s.kind === 'fence' && s.rings[0]!.length > 6, site = s.kind === 'fence' && s.high > 3;
     const pile = house ? plaster : built || statue ? stone : s.kind === 'hedge' || s.kind === 'fence' && !site ? hedges : site ? panels : metal, colour = built ? tone : statue ? 0xa99c8c : 0xffffff;
     for (const e of edgesOf(s)) {
@@ -74,6 +77,11 @@ export const makeCity = (d: Place, arena: Arena, kit: Kit): { scene: T.Scene; fr
   still(plaster.build(), cover(stucco, 2.4, .9, .8)); still(stone.build(), cover(ashlar, 3, .82, 1)); still(trims.build(), new T.MeshStandardMaterial({ vertexColors: true, roughness: .8 }), false); still(leaves.build(), new T.MeshStandardMaterial({ map, roughnessMap: rough, roughness: 1 }), false);
   still(hedges.build(), green); still(panels.build(), cover(sheet, 2, .6, 1)); still(metal.build(), new T.MeshStandardMaterial({ vertexColors: true, roughness: .5, metalness: .35 }));
   if (roofs.length) still(mergeGeometries(roofs), cover(tile, 2.2, .85, 1)); still(mergeGeometries(flats), cover(stucco, 3, .9, .6)); if (tops.length) still(mergeGeometries(tops), green);
+
+  // Los monumentos, cada uno por su lado para no dibujar los que quedan a la espalda.
+  const landmarks = raise(d), art = makeCarved(), clays: Record<Skin, T.Material> = { ashlar: cover(ashlar, 3, .82, 1), stucco: cover(stucco, 2.4, .9, .8), tile: cover(tile, 2.2, .85, 1), glaze: new T.MeshStandardMaterial({ vertexColors: true, roughness: .34 }), carved: new T.MeshStandardMaterial({ map: art.map, roughnessMap: art.rough, vertexColors: true, roughness: 1 }) };
+  for (const l of landmarks) for (const [skin, g] of l.faces) still(g, clays[skin]).name = l.name;
+  const flow = makeWater(); makeFountain(scene, d, kit.fountain.scene, flow);
 
   // Un solo suelo con tres piedras: así no parpadea nada donde se juntan.
   const ground = makeGround(d, REACH), floor = new T.MeshStandardMaterial({ map: granite.map, normalMap: granite.normal, roughness: .8 });
@@ -92,5 +100,5 @@ export const makeCity = (d: Place, arena: Arena, kit: Kit): { scene: T.Scene; fr
   scene.add(new T.HemisphereLight(0xe6e2da, 0xc9ad84, .8));
   const sun = new T.DirectionalLight(0xffe9c4, 3.3), R = d.half * 1.42; sun.position.copy(SUN).multiplyScalar(190); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -.0004; sun.shadow.normalBias = .05; Object.assign(sun.shadow.camera, { left: -R, right: R, top: R, bottom: -R, near: 20, far: 360 }); scene.add(sun);
   const to = SUN.toArray() as Vec, sunAt = (p: Vec): number => wall(p, to, [], 150, arena.blocks).t < 150 ? 0 : 1;
-  return { scene, sunAt, frame: time => { wave.offset.set(time * .05 % 1, time * .08 % 1); } };
+  return { scene, sunAt, settle: makeSettle(d, landmarks), frame: time => { flow.offset.y = time * 1.3 % 1; wave.offset.set(time * .05 % 1, time * .08 % 1); } };
 };

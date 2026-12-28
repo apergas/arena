@@ -6,6 +6,7 @@ import * as T from 'three';
 import items from '../assets/items.glb';
 import props from '../assets/props.glb';
 import light from '../assets/light.jpg';
+import fountain from '../assets/fountain.glb';
 import guns from '../assets/guns.glb';
 import hands from '../assets/hands.glb';
 import sky from '../assets/sky.hdr';
@@ -68,7 +69,7 @@ import type { Noise } from './takes.ts';
 export interface Sheets { map: T.Texture; normal: T.Texture; arm: T.Texture }
 /** Lo de la ciudad no lleva la tercera imagen: su brillo es uno para toda la pared. */
 export type Stone = 'ashlar' | 'granite' | 'marble' | 'stucco' | 'tile';
-export interface Kit { /** El día en Valencia: la luz que da el cielo y lo que se ve de él. */ day: T.DataTexture; dome: T.Texture; /** Los tres personajes, con un solo esqueleto y las animaciones. */ squad: GLTF; hands: GLTF; /** Las armas largas y los brazos que las sujetan. */ guns: GLTF; sky: T.DataTexture; items: GLTF; /** Cajas, contenedores, plataformas, focos y rejillas. */ props: GLTF; maps: Record<Skin, Sheets> & Record<Stone, Omit<Sheets, 'arm'>>; /** Luz rebotada, ya calculada. */ light: T.Texture; sounds: Sounds }
+export interface Kit { /** El Turia y una de sus acequias, en bronce. */ fountain: GLTF; /** El día en Valencia: la luz que da el cielo y lo que se ve de él. */ day: T.DataTexture; dome: T.Texture; /** Los tres personajes, con un solo esqueleto y las animaciones. */ squad: GLTF; hands: GLTF; /** Las armas largas y los brazos que las sujetan. */ guns: GLTF; sky: T.DataTexture; items: GLTF; /** Cajas, contenedores, plataformas, focos y rejillas. */ props: GLTF; maps: Record<Skin, Sheets> & Record<Stone, Omit<Sheets, 'arm'>>; /** Luz rebotada, ya calculada. */ light: T.Texture; sounds: Sounds }
 export const bytes = (d: Uint8Array<ArrayBuffer>): ArrayBuffer => d.buffer.slice(d.byteOffset, d.byteOffset + d.byteLength);
 const model = (d: Uint8Array<ArrayBuffer>): Promise<GLTF> => new GLTFLoader().parseAsync(bytes(d), '');
 
@@ -100,7 +101,7 @@ const sounds = async (): Promise<Sounds> => {
 
 /** `progress` va de 0 a 1. Si algo falla, dice qué. */
 export const loadKit = async (progress: (part: number) => void): Promise<Kit> => {
-  const jobs = { squad: () => model(squad), hands: () => model(hands), guns: () => model(guns), sky: () => around(sky), day: () => around(day), dome: () => picture(dome, true), items: () => model(items), props: () => model(props), maps: sheets, sounds, light: async () => { const t = await picture(light, true, false); t.channel = 1; t.generateMipmaps = false; t.minFilter = T.LinearFilter; return t; } }, names = Object.keys(jobs) as (keyof typeof jobs)[], kit: Record<string, unknown> = {}; let done = 0;
+  const jobs = { squad: () => model(squad), hands: () => model(hands), guns: () => model(guns), sky: () => around(sky), day: () => around(day), dome: () => picture(dome, true), items: () => model(items), fountain: () => model(fountain), props: () => model(props), maps: sheets, sounds, light: async () => { const t = await picture(light, true, false); t.channel = 1; t.generateMipmaps = false; t.minFilter = T.LinearFilter; return t; } }, names = Object.keys(jobs) as (keyof typeof jobs)[], kit: Record<string, unknown> = {}; let done = 0;
   await Promise.all(names.map(async n => { try { kit[n] = await jobs[n](); } catch (e) { throw new Error(`No se ha podido cargar «${n}»`, { cause: e }); } progress(++done / names.length); }));
   return kit as unknown as Kit;
 };

@@ -54,9 +54,9 @@ let level = word();
 const MAPS = ['hall', 'valencia'] as const; type MapName = typeof MAPS[number];
 /** Cada mapa, con su escena y sus caminos. Se hace la primera vez que se elige. */
 const makeWorld = (name: MapName) => {
-  const place = valencia as unknown as Place, arena = name === 'hall' ? makeArena() : makePlace(place), { scene, frame, sunAt } = name === 'hall' ? makeScene(arena, kit) : makeCity(place, arena, kit);
+  const place = valencia as unknown as Place, arena = name === 'hall' ? makeArena() : makePlace(place), { scene, frame, sunAt, settle } = name === 'hall' ? { ...makeScene(arena, kit), settle: undefined } : makeCity(place, arena, kit);
   if (name === 'hall') scene.add(makeTarget(arena.half));
-  return { name, arena, scene, frame, nav: makeNav(arena), fight: makeFight(scene, camera, kit, arena, sunAt), shelf: makeShelf(scene, makeItems(arena.items), kit) };
+  return { name, arena, scene, frame, nav: makeNav(arena), fight: makeFight(scene, camera, kit, arena, sunAt, settle), shelf: makeShelf(scene, makeItems(arena.items), kit) };
 };
 const worlds = new Map<MapName, ReturnType<typeof makeWorld>>(), enter = (name: MapName) => { let w = worlds.get(name); if (!w) worlds.set(name, w = makeWorld(name)); return w; };
 let world = enter((() => { try { return MAPS.find(m => m === localStorage.getItem('arena.map')) ?? 'hall'; } catch { return 'hall'; } })());
