@@ -28,7 +28,7 @@
     <div id="final"></div>
     <p id="aim"></p>
     <button id="other">Otra partida</button>
-    <button id="change" class="plain">Cambiar dificultad</button>
+    <button id="change" class="plain">Cambiar mapa o dificultad</button>
   </main>
 </div>
 <div id="menu">
@@ -48,12 +48,16 @@
       <dt>Tab</dt><dd>Clasificación, mientras lo mantienes</dd>
       <dt>Esc</dt><dd>Pausa</dd>
     </dl>
+    <fieldset><legend>Mapa</legend>
+      <label><input type="radio" name="map" value="hall">Arena</label><label><input type="radio" name="map" value="valencia">Valencia</label>
+    </fieldset>
     <fieldset><legend>Dificultad de los bots <small>(se cambia entre partidas)</small></legend>
       <label><input type="radio" name="level" value="easy">Fácil</label><label><input type="radio" name="level" value="normal">Normal</label><label><input type="radio" name="level" value="hard">Difícil</label>
     </fieldset>
     <label>Sensibilidad del ratón <output></output><input id="sens" type="range" min="0.2" max="12" step="0.1"></label>
     <label>Campo de visión <output></output><input id="fov" type="range" min="80" max="120" step="1"></label>
     <label>Volumen <output></output><input id="volume" type="range" min="0" max="100" step="1"></label>
+    <p id="credit">Mapa de Valencia: datos de <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>, con licencia ODbL.</p>
   </main>
 </div>
 <script type="module">/*JS*/</script>

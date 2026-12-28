@@ -26,8 +26,19 @@ export const makeNav = (arena: Arena): Nav => {
       const tries = b[1] - a[1] > .8 ? [true] : b[1] - a[1] > .3 ? [false, true] : [false];
       for (const jump of tries) { const link = attempt(nav, arena, a, m, jump); if (link) { nav.links[k]!.push(link); break; } }
     }
+    // En la calle hay setos y muretes: donde andando no se pasa, se prueba a saltar, también hasta el punto siguiente.
+    if (blocks.length) for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) if (di || dj) {
+      const flat = (s: number): number | undefined => (cells.get(`${i + di * s},${j + dj * s}`) ?? []).find(m => Math.abs(nav.at[m]![1] - a[1]) < .3), one = flat(1); if (one !== undefined && nav.links[k]!.some(l => l.to === one)) continue;
+      for (const m of [one, flat(2)]) if (m !== undefined) { const link = attempt(nav, arena, a, m, true); if (link) { nav.links[k]!.push(link); break; } }
+    }
   });
-  return nav;
+  return blocks.length && arena.spawns.length ? prune(nav, arena.spawns[0]!.at) : nav;
+};
+
+/** Deja solo los puntos a los que se llega: en una ciudad hay parterres y patios cerrados, y nadie debe intentar ir. */
+const prune = (nav: Nav, from: Vec): Nav => {
+  const { cost } = survey(nav, nearest(nav, from)), name = new Map<number, number>(); nav.at.forEach((_, i) => { if (Number.isFinite(cost[i]!)) name.set(i, name.size); });
+  return { at: nav.at.filter((_, i) => name.has(i)), links: nav.links.filter((_, i) => name.has(i)).map(l => l.map(k => ({ ...k, to: name.get(k.to)!, via: name.get(k.via) ?? name.get(k.to)! }))) };
 };
 
 /** Da el paso con el movimiento del juego. Si pisa una plataforma o se tira de un borde, lleva a donde caiga. */

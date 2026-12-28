@@ -2,7 +2,7 @@
 import type { ItemKind } from './items.ts';
 
 export type Vec = [number, number, number];
-export type Kind = 'floor' | 'wall' | 'low' | 'high' | 'step' | 'crate' | 'house' | 'stone' | 'fence';
+export type Kind = 'floor' | 'wall' | 'low' | 'high' | 'step' | 'crate' | 'house' | 'stone' | 'fence' | 'hedge' | 'trunk';
 export interface Box { min: Vec; max: Vec; kind: Kind }
 /** Lanza a quien la pisa hacia `to`, subiendo hasta `apex`. */
 export interface Pad { at: Vec; half: number; to: Vec; apex: number }
@@ -15,8 +15,8 @@ export interface Block {
   /** Calculado: hacia dónde mira cada lado y a qué distancia del origen está; y la caja que lo encierra. */
   sides: { x: number; z: number; at: number; open: boolean }[]; min: Vec; max: Vec;
 }
-/** Sin `items`, los objetos van donde en la nave. */
-export interface Arena { boxes: Box[]; pads: Pad[]; spawns: Spawn[]; half: number; top: number; blocks?: Block[]; items?: { kind: ItemKind; at: Vec }[] }
+/** Sin `items`, los objetos van donde en la nave. Con `sky` no hay techo: un tiro al aire no da en nada. */
+export interface Arena { boxes: Box[]; pads: Pad[]; spawns: Spawn[]; half: number; top: number; blocks?: Block[]; items?: { kind: ItemKind; at: Vec }[]; sky?: boolean }
 
 const HALF = 22, TOP = 14, LOW = 3, HIGH = 6;
 

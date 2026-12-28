@@ -60,7 +60,10 @@ export const wall = (o: Vec, d: Vec, boxes: Box[], reach: number, blocks: Block[
   for (const b of blocks) { const e = pierce(o, d, b, t); if (e && e.t < t) { t = e.t; normal = e.normal; } }
   return { t, normal };
 };
-const clear = (a: Vec, b: Vec, { boxes, blocks }: Arena): boolean => { const d = b.map((v, i) => v - a[i]!) as Vec, n = Math.hypot(...d); return n < 1e-6 || wall(a, d.map(v => v / n) as Vec, boxes, n, blocks).t >= n; };
+const clear = (a: Vec, b: Vec, { boxes, blocks }: Arena): boolean => { const d = b.map((v, i) => v - a[i]!) as Vec, n = Math.hypot(...d); if (n < 1e-6) return true; const u = d.map(v => v / n) as Vec;
+  // Basta con encontrar un muro en medio, no el más cercano.
+  return !boxes.some(b => { const e = enter(a, u, b.min, b.max); return e !== null && e.t < n; }) && !blocks?.some(b => { const e = pierce(a, u, b, n); return e !== null && e.t < n; });
+};
 /** Si de los ojos de uno al pecho o a la cabeza del otro no hay nada en medio. */
 export const sees = (g: Game, a: Fighter, b: Fighter): boolean => { const [x, y, z] = b.body.pos, o = eyeOf(a); return clear(o, [x, y + 1.1, z], g.arena) || clear(o, [x, y + 1.65, z], g.arena); };
 

@@ -36,16 +36,25 @@ export interface Arena { /* lo de ahora */ blocks?: Block[]; items?: { kind: Ite
 
 **Ficheros:** nuevos `scripts/place.ts`, `sim/place.ts`, `assets/valencia.json`, `tests/place.test.ts` y `view/city.ts`; cambian `view/main.ts`, `view/index.html`, `view/assets.ts`, `view/fight.ts`, `scripts/matches.ts`, `scripts/look.ts` y `assets/LICENCIAS.md`.
 
-- [ ] **Paso 1: permiso del usuario** para descargar los datos de OpenStreetMap: edificios, calles, plazas, árboles y mobiliario de la zona, con 100 m más alrededor. Una sola petición a `overpass-api.de`; se estima menos de 5 MB.
-- [ ] **Paso 2:** mirar lo descargado antes de seguir: cuántos edificios traen altura o plantas, si los monumentos vienen por partes y si hay patios. Con eso se fijan el centro y el lado. Si faltan muchas alturas, se lee la licencia del Catastro y se propone.
-- [ ] **Paso 3:** pruebas de `tests/place.test.ts` con un fichero pequeño escrito a mano: metros y orientación, patio, altura conocida, altura por plantas y altura estimada, edificio cortado por el borde y mismo resultado con la misma semilla.
-- [ ] **Paso 4:** `scripts/place.ts`: convierte, recorta, parte los edificios en bloques convexos, cierra pasos de menos de 2 m, pone vallas en los bordes y reparte apariciones y objetos. Falla si algo queda sin camino.
-- [ ] **Paso 5:** `sim/place.ts`: `makePlace(data): Arena`. Prueba con el fichero de verdad: esquinas a menos de 5 cm de los datos y caminos entre todas las apariciones y todos los objetos.
-- [ ] **Paso 6:** `view/city.ts`: suelo, edificios grises, los de alrededor que solo se ven, cielo liso, sol y sombras.
-- [ ] **Paso 7:** en el menú, «Mapa: Arena / Valencia», que se recuerda y se cambia entre partidas. La escena y los caminos de cada mapa se hacen la primera vez que se elige. Créditos de OpenStreetMap con su enlace.
-- [ ] **Paso 8:** `matches.ts` y `look.ts` admiten el mapa. Veinte partidas sin atascos y menos de 15 segundos de media hasta encontrar a otro. Si no se cumple, se reduce el lado.
-- [ ] **Paso 9:** huella y licencia ODbL en `assets/LICENCIAS.md`; commit `[ARENA-F8-T2]: Add the streets of Valencia`.
+- [x] **Paso 1: permiso del usuario** para descargar los datos de OpenStreetMap: edificios, calles, plazas, árboles y mobiliario de la zona, con 100 m más alrededor. Una sola petición a `overpass-api.de`; se estima menos de 5 MB.
+- [x] **Paso 2:** mirar lo descargado antes de seguir: cuántos edificios traen altura o plantas, si los monumentos vienen por partes y si hay patios. Con eso se fijan el centro y el lado. Si faltan muchas alturas, se lee la licencia del Catastro y se propone.
+- [x] **Paso 3:** pruebas de `tests/place.test.ts` con un fichero pequeño escrito a mano: metros y orientación, patio, altura conocida, altura por plantas y altura estimada, edificio cortado por el borde y mismo resultado con la misma semilla.
+- [x] **Paso 4:** `scripts/place.ts`: convierte, recorta, parte los edificios en bloques convexos, cierra pasos de menos de 2 m, pone vallas en los bordes y reparte apariciones y objetos. Falla si algo queda sin camino.
+- [x] **Paso 5:** `sim/place.ts`: `makePlace(data): Arena`. Prueba con el fichero de verdad: esquinas a menos de 5 cm de los datos y caminos entre todas las apariciones y todos los objetos.
+- [x] **Paso 6:** `view/city.ts`: suelo, edificios grises, los de alrededor que solo se ven, cielo liso, sol y sombras.
+- [x] **Paso 7:** en el menú, «Mapa: Arena / Valencia», que se recuerda y se cambia entre partidas. La escena y los caminos de cada mapa se hacen la primera vez que se elige. Créditos de OpenStreetMap con su enlace.
+- [x] **Paso 8:** `matches.ts` y `look.ts` admiten el mapa. Veinte partidas sin atascos y menos de 15 segundos de media hasta encontrar a otro. Si no se cumple, se reduce el lado.
+- [x] **Paso 9:** huella y licencia ODbL en `assets/LICENCIAS.md`; commit `[ARENA-F8-T2]: Add the streets of Valencia`.
 - [ ] **Parada: el usuario lo prueba** y confirma la zona, el tamaño y el ritmo.
+
+**Al hacerla.** 89 pruebas; la nave juega idéntica. En Valencia, 60 partidas de bots (20 por dificultad) sin atascos, entre 5 y 9 segundos de media hasta ver a otro, y 60 imágenes por segundo. `arena.html` pasa a 24,9 MB. Las comprobaciones en el juego de verdad están en `scripts/city.ts`.
+
+- La descarga pesó 5,9 MB, algo más de lo estimado. Los monumentos vienen por partes y con altura; también hay árboles, farolas y bancos uno a uno.
+- **349 edificios no traen altura** y la llevan estimada, entre 3 y 5 plantas. En las fotos, los del lado oeste de la plaza tienen unas 7: se corrige en la tarea 3.
+- Los edificios pegados comparten pared, y en cada junta había que cerrar la costura para no engancharse (`seam`, en `sim/place.ts`).
+- L'Almoina tenía un patio hundido del que no se podía salir: ahora es una terraza de 1,2 m. Se han quitado sus barandillas.
+- Los parterres del jardín son macizos, y los caminos de los bots saben saltar setos y muretes.
+- No se han cerrado los pasos estrechos: los puntos a los que no se llega se quitan de los caminos.
 
 ### Tarea 3: la ciudad
 

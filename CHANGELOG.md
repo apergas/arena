@@ -2,6 +2,11 @@
 
 ## Sin publicar
 
+### Añadido
+
+- Valencia, un segundo mapa: la plaza de la Virgen y sus calles, con el trazado de OpenStreetMap. De momento, en gris. Se elige en el menú.
+- Muros en cualquier ángulo, no solo rectos.
+
 ## 0.7.0 (2026-12-28)
 
 - **Tres personajes**: cada rival es uno distinto (antiterrorista, asalto e irregular) en lugar del mismo soldado en tres colores. Empiezan con pistola y cogen las armas del mapa, igual que antes.

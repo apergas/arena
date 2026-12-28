@@ -9,7 +9,7 @@ const files = readdirSync(root, { recursive: true, withFileTypes: true }).filter
 
 test('todo recurso consta en LICENCIAS.md con la huella del fichero que hay', () => {
   const text = readFileSync(join(root, 'LICENCIAS.md'), 'utf8'); assert.ok(files.length > 0, 'no hay recursos');
-  for (const f of files) { const line = text.split('\n').find(l => l.includes(`\`${f}\``)); assert.ok(line, `sin licencia: ${f}`); assert.ok(line.includes(createHash('sha256').update(readFileSync(join(root, f))).digest('hex').slice(0, 16)), `huella vieja: ${f}`); assert.match(line, /CC0|CC BY|Propio/); }
+  for (const f of files) { const line = text.split('\n').find(l => l.includes(`\`${f}\``)); assert.ok(line, `sin licencia: ${f}`); assert.ok(line.includes(createHash('sha256').update(readFileSync(join(root, f))).digest('hex').slice(0, 16)), `huella vieja: ${f}`); assert.match(line, /CC0|CC BY|Propio|ODbL/); }
 });
 
 test('los tres personajes traen todos los movimientos y no pesan de más', () => {
