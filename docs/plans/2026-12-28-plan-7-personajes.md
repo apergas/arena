@@ -20,4 +20,4 @@
 
 ### Tarea 2: versión 0.7.0
 
-- [ ] **Paso 1:** con el visto bueno del usuario, documentos, versión, `main` y etiqueta.
+- [x] **Paso 1:** con el visto bueno del usuario, documentos, versión, `main` y etiqueta.
