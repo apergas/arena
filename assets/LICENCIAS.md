@@ -8,10 +8,11 @@ Los originales se descargan en `assets/source/`, que no se guarda en git. Aquí 
 | `hands.glb` | Pistola propia y brazos del mismo [Soldier](https://grab3d.com/models/characters/soldier/), con `scripts/blender/hands.py` | Proyecto Arena y Grab3D | Propio y CC0 1.0 | 2026-12-27 | ae1c82932336d2fc |
 | `guns.glb` | Ametralladora y escopeta propias y brazos del mismo [Soldier](https://grab3d.com/models/characters/soldier/), con `scripts/blender/guns.py` | Proyecto Arena y Grab3D | Propio y CC0 1.0 | 2026-12-28 | 414e6d95c97dc2bc |
 | `sky.hdr` | [Empty Warehouse 01](https://polyhaven.com/a/empty_warehouse_01), sin cambios | Poly Haven | CC0 1.0 | 2026-12-27 | 9b3d611cadc32c3a |
+| `fountain.glb` | Diseño propio, con `scripts/sculta/fountain.sculta`: versión simplificada de las figuras de la fuente del Turia | Proyecto Arena | Propio | 2026-12-28 | 44499d180e15072f |
 | `items.glb` | Botiquín y chaleco propios, con `scripts/sculta/items.sculta` | Proyecto Arena | Propio | 2026-12-27 | 0caa8368c0873d96 |
 | `props.glb` | Cajas, contenedores, plataformas, focos, rejillas y abrazaderas propios, con `scripts/sculta/props.sculta` | Proyecto Arena | Propio | 2026-12-27 | 3fc297325758ae99 |
 | `light.jpg` | Luz calculada con `scripts/atlas.ts` y `scripts/blender/light.py` | Proyecto Arena | Propio | 2026-12-27 | 2e7121dde47e1ea0 |
-| `valencia.json` | Edificios, calles, árboles y bancos de [OpenStreetMap](https://www.openstreetmap.org/copyright), con `scripts/place.ts` | © OpenStreetMap contributors | ODbL 1.0; este fichero se publica con esa misma licencia | 2026-12-28 | b9fff0bd353c73e8 |
+| `valencia.json` | Edificios, calles, árboles y bancos de [OpenStreetMap](https://www.openstreetmap.org/copyright), con `scripts/place.ts` | © OpenStreetMap contributors | ODbL 1.0; este fichero se publica con esa misma licencia | 2026-12-28 | 923d45474270ea12 |
 | `map/floor_map.jpg` | [concrete_floor_02](https://polyhaven.com/a/concrete_floor_02), con `scripts/maps.py` | Poly Haven | CC0 1.0 | 2026-12-27 | 46dfd01b48e0a8c3 |
 | `map/floor_normal.jpg` | [concrete_floor_02](https://polyhaven.com/a/concrete_floor_02), con `scripts/maps.py` | Poly Haven | CC0 1.0 | 2026-12-27 | 5ac0d4801f0219c4 |
 | `map/floor_arm.jpg` | [concrete_floor_02](https://polyhaven.com/a/concrete_floor_02), con `scripts/maps.py` | Poly Haven | CC0 1.0 | 2026-12-27 | 09684e2361eda0f6 |

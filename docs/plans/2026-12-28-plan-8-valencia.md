@@ -67,7 +67,7 @@ export interface Arena { /* lo de ahora */ blocks?: Block[]; items?: { kind: Ite
 - [x] **Paso 5:** sol de Valencia a la hora elegida, cielo y sombras que siguen al jugador.
 - [x] **Paso 6:** sonido de exterior y tiros al cielo sin marca.
 - [x] **Paso 7:** capturas, 60 imágenes por segundo, tamaño y tiempo de carga; commit `[ARENA-F8-T3]: Dress the streets of Valencia`.
-- [ ] **Parada: el usuario lo prueba** y confirma que se siga con los monumentos en esa zona.
+- [x] **Parada: el usuario lo prueba** y confirma que se siga con los monumentos en esa zona.
 
 **Al hacerla.** 94 pruebas; la nave juega idéntica. En Valencia, 36 partidas de bots (12 por dificultad) sin atascos, entre 5 y 9 segundos de media hasta ver a otro, y 60 imágenes por segundo. `arena.html` pesa 27,7 MB: quedan 2,3 para los monumentos, que son 1,7 de ficheros, porque dentro del HTML ocupan un tercio más.
 
@@ -80,15 +80,22 @@ export interface Arena { /* lo de ahora */ blocks?: Block[]; items?: { kind: Ite
 
 ### Tarea 4: los monumentos
 
-**Ficheros:** nuevos `scripts/blender/valencia.py` y `assets/valencia.glb`; cambian `view/city.ts`, `scripts/place.ts` y `assets/LICENCIAS.md`.
+**Ficheros:** nuevos `view/relief.ts`, `view/landmarks.ts`, `scripts/sculta/fountain.sculta` y `assets/fountain.glb`; cambian `view/city.ts`, `view/street.ts`, `view/pictures.ts`, `sim/place.ts`, `scripts/place.ts` y `assets/LICENCIAS.md`.
 
-- [ ] **Paso 1:** reunir medidas publicadas y fotos de referencia, y apuntar de dónde sale cada una. Nada de Street View.
-- [ ] **Paso 2:** basílica, catedral con la puerta de los Apóstoles y el cimborrio, Micalet, Palau de la Generalitat y fuente del Turia, cada uno sobre su planta real.
-- [ ] **Paso 3:** prueba de que lo dibujado encaja con lo que choca: ningún hueco por el que se dispare a través de una pared visible, ni muro que no se vea.
-- [ ] **Paso 4:** capturas desde los puntos de vista de las fotos, una al lado de otra. Se repasa hasta que se parezcan.
-- [ ] **Paso 5:** velocidad, tamaño y carga. Si no cabe en 30 MB, se pregunta al usuario.
-- [ ] **Paso 6:** commit `[ARENA-F8-T4]: Add the landmarks of the square`.
+- [x] **Paso 1:** reunir medidas publicadas y fotos de referencia, y apuntar de dónde sale cada una. Nada de Street View.
+- [x] **Paso 2:** basílica, catedral con la puerta de los Apóstoles y el cimborrio, Micalet, Palau de la Generalitat y fuente del Turia, cada uno sobre su planta real.
+- [x] **Paso 3:** prueba de que lo dibujado encaja con lo que choca: ningún hueco por el que se dispare a través de una pared visible, ni muro que no se vea.
+- [x] **Paso 4:** capturas desde los puntos de vista de las fotos, una al lado de otra. Se repasa hasta que se parezcan.
+- [x] **Paso 5:** velocidad, tamaño y carga. Si no cabe en 30 MB, se pregunta al usuario.
+- [x] **Paso 6:** commit `[ARENA-F8-T4]: Add the landmarks of the square`.
 - [ ] **Parada: el usuario lo prueba.**
+
+**Al hacerla.** 100 pruebas; la nave juega idéntica. 36 partidas de bots en Valencia sin atascos, 60 imágenes por segundo y 27,9 MB: los monumentos suman 0,2.
+
+- **Sin Blender.** Los edificios se levantan con código sobre su planta de OpenStreetMap (`landmarks.ts`, con las piezas de `relief.ts`): no pesan y se puede probar que encajan con lo que choca. Las figuras de bronce de la fuente se hacen con Sculta, a propuesta del usuario.
+- **De dónde salen las medidas.** El Micalet, 51 m, y el cimborrio, unos 40, de fuentes publicadas ([Miguelete Tower](https://en.wikipedia.org/wiki/Miguelete_Tower), [visitvalencia.com](https://visitvalencia.com/que-hacer-valencia/cultura-valenciana/monumentos-en-valencia/miguelete), [barcelo.com](https://www.barcelo.com/guia-turismo/es/espana/valencia/que-ver/catedral-de-valencia/)). Las plantas y las demás alturas, de OpenStreetMap, salvo lo que va a ojo por las fotos: la girola (14,2 m), la cabecera (17,5), la portada (12), la cúpula de la basílica (25), el Palau (16, con torres de 23), la espadaña del Micalet y todo el dibujo de las fachadas. Del Palau no hay ninguna foto entre las del usuario: su fachada es la menos fiel.
+- **Lo que choca.** La puerta de los Apóstoles se abre de verdad, 2,6 m hacia dentro. A la altura de una persona, lo dibujado no sobresale más de 13 cm de lo que choca, contando las esquinas de las molduras. Más arriba hay galerías hondas y cornisas que vuelan: el tiro se para en el muro y `makeSettle` lleva la marca a la superficie que se ve.
+- **Contornos repetidos.** OpenStreetMap trae el contorno de la catedral y del Palau y además sus partes. Se usan solo las partes (`TWICE`, en `scripts/place.ts`): si no, se pisan.
 
 ### Tarea 5: versión 0.8.0
 

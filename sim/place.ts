@@ -6,9 +6,10 @@ import type { Arena, Block, Kind, Spawn, Vec } from './map.ts';
 
 type Ring = [number, number][];
 /** Un cuerpo con su planta: contorno y patios. `play` dice si está en la zona de juego o solo se ve. */
-export interface Solid { rings: Ring[]; low: number; high: number; kind: Kind; walk: boolean; play: boolean; /** Un monumento: sin ventanas ni balcones de casa. */ plain?: true; /** El color de una casa que se ha visto en foto. Esas llevan balcón en todas las plantas. */ tone?: number }
-/** Un banco, una mesa con sus dos sillas y su sombrilla, o un contenedor. `yaw` gira su lado largo. */
-export interface Prop { kind: 'bench' | 'table' | 'bin'; at: [number, number]; yaw: number }
+export interface Solid { rings: Ring[]; low: number; high: number; kind: Kind; walk: boolean; play: boolean; /** Un monumento: sin ventanas ni balcones de casa. */ plain?: true; /** El color de una casa que se ha visto en foto. Esas llevan balcón en todas las plantas. */ tone?: number; /** Qué parte de un monumento es: la dibuja `view/landmarks.ts`. */ mark?: Mark }
+export type Mark = 'girola' | 'chevet' | 'nave' | 'portal' | 'lintel' | 'cimborrio' | 'turret' | 'chapel' | 'micalet' | 'basilica' | 'drum' | 'dome' | 'lantern' | 'tower' | 'palace' | 'plinth';
+/** Un banco, una mesa con sus dos sillas y su sombrilla, un contenedor o una de las ocho acequias de la fuente. `yaw` gira su lado largo. */
+export interface Prop { kind: 'bench' | 'table' | 'bin' | 'girl'; at: [number, number]; yaw: number }
 export interface Pole { at: [number, number]; kind: 'tree' | 'lamp' }
 export interface Place {
   name: string; centre: { lat: number; lon: number }; half: number; date: string; credit: string; /** Edificios cuya altura no consta. */ guessed: number;
@@ -18,7 +19,9 @@ export interface Place {
 /** Grueso y alto de lo que choca de un árbol y de una farola. */
 export const POLE = { tree: { half: .2, high: 3 }, lamp: { half: .16, high: 4.5 } };
 /** Medio largo, medio ancho y alto de lo que choca de cada cosa. A todas se puede subir. */
-export const PROP = { bench: { half: [.9, .26], high: .46, kind: 'crate' }, table: { half: [.95, .4], high: .76, kind: 'crate' }, bin: { half: [.9, .55], high: 1.25, kind: 'low' } } as const;
+export const PROP = { bench: { half: [.9, .26], high: .46, kind: 'crate' }, table: { half: [.95, .4], high: .76, kind: 'crate' }, bin: { half: [.9, .55], high: 1.25, kind: 'low' }, girl: { half: [.24, .24], high: 2.5, kind: 'fence' } } as const;
+/** El Turia, tumbado en lo alto de la fuente: trozos de su cuerpo a lo largo, desde el centro del pedestal. */
+export const RIVER = [{ from: -2.35, to: -1.5, half: .4, high: .75 }, { from: -1.5, to: .5, half: .5, high: 1.2 }, { from: .5, to: 1.6, half: .55, high: 1.95 }], PLINTH = 1.3;
 /** La tela de la sombrilla: medio lado, y entre qué alturas. Y los faroles de una farola. */
 export const SHADE = { half: 1.4, low: 2.35, high: 2.8 }, ARMS = { half: .62, low: 4.2, high: 5.4 };
 /** Un saliente menor que esto entre dos fachadas vecinas no para a nadie. */
@@ -47,7 +50,8 @@ const ROUND = (x: number, z: number, r: number): Ring => Array.from({ length: 8 
 export const makePlace = (d: Place): Arena => {
   const H = d.half + 1, blocks = d.solids.filter(s => s.play).flatMap(s => cutBlocks(s.rings, s.low, s.high, s.kind, s.walk));
   for (const { at: [x, z], kind } of d.poles) if (Math.max(Math.abs(x), Math.abs(z)) < H) { const { half: r, high } = POLE[kind]; blocks.push(...cutBlocks([ROUND(x, z, r)], 0, high, kind === 'tree' ? 'trunk' : 'fence', false)); if (kind === 'lamp') blocks.push(...cutBlocks([ROUND(x, z, ARMS.half)], ARMS.low, ARMS.high, 'fence', false)); }
-  for (const { kind, at, yaw } of d.props) { const { half: [a, b], high, kind: made } = PROP[kind]; blocks.push(...cutBlocks([plot(at, yaw, a, b)], 0, high, made, true)); if (kind === 'table') blocks.push(...cutBlocks([plot(at, yaw, SHADE.half, SHADE.half)], SHADE.low, SHADE.high, 'hedge', false)); }
+  for (const { kind, at, yaw } of d.props) { const { half: [a, b], high, kind: made } = PROP[kind]; blocks.push(...cutBlocks([plot(at, yaw, a, b)], 0, high, made, kind !== 'girl')); if (kind === 'table') blocks.push(...cutBlocks([plot(at, yaw, SHADE.half, SHADE.half)], SHADE.low, SHADE.high, 'hedge', false)); }
+  for (const s of d.solids) if (s.mark === 'plinth') { const r = s.rings[0]!, x = r.reduce((n, p) => n + p[0], 0) / r.length, z = r.reduce((n, p) => n + p[1], 0) / r.length; for (const b of RIVER) blocks.push(...cutBlocks([[[x + b.from, z - b.half], [x + b.to, z - b.half], [x + b.to, z + b.half], [x + b.from, z + b.half]]], s.high, s.high + b.high, 'fence', false)); }
   // Los balcones van aparte: están por encima de las cabezas y no entran en las juntas.
   const hung = facades(d).filter(o => o.near && o.kind === 'balcony' && Math.max(Math.abs(o.at[0]), Math.abs(o.at[1])) < H).flatMap(o => cutBlocks([ledge(o)], o.y - BALCONY.slab, o.y + BALCONY.rail, 'fence', false));
   return { boxes: [{ kind: 'floor', min: [-H, -1, -H], max: [H, 0, H] }], blocks: [...seam(blocks), ...hung], pads: [], spawns: d.spawns, items: d.items, half: d.half, top: 90, sky: true };

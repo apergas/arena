@@ -20,6 +20,11 @@ export const tidy = (ring: Point[]): Point[] => {
   return r;
 };
 
+/** Simplifica una línea abierta: ningún punto de los que quita queda a más de `less` metros de la nueva. */
+export const calm = (line: Point[], less: number): Point[] => {
+  const out = [line[0]!]; for (let i = 0; i < line.length - 1;) { let j = i + 1; for (let k = i + 2; k < line.length; k++) { const a = line[i]!, b = line[k]!, n = Math.hypot(b[0] - a[0], b[1] - a[1]); if (n > 0 && line.slice(i + 1, k).every(p => Math.abs(cross(a, b, p)) / n <= less)) j = k; } out.push(line[j]!); i = j; } return out;
+};
+
 /** Une cada patio al contorno con un corte, para que quede un solo anillo. */
 const bridge = (outer: Point[], holes: Point[][]): Point[] => {
   let ring = outer; const crosses = (a: Point, b: Point, c: Point, d: Point): boolean => { if (same(a, c) || same(a, d) || same(b, c) || same(b, d)) return false; return cross(a, b, c) * cross(a, b, d) <= 0 && cross(c, d, a) * cross(c, d, b) <= 0; };
