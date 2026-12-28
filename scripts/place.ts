@@ -60,8 +60,9 @@ const dress = ({ half, seed }: Plan, solids: Solid[], poles: Place['poles'], ben
   if (!sides.length) return out;
   if (half === VALENCIA.half) for (const at of LAMPS) if (free(at, 1.2) && apart(at, 1.5)) poles.push({ at, kind: 'lamp' });
   for (const at of benches) if (free(at, 1.1) && apart(at, .9)) out.push({ kind: 'bench', at, yaw: turn(gap(at).edge) });
+  // Una mesa sola no es una terraza: queda suelta en medio de la calle.
   // Una terraza por bar, a tres metros y medio de la fachada, solo donde sobra sitio al otro lado.
-  let served = 0; for (const bar of bars) { const had = out.length, { edge: e } = gap(bar), u = [(e.b[0] - e.a[0]) / e.long, (e.b[1] - e.a[1]) / e.long] as const, s = (bar[0] - e.a[0]) * u[0] + (bar[1] - e.a[1]) * u[1]; for (const k of [-1, 0, 1]) { const at = [cm(e.a[0] + u[0] * (s + k * 3.6) + e.out[0] * 3.6), cm(e.a[1] + u[1] * (s + k * 3.6) + e.out[1] * 3.6)] as [number, number], over: [number, number] = [at[0] + e.out[0] * 5, at[1] + e.out[1] * 5]; if (free(at, 2.6) && free(over, 1) && apart(at, 3)) out.push({ kind: 'table', at, yaw: cm(turn(e) + Math.PI), style: served % 2 ? 1 : 0 }); } if (out.length > had) served++; }
+  let served = 0; for (const bar of bars) { const set: Prop[] = [], { edge: e } = gap(bar), u = [(e.b[0] - e.a[0]) / e.long, (e.b[1] - e.a[1]) / e.long] as const, s = (bar[0] - e.a[0]) * u[0] + (bar[1] - e.a[1]) * u[1]; for (const k of [-1, 0, 1]) { const at = [cm(e.a[0] + u[0] * (s + k * 3.6) + e.out[0] * 3.6), cm(e.a[1] + u[1] * (s + k * 3.6) + e.out[1] * 3.6)] as [number, number], over: [number, number] = [at[0] + e.out[0] * 5, at[1] + e.out[1] * 5]; if (free(at, 2.6) && free(over, 1) && apart(at, 3) && set.every(o => Math.hypot(o.at[0] - at[0], o.at[1] - at[1]) > 3)) set.push({ kind: 'table', at, yaw: cm(turn(e) + Math.PI), style: served % 2 ? 1 : 0 }); } if (set.length) served++; if (set.length > 1) out.push(...set); }
   // Contenedores: pocos grupos y repartidos, en rincones apartados. Solo contra las vallas que cierran las calles o contra muros ciegos; nunca en un monumento ni delante de una puerta, un escaparate o una ventana.
   const holes = facades({ solids } as Place).filter(o => o.near), low = holes.filter(o => o.y < GROUND - .1), marked = near.filter(s => s.mark).flatMap(edgesOf), SETS = [['organic', 'plastic', 'paper', 'glass'], ['organic', 'plastic', 'paper'], ['glass', 'organic']] as const;
   const blind = near.filter(s => !s.mark && (s.kind === 'fence' ? s.high > 3 : s.kind === 'stone' && s.plain && s.high > 4)).flatMap(edgesOf), covers = ([x, z]: [number, number], r: number): boolean => low.some(o => { const dx = x - o.at[0], dz = z - o.at[1], ahead = dx * o.out[0] + dz * o.out[1]; return ahead > -.5 && ahead < 3 && Math.abs(dx * o.out[1] - dz * o.out[0]) < o.w / 2 + r; });
@@ -155,19 +156,26 @@ export const convert = (all: Element[], plan: Plan): Place => {
     for (const list of [poles, benches] as const) for (let i = list.length; i--;) { const o = list[i]!, p = Array.isArray(o) ? o : o.at; if (inside(yard.rings[0]!, ...p)) list.splice(i, 1); }
     yard.rings = [plot([gx, gz], yaw, 9.24, 10.75).map(p => p.map(cm)) as Ring]; const base = garden.find(p => p.model === 'Camino'); if (base) base.at[1] = .012;
   }
+  // Las verjas bajas que quedan pasan a ser setos como los del jardín, en piezas seguidas y metidos hacia el lado del césped.
+  const hedges: Piece[] = []; if (garden) for (let i = solids.length; i--;) { const s = solids[i]!; if (s.kind !== 'fence' || s.high > 2.5) continue; solids.splice(i, 1);
+    const e = edgesOf(s).sort((a, b) => b.long - a.long)[0]!, [x, z] = mid(s.rings[0]!), u = [(e.b[0] - e.a[0]) / e.long, (e.b[1] - e.a[1]) / e.long] as const, lawn = areas.filter(a => a.kind === 'garden'), side = lawn.some(a => inside(a.rings[0]!, x - u[1] * .5, z + u[0] * .5)) ? 1 : -1, n = Math.ceil(e.long / 2.1);
+    for (let k = 0; k < n; k++) { const t = ((k + .5) / n - .5) * e.long; hedges.push({ model: 'Seto', at: [cm(x + u[0] * t - u[1] * side * .25), 0, cm(z + u[1] * t + u[0] * side * .25)], yaw: cm(Math.atan2(u[1], u[0])), long: cm(e.long / n / 2.1) }); }
+  }
   // Donde no hay edificio en el borde, una valla de obra.
   const walls = solids.filter(s => s.play && s.low === 0 && s.high >= FENCE), full = (x: number, z: number): boolean => walls.some(s => inside(s.rings[0]!, x, z) && !s.rings.slice(1).some(h => inside(h, x, z)));
   for (const [axis, sign] of [[0, -1], [0, 1], [1, -1], [1, 1]] as const) {
     let from: number | null = null; const at = sign * (half - .15), point = (s: number, off: number): [number, number] => axis === 0 ? [cm(at + off), cm(s)] : [cm(s), cm(at + off)];
     for (let k = 0; k <= half * 4; k++) { const s = -half + k / 2, free = k < half * 4 && !full(...point(s, 0)); if (free) from ??= s; else if (from !== null) { const a = from - .5, b = s + .1; from = null; add([[point(a, -.1), point(b, -.1), point(b, .1), point(a, .1)]], 0, FENCE, 'fence'); } }
   }
-  return { name: plan.name, centre, half, date: plan.date, credit: '© OpenStreetMap contributors, ODbL 1.0', guessed, solids, poles, props: [...dress(plan, solids, poles, benches, bars, garden), ...girls], ...(garden && { garden }), areas, spawns: [], items: [] };
+  return { name: plan.name, centre, half, date: plan.date, credit: '© OpenStreetMap contributors, ODbL 1.0', guessed, solids, poles, props: [...dress(plan, solids, poles, benches, bars, garden), ...girls], ...(garden && { garden, hedges }), areas, spawns: [], items: [] };
 };
 
 /** Reparte apariciones y objetos: siempre lo más lejos posible, andando, de lo ya puesto. */
 export const furnish = (d: Place): { place: Place; reach: number } => {
   const arena = makePlace(d), nav = makeNav(arena), blocks = arena.blocks!, home = nearest(nav, [0, 0, 0]), first = survey(nav, home).cost;
-  const room = nav.at.map((p, i) => i).filter(i => { const [x, y, z] = nav.at[i]!; return y < .01 && Number.isFinite(first[i]!) && Math.max(Math.abs(x), Math.abs(z)) < d.half - 5 && !around(blocks, x, z).some(b => covers(b, x, z, 1.3)); });
+  // Detrás de un seto se puede saltar, pero ahí no se pone nada: desde la calle no se vería.
+  const lawns = d.areas.filter(l => l.kind === 'garden' && d.hedges?.some(h => inside(l.rings[0]!, h.at[0], h.at[2]))), hidden = (x: number, z: number): boolean => lawns.some(l => inside(l.rings[0]!, x, z));
+  const room = nav.at.map((p, i) => i).filter(i => { const [x, y, z] = nav.at[i]!; return y < .01 && Number.isFinite(first[i]!) && Math.max(Math.abs(x), Math.abs(z)) < d.half - 5 && !around(blocks, x, z).some(b => covers(b, x, z, 1.3)) && !hidden(x, z); });
   const gap = new Float64Array(nav.at.length).fill(Infinity), used: number[] = [];
   const put = (i: number): number => { used.push(i); const { cost } = survey(nav, i); cost.forEach((c, k) => { gap[k] = Math.min(gap[k]!, c); }); if (!Number.isFinite(cost[home]!)) throw new Error(`Desde ${nav.at[i]!.join(' ')} no se vuelve al centro`); return i; };
   const next = (): number => put(room.reduce((a, b) => gap[b]! > gap[a]! ? b : a)), at = (i: number): Vec => nav.at[i]!.map((v, k) => k === 1 ? 0 : cm(v)) as Vec;

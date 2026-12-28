@@ -15,6 +15,8 @@ import { Vector3 } from 'three';
 const real = JSON.parse(readFileSync(join(import.meta.dirname, '../assets/valencia.json'), 'utf8')) as Place, arena = makePlace(real), garden = real.garden!, of = (model: string) => garden.filter(p => p.model === model);
 const glb = (file: string) => { const b = readFileSync(join(import.meta.dirname, '../assets', file)); return JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString()) as { nodes: { name: string; mesh: number }[]; meshes: { primitives: { indices: number }[] }[]; accessors: { count: number }[] }; };
 
+const inRing = (r: [number, number][], x: number, z: number): boolean => { let on = false; r.forEach(([a, b], i) => { const [c, e] = r[(i + 1) % r.length]!; if (b > z !== e > z && x < (c - a) * (z - b) / (e - b) + a) on = !on; }); return on; };
+
 test('el jardín está entero: cuatro parterres con su seto, ocho árboles, bancos, farolas y la verja', () => {
   for (const [model, n] of [['Parterre', 4], ['Seto', 56], ['Verja', 24], ['Pilar', 27], ['Banco', 8], ['Farola', 4], ['Limonero', 4], ['Naranjo_CopaAncha', 4], ['Rosal', 44], ['Flores', 62]] as const) assert.equal(of(model).length, n, model);
   assert.ok(real.solids.every(s => s.kind !== 'hedge' || !s.play), 'ya no están los setos de antes');
@@ -59,6 +61,13 @@ test('los modelos de la calle están todos y son ligeros', () => {
   const s = glb('street.glb'), p = glb('plants.glb'), weigh = (g: typeof s, name: string): number => { const n = g.nodes.find(n => n.name === name); assert.ok(n, `falta ${name}`); return g.meshes[n.mesh]!.primitives.reduce((t, q) => t + g.accessors[q.indices]!.count / 3, 0); };
   for (const n of ['Envases', 'Papel', 'Organica', 'Vidrio', 'Mesa_Marmol', 'Mesa_Teca', 'Silla_Aluminio', 'Silla_Trenzada', 'Sombrilla', 'Toldo', 'Banco', 'Farola', 'Pilar', 'Verja', 'Albero', 'Bordillo', 'Tierra']) assert.ok(weigh(s, n) <= 9000, n);
   for (const n of ['Naranjo_Alto', 'Naranjo_CopaAncha', 'Limonero']) { assert.ok(weigh(p, `${n}_0`) < 36000); assert.ok(weigh(p, `${n}_1`) < 10500); assert.ok(weigh(p, `${n}_2`) < 2600); } for (const n of ['Seto', 'Rosal', 'Flores']) assert.ok(weigh(p, `${n}_0`) < 4000 && weigh(p, `${n}_1`) < 1400);
+});
+
+test('los setos de junto a la catedral son los del jardín, seguidos y a su altura', () => {
+  const list = real.hedges!; assert.ok(list.length > 15); assert.ok(real.solids.every(s => s.kind !== 'fence' || s.high > 2.4 || !s.play));
+  for (const h of list) { assert.equal(h.model, 'Seto'); assert.ok(h.long > .4 && h.long <= 1.01, String(h.long)); const [x, , z] = h.at; assert.ok(around(arena.blocks!, x, z).some(b => b.kind === 'hedge' && b.high < .9 && covers(b, x, z, 0)), `sin choque en ${x},${z}`); }
+  for (const i of [...real.items, ...real.spawns]) for (const h of list) { const x = i.at[0] - h.at[0], z = i.at[2] - h.at[2]; assert.ok(Math.hypot(x, z) > 1, `encima del seto en ${i.at}`); }
+  assert.deepEqual(real.items.filter(i => real.areas.some(l => l.kind === 'garden' && inRing(l.rings[0]!, i.at[0], i.at[2]) && list.some(h => inRing(l.rings[0]!, h.at[0], h.at[2])))), [], 'objetos escondidos tras el seto');
 });
 
 test('pegado a la verja por dentro, un bot no toma como salida un punto de fuera', () => {

@@ -1,5 +1,10 @@
 # Cambios
 
+## 0.9.1 (2026-12-28)
+
+- **Tiendas con sentido**: en Valencia, los locales con terraza son orxateria, café u horno, y ya no hay orxateria sin terraza ni mesas sueltas en medio de la calle.
+- **Setos de junto a la catedral** iguales a los del jardín del Palau. Son más bajos: se ve y se dispara por encima, y se pueden saltar.
+
 ## 0.9.0 (2026-12-28)
 
 - **Valencia con relieve**: puertas, ventanas y escaparates hundidos en la pared, con interior y cristales que reflejan; balcones con forma, cornisas, contraventanas y paredes con desgaste. El Palau de la Generalitat y l'Almoina, rehechos.
