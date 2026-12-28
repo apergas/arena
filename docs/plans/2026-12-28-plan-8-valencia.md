@@ -88,7 +88,7 @@ export interface Arena { /* lo de ahora */ blocks?: Block[]; items?: { kind: Ite
 - [x] **Paso 4:** capturas desde los puntos de vista de las fotos, una al lado de otra. Se repasa hasta que se parezcan.
 - [x] **Paso 5:** velocidad, tamaño y carga. Si no cabe en 30 MB, se pregunta al usuario.
 - [x] **Paso 6:** commit `[ARENA-F8-T4]: Add the landmarks of the square`.
-- [ ] **Parada: el usuario lo prueba.**
+- [x] **Parada: el usuario lo prueba.**
 
 **Al hacerla.** 100 pruebas; la nave juega idéntica. 36 partidas de bots en Valencia sin atascos, 60 imágenes por segundo y 27,9 MB: los monumentos suman 0,2.
 
@@ -99,6 +99,8 @@ export interface Arena { /* lo de ahora */ blocks?: Block[]; items?: { kind: Ite
 
 ### Tarea 5: versión 0.8.0
 
-- [ ] **Paso 1:** revisar las pautas de OpenStreetMap y que los créditos se lean en el menú.
-- [ ] **Paso 2:** `pace.ts` y `matches.ts` en los dos mapas, `README.md` y `CHANGELOG.md`.
-- [ ] **Paso 3:** con el visto bueno del usuario, sacar la versión como dice el `README.md` y comprobar la web publicada.
+- [x] **Paso 1:** revisar las pautas de OpenStreetMap y que los créditos se lean en el menú.
+- [x] **Paso 2:** `pace.ts` y `matches.ts` en los dos mapas, `README.md` y `CHANGELOG.md`.
+- [x] **Paso 3:** con el visto bueno del usuario, sacar la versión como dice el `README.md` y comprobar la web publicada.
+
+**Al hacerla.** La [guía de atribución](https://osmfoundation.org/wiki/Licence/Attribution_Guidelines) admite, en juegos, el crédito en el menú si se lee bien y enlaza con la licencia: ya era así. `README.md` lo repite. `pace.ts` admite el mapa. Con `pace.ts`, la nave no baja de 58 imágenes en su peor segundo. En Valencia, cuatro partidas enteras: tres limpias (dos con `pace.ts`, peor segundo 58 y 56, y una con trazas) y la primera con un tirón suelto de 217 ms. No se ha repetido ni se ha encontrado su causa; el cálculo del juego está descartado (peor paso, 5 ms) y el ordenador estaba cargado.
