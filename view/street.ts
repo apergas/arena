@@ -1,9 +1,9 @@
-/** Lo que hay en la calle. Balcones, farolas de la plaza y la fuente se hacen con código; naranjos, bancos, terrazas, contenedores y el jardín son los modelos del usuario. */
+/** Lo que hay en la calle. Balcones y farolas de la plaza se hacen con código; naranjos, bancos, terrazas, contenedores y el jardín son los modelos del usuario. */
 import * as T from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { BALCONY } from '../sim/facade.ts';
 import type { Opening } from '../sim/facade.ts';
-import { ARMS, AWNING, PLINTH, POLE, SHADE } from '../sim/place.ts';
+import { ARMS, AWNING, POLE, SHADE } from '../sim/place.ts';
 import type { Place, Prop } from '../sim/place.ts';
 import type { Kit } from './assets.ts';
 import { herd } from './herd.ts';
@@ -56,17 +56,3 @@ export const makeStreet = (scene: T.Scene, d: Place, openings: Opening[], kit: P
   const view = new T.Frustum(), both = new T.Matrix4(); return camera => { camera.updateMatrixWorld(); view.setFromProjectionMatrix(both.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); for (const step of live) step(camera.position, view); };
 };
 
-/** La fuente: las figuras de bronce, el agua que cae del pedestal, la de los cántaros y dos surtidores. `flow` es el dibujo del agua, que baja. */
-export const makeFountain = (scene: T.Scene, d: Place, models: T.Object3D, flow: T.Texture): void => {
-  const plinth = d.solids.find(s => s.mark === 'plinth')?.rings[0]; if (!plinth) return; const x = plinth.reduce((s, p) => s + p[0], 0) / plinth.length, z = plinth.reduce((s, p) => s + p[1], 0) / plinth.length, LEVEL = .72;
-  const bronze = new T.MeshStandardMaterial({ color: 0x4d4435, metalness: .55, roughness: .42 }), shape = (name: string): T.BufferGeometry => { let g: T.BufferGeometry | null = null; models.updateMatrixWorld(true); models.traverse(o => { if (!g && o instanceof T.Mesh && (o.name.startsWith(name) || o.parent?.name.startsWith(name))) g = (o.geometry as T.BufferGeometry).clone().applyMatrix4(o.matrixWorld); }); if (!g) throw new Error(`Falta ${name} en fountain.glb`); return g; };
-  const river = new T.Mesh(shape('river'), bronze); river.position.set(x, PLINTH - .02, z); river.castShadow = river.receiveShadow = true; scene.add(river);
-  const girls = d.props.filter(p => p.kind === 'girl'), many = new T.InstancedMesh(shape('girl'), bronze, girls.length), m = new T.Matrix4(); girls.forEach((p, i) => many.setMatrixAt(i, m.makeRotationY(Math.atan2(Math.cos(p.yaw), Math.sin(p.yaw))).setPosition(p.at[0], 1.07, p.at[1]))); many.castShadow = many.receiveShadow = true; many.computeBoundingSphere(); scene.add(many);
-  const at: number[] = [], uv: number[] = [], index: number[] = [], ribbon = (line: T.Vector3[], wide: (k: number) => T.Vector3, u0: number, u1: number): void => { const o = at.length / 3; let run = 0; line.forEach((p, i) => { if (i) run += p.distanceTo(line[i - 1]!); const w = wide(i / (line.length - 1)); at.push(p.x - w.x, p.y - w.y, p.z - w.z, p.x + w.x, p.y + w.y, p.z + w.z); uv.push(u0, -run * .8, u1, -run * .8); if (i) { const a = o + i * 2; index.push(a - 2, a - 1, a, a - 1, a + 1, a); } }); };
-  // La cortina que rebosa por el borde del pedestal.
-  plinth.forEach((p, i) => { const q = plinth[(i + 1) % plinth.length]!, u = [p, q].map(([a, b]) => { const n = Math.hypot(a - x, b - z); return [(a - x) / n, (b - z) / n] as const; }), drop = (k: 0 | 1, d0: number, y: number): T.Vector3 => { const [a, b] = k ? q : p; return new T.Vector3(a + u[k]![0] * d0, y, b + u[k]![1] * d0); }; const o = at.length / 3; [[-.35, PLINTH + .02], [.1, PLINTH], [.2, PLINTH - .16], [.26, LEVEL]].forEach(([e, y], j) => { for (const k of [0, 1] as const) { const v = drop(k, e!, y!); at.push(v.x, v.y, v.z); uv.push((i + k) * .5, -j * .25); } if (j) { const a = o + j * 2; index.push(a - 2, a - 1, a, a - 1, a + 1, a); } }); });
-  const foam = (cx: number, cz: number, r: number): void => { for (let k = 0; k < 3; k++) { const a = k * Math.PI / 3; ribbon([new T.Vector3(cx - Math.cos(a) * r, LEVEL + .015 + k * .004, cz - Math.sin(a) * r), new T.Vector3(cx + Math.cos(a) * r, LEVEL + .015 + k * .004, cz + Math.sin(a) * r)], () => new T.Vector3(-Math.sin(a) * r * .5, 0, Math.cos(a) * r * .5), 0, .6); } };
-  for (const { at: [gx, gz], yaw } of girls) { const u = Math.cos(yaw), v = Math.sin(yaw), line = Array.from({ length: 9 }, (_, i) => { const t = i / 8 * .5; return new T.Vector3(gx + u * (.38 + 1.5 * t), 1.97 - 4.9 * t * t - .1 * t, gz + v * (.38 + 1.5 * t)); }); ribbon(line, k => new T.Vector3(-v, 0, u).multiplyScalar(.035 + k * .05), .1, .35); ribbon(line, k => new T.Vector3(u, 1, v).multiplyScalar(.025 + k * .02), .5, .7); foam(gx + u * 1.13, gz + v * 1.13, .3); }
-  for (const s of [-1, 1]) { const cx = x + s * 6.6; for (let k = 0; k < 10; k++) { const a = k * Math.PI / 5, out = .25 + k % 3 * .16; ribbon(Array.from({ length: 8 }, (_, i) => { const t = i / 7; return new T.Vector3(cx + Math.cos(a) * out * t * 1.4, LEVEL + (1.5 - k % 3 * .3) * 4 * (t * .82 + .18) * (1 - (t * .82 + .18)) + .02, z + Math.sin(a) * out * t * 1.4); }), t => new T.Vector3(-Math.sin(a), 0, Math.cos(a)).multiplyScalar(.05 + t * .1), k * .1, k * .1 + .25); } foam(cx, z, .8); }
-  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(at, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(index); g.computeVertexNormals(); const veil = new T.Mesh(g, new T.MeshStandardMaterial({ map: flow, transparent: true, depthWrite: false, side: T.DoubleSide, roughness: .3, emissive: 0x9fb4bd, emissiveIntensity: .12 })); veil.receiveShadow = true; scene.add(veil);
-};

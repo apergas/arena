@@ -1,4 +1,4 @@
-/** Modela con Sculta lo que no sale de Blender y lo deja limpio en assets/: node scripts/sculta.ts [props|items|fountain] [carpeta de vistas] */
+/** Modela con Sculta lo que no sale de Blender y lo deja limpio en assets/: node scripts/sculta.ts [props|items] [carpeta de vistas] */
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -14,7 +14,7 @@ const clean = (b: Buffer): Buffer => {
   head.writeUInt32LE(20 + json.length + rest.length, 8); head.writeUInt32LE(json.length, 12); return Buffer.concat([head, json, rest]);
 };
 
-for (const name of ['props', 'items', 'fountain'].filter(n => !only || n === only)) {
+for (const name of ['props', 'items'].filter(n => !only || n === only)) {
   const dir = mkdtempSync(join(tmpdir(), 'arena-')), raw = join(dir, `${name}.glb`), out = join(root, `assets/${name}.glb`);
   try {
     const run = spawnSync('npx', ['-y', '-p', TOOL, 'sculta', 'eval', '--scene', '--out', raw, ...views ? ['--render', join(views, `${name}.png`), '--size', '1400', '--view', 'iso'] : [], join(root, `scripts/sculta/${name}.sculta`)], { encoding: 'utf8' });
