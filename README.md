@@ -1,6 +1,6 @@
 # Arena
 
-Juego de disparos en primera persona, rápido y arcade, en el navegador, sin conexión y contra bots. Nombre provisional. Los ocho primeros pasos están hechos: una partida completa contra tres bots, con pistola, ametralladora, escopeta, botiquines y armadura, en dos mapas: una nave industrial y la plaza de la Virgen de Valencia. El diseño está en [docs/specs/2026-12-27-arena.md](docs/specs/2026-12-27-arena.md) y el estado de cada paso, en [docs/plans/README.md](docs/plans/README.md).
+Juego de disparos en primera persona, rápido y arcade, en el navegador, sin conexión y contra bots. Nombre provisional. Los nueve primeros pasos están hechos: una partida completa contra tres bots, con pistola, ametralladora, escopeta, botiquines y armadura, en dos mapas: una nave industrial y la plaza de la Virgen de Valencia. El diseño está en [docs/specs/2026-12-27-arena.md](docs/specs/2026-12-27-arena.md) y el estado de cada paso, en [docs/plans/README.md](docs/plans/README.md).
 
 ## Jugar
 
@@ -43,7 +43,7 @@ node scripts/matches.ts normal   # veinte partidas enteras de cuatro bots: que a
 ## Cómo está hecho
 
 - `sim/`: las reglas, sin pantalla. `map.ts`, la nave; `place.ts`, Valencia, desde `assets/valencia.json`, que prepara `scripts/place.ts`; `blocks.ts`, los muros en cualquier ángulo; `facade.ts`, dónde van ventanas y balcones; `move.ts`, el movimiento y los choques; `game.ts`, disparos, daño y muertes; `weapons.ts`, las armas, sus balas y el cambio de una a otra; `items.ts`, botiquines, armadura y armas del mapa; `match.ts`, fases, reloj y quién gana; `bot.ts`, lo que decide el bot; `nav.ts`, por dónde puede ir. Los números que cambian el tacto están al principio de `move.ts`; los de cada arma, en `WEAPONS` (`weapons.ts`); el tamaño de los bots, en `BIG` (`game.ts`), y los de cada dificultad, en `SKILL` (`bot.ts`).
-- `view/`: dibujo con Three.js, teclado, ratón, marcador, menú y sonidos. Las formas redondas (`round.ts`) van dentro de las cajas rectas con las que se choca. Valencia se dibuja con código: `city.ts`, la ciudad; `street.ts`, lo que hay en la calle, y `landmarks.ts`, los monumentos.
+- `view/`: dibujo con Three.js, teclado, ratón, marcador, menú y sonidos. Las formas redondas (`round.ts`) van dentro de las cajas rectas con las que se choca. Valencia se dibuja con código: `city.ts`, la ciudad; `front.ts`, las casas de cerca, con los huecos hundidos en la pared; `street.ts`, lo que hay en la calle; `herd.ts`, los modelos repetidos y su detalle según la distancia; `green.ts`, las verjas con enredadera, y `landmarks.ts`, los monumentos.
 - `scripts/`: empaquetar, probar y preparar los recursos (modelos, texturas, luz y sonidos) desde `assets/source/`. Soldado, brazos, armas y luz salen de Blender (`scripts/blender/`); cajas, plataformas, focos, botiquín, chaleco y las figuras de la fuente, de Sculta: `node scripts/sculta.ts` los rehace desde `scripts/sculta/`. Si cambian, hay que poner su huella nueva en `assets/LICENCIAS.md`.
 
 Identificadores en inglés; pantalla y documentos en español.
@@ -81,6 +81,7 @@ La etiqueta anotada `vX.Y.Z` es la referencia de cada versión. Cada paso que se
 | `v0.7.0` | Tres rivales distintos, uno por personaje |
 | `v0.8.0` | Valencia, un segundo mapa sacado de la ciudad real |
 | `v0.8.1` | Lo mismo, con las fachadas de varias partes corregidas |
+| `v0.9.0` | Valencia con relieve, el jardín del Palau, terrazas y contenedores |
 
 Cómo sale una versión:
 
