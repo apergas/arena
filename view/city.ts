@@ -61,14 +61,17 @@ export const makeCity = (d: Place, arena: Arena, kit: Kit): { scene: T.Scene; fr
   const dome = new T.Mesh(new T.SphereGeometry(300, 48, 16, 0, Math.PI * 2, 0, Math.PI / 2).scale(-1, 1, 1), new T.MeshBasicMaterial({ map: kit.dome, fog: false, toneMapped: false, depthTest: false, depthWrite: false })); dome.position.y = -6; dome.renderOrder = -10; dome.frustumCulled = false; scene.add(dome); scene.background = new T.Color(HAZE);
 
   const plaster = makePile(), stone = makePile(), trims = makePile(), leaves = makePile(), hedges = makePile(), panels = makePile(), metal = makePile(), roofs: T.BufferGeometry[] = [], flats: T.BufferGeometry[] = [], tops: T.BufferGeometry[] = [], tint = new T.Color();
+  // En una casa hecha de partes, si la planta baja ya trae su cornisa, los cuerpos de encima no llevan otra.
+  const based = new Set(d.solids.filter(s => s.home !== undefined && s.low === 0 && s.high > 2.6 && s.high <= GROUND).map(s => s.home));
   for (const s of d.solids) {
     if (s.mark) continue;
     const seed = seedOf(s), house = s.kind === 'house', built = house || s.kind === 'stone', basin = s.plain && s.high < 1, tone = house ? s.tone ?? WALLS[Math.floor(mix(seed, 5) * WALLS.length)]! : basin ? 0xd2c4ba : 0xe3dccd, shade = house ? .9 + mix(seed, 6) * .14 : 1, statue = s.kind === 'fence' && s.rings[0]!.length > 6, site = s.kind === 'fence' && s.high > 3;
     const pile = house ? plaster : built || statue ? stone : s.kind === 'hedge' || s.kind === 'fence' && !site ? hedges : site ? panels : metal, colour = built ? tone : statue ? 0xa99c8c : 0xffffff;
     for (const e of edgesOf(s)) {
       if (e.long < .02) continue; const half = e.long / 2, at = middle(e); panel(pile, at, e.out, -half, half, s.low, s.high, 0, tint.set(colour).multiplyScalar(shade));
+      if (built && s.play && s.low > 0 && s.home !== undefined) strip(trims, at, e.out, -half, half, s.high - .2, s.high, .07, 0xd9cdb6);
       if (!built || s.plain || !s.play || s.high < 2.6 || s.low > 0) continue;
-      strip(stone, at, e.out, -half, half, 0, .85, .04, 0xc9c4b8); strip(trims, at, e.out, -half, half, s.high - .32, s.high, .1, 0xd9cdb6); if (s.high > GROUND + 2) strip(trims, at, e.out, -half, half, GROUND - .16, GROUND - .02, .05, 0xd9cdb6);
+      strip(stone, at, e.out, -half, half, 0, .85, .04, 0xc9c4b8); strip(trims, at, e.out, -half, half, s.high - .32, s.high, .1, 0xd9cdb6); if (s.high > GROUND + 2 && !(s.home !== undefined && based.has(s.home))) strip(trims, at, e.out, -half, half, GROUND - .16, GROUND - .02, .05, 0xd9cdb6);
     }
     const tiled = house && s.high > 4 && mix(seed, 9) < .6; (tiled ? roofs : built ? flats : tops).push(cap(s.rings, s.high, tiled ? 0xffffff : built ? basin ? 0xd2c4ba : house ? 0xb58a6c : 0xc9b793 : s.kind === 'hedge' ? 0xffffff : 0x6b6f68)); if (s.low > 0) flats.push(cap(s.rings, s.low, 0xb7a688, true));
   }

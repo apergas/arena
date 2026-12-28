@@ -6,7 +6,7 @@ import type { Arena, Block, Kind, Spawn, Vec } from './map.ts';
 
 type Ring = [number, number][];
 /** Un cuerpo con su planta: contorno y patios. `play` dice si está en la zona de juego o solo se ve. */
-export interface Solid { rings: Ring[]; low: number; high: number; kind: Kind; walk: boolean; play: boolean; /** Un monumento: sin ventanas ni balcones de casa. */ plain?: true; /** El color de una casa que se ha visto en foto. Esas llevan balcón en todas las plantas. */ tone?: number; /** Qué parte de un monumento es: la dibuja `view/landmarks.ts`. */ mark?: Mark }
+export interface Solid { rings: Ring[]; low: number; high: number; kind: Kind; walk: boolean; play: boolean; /** Un monumento: sin ventanas ni balcones de casa. */ plain?: true; /** El color de una casa que se ha visto en foto. Esas llevan balcón en todas las plantas. */ tone?: number; /** En un edificio hecho de varias partes, el número que comparten todas: así salen del mismo color. */ home?: number; /** Qué parte de un monumento es: la dibuja `view/landmarks.ts`. */ mark?: Mark }
 export type Mark = 'girola' | 'chevet' | 'nave' | 'portal' | 'lintel' | 'cimborrio' | 'turret' | 'chapel' | 'micalet' | 'basilica' | 'drum' | 'dome' | 'lantern' | 'tower' | 'palace' | 'plinth';
 /** Un banco, una mesa con sus dos sillas y su sombrilla, un contenedor o una de las ocho acequias de la fuente. `yaw` gira su lado largo. */
 export interface Prop { kind: 'bench' | 'table' | 'bin' | 'girl'; at: [number, number]; yaw: number }

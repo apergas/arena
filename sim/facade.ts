@@ -16,8 +16,8 @@ export const GROUND = 3.5;
 const FLOOR = 3, EAVE = .4, SIDE = .55;
 
 export const mix = (n: number, seed: number): number => { let t = Math.imul(n ^ Math.imul(seed, 0x9e3779b1), 0x85ebca6b); t = Math.imul(t ^ t >>> 13, 0xc2b2ae35); return ((t ^ t >>> 16) >>> 0) / 4294967296; };
-/** El número de cada casa: sale de su primera esquina, así que no cambia si cambian las demás. */
-export const seedOf = (s: Solid): number => { const [x, z] = s.rings[0]![0]!; return Math.imul(Math.round(x * 100), 73856093) ^ Math.imul(Math.round(z * 100), 19349663); };
+/** El número de cada casa: sale de su primera esquina, así que no cambia si cambian las demás. Las partes de un edificio comparten el suyo. */
+export const seedOf = (s: Pick<Solid, 'rings' | 'home'>): number => { if (s.home !== undefined) return s.home; const [x, z] = s.rings[0]![0]!; return Math.imul(Math.round(x * 100), 73856093) ^ Math.imul(Math.round(z * 100), 19349663); };
 
 /** Los lados de un edificio y de sus patios, siempre con la calle hacia `out`. */
 export const edgesOf = (s: Solid): Edge[] => s.rings.flatMap((r, k) => {
@@ -45,6 +45,19 @@ export const split = (long: number, high: number, seed: number, side: number, ri
   return out;
 };
 
+/** Las ventanas de un mirador, que vuela sobre la calle: una columna aunque sea estrecho. */
+const bay = (long: number, low: number, high: number): Slot[] => {
+  const count = Math.round((high - low) / FLOOR), n = Math.max(1, Math.floor((long - .3) / 2.9)), pitch = (long - .3) / n; if (long < 1.6 || count < 1) return [];
+  return Array.from({ length: n * count }, (_, k): Slot => ({ kind: 'window', s: .15 + (k % n + .5) * pitch, y: low + Math.floor(k / n) * (high - low) / count + .7, w: Math.min(1.3, pitch - .7), h: Math.min(1.6, (high - low) / count - 1.1) }));
+};
+/** La planta baja que sostiene un mirador: una reja o una puerta en cada tramo donde no caben más. */
+const foot = (long: number, high: number, dice: number): Slot[] => long < 2 || high < 2.6 ? [] : [dice < .35 ? { kind: 'door', s: long / 2, y: 0, w: 1.2, h: Math.min(2.4, high - .5) } : { kind: 'grille', s: long / 2, y: 1.05, w: 1, h: Math.min(1.5, high - 1.5) }];
+/** Junta los tramos seguidos de una misma pared. Los edificios hechos de partes la traen cortada en cada junta, y en un tramo corto no cabe nada. */
+const walls = (edges: Edge[]): Edge[][] => {
+  const out: Edge[][] = []; for (const e of edges) { const w = out.at(-1), p = w?.at(-1); if (p && p.b === e.a && p.out[0] * e.out[0] + p.out[1] * e.out[1] > .999) w!.push(e); else out.push([e]); }
+  const a = out[0]!, z = out.at(-1)!, p = z.at(-1)!; if (out.length > 1 && p.b === a[0]!.a && p.out[0] * a[0]!.out[0] + p.out[1] * a[0]!.out[1] > .999) { out[0] = [...z, ...a]; out.pop(); } return out;
+};
+
 const inside = (r: Point[], x: number, z: number): boolean => { let on = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const [a, b] = r[i]!, [c, d] = r[j]!; if (b > z !== d > z && x < (c - a) * (z - b) / (d - b) + a) on = !on; } return on; };
 const done = new WeakMap<Place, Opening[]>();
 /** Todos los huecos del mapa, sin los que tapa otro edificio. Los monumentos (`plain`) no llevan. */
@@ -54,12 +67,15 @@ export const facades = (d: Place): Opening[] => {
   const full = (x: number, z: number, low: number, high: number): boolean => boxes.some(b => x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1 && b.s.low < high && b.s.high > low && inside(b.s.rings[0]!, x, z) && !b.s.rings.slice(1).some(h => inside(h, x, z)));
   const out: Opening[] = [];
   d.solids.forEach((o, owner) => {
-    if (o.plain || o.low > 0 || o.kind !== 'house' && o.kind !== 'stone' || o.high < 2.6) return; const seed = seedOf(o);
-    edgesOf(o).forEach((e, side) => {
-      const u = [(e.b[0] - e.a[0]) / e.long, (e.b[1] - e.a[1]) / e.long] as const;
-      for (const slot of split(e.long, o.high, seed, side, o.tone === undefined ? undefined : 0)) {
-        if (!o.play && slot.y < GROUND) continue; const x = e.a[0] + u[0] * slot.s, z = e.a[1] + u[1] * slot.s, deep = slot.kind === 'balcony' ? BALCONY.deep + .15 : .3, half = slot.w / 2 + (slot.kind === 'balcony' ? .3 : .1), low = slot.y + (slot.y ? 0 : .3), high = slot.y + slot.h;
+    if (o.plain || o.low > 0 && (o.home === undefined || o.low < 2.4) || o.kind !== 'house' && o.kind !== 'stone' || o.high < 2.6) return; const seed = seedOf(o);
+    (o.home === undefined ? edgesOf(o).map(e => [e]) : walls(edgesOf(o))).forEach((wall, side) => {
+      const long = wall.reduce((n, e) => n + e.long, 0); let slots = o.low > 0 ? bay(long, o.low, o.high) : split(long, o.high, seed, side, o.tone === undefined ? undefined : 0); if (!slots.length && o.home !== undefined && o.low === 0 && o.high <= GROUND) slots = foot(long, o.high, mix(seed, 300 + side));
+      for (const slot of slots) {
+        if (!o.play && slot.y < GROUND) continue; let s = slot.s, k = 0; while (k < wall.length - 1 && s > wall[k]!.long) s -= wall[k++]!.long;
+        const e = wall[k]!, u = [(e.b[0] - e.a[0]) / e.long, (e.b[1] - e.a[1]) / e.long] as const, x = e.a[0] + u[0] * s, z = e.a[1] + u[1] * s, deep = slot.kind === 'balcony' ? BALCONY.deep + .15 : .3, half = slot.w / 2 + (slot.kind === 'balcony' ? .3 : .1), low = slot.y + (slot.y ? 0 : .3), high = slot.y + slot.h;
         if ([-1, 0, 1].some(k => full(x + u[0] * half * k + e.out[0] * deep, z + u[1] * half * k + e.out[1] * deep, low, high))) continue;
+        // Dos partes del mismo edificio pueden compartir pared: el hueco se pone una vez.
+        if (o.home !== undefined && out.some(b => d.solids[b.owner]!.home === o.home && b.out[0] * e.out[0] + b.out[1] * e.out[1] > .9 && Math.hypot(b.at[0] - x, b.at[1] - z) < (b.w + slot.w) / 2 + .3 && slot.y < b.y + b.h && b.y < slot.y + slot.h)) continue;
         out.push({ ...slot, at: [x, z], out: e.out, owner, dice: mix(seed, 1000 + out.length), near: o.play });
       }
     });
