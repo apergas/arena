@@ -9,8 +9,7 @@ import type { Place, Solid } from '../sim/place.ts';
 import type { Kit } from './assets.ts';
 import { makeSettle, museum, raise } from './landmarks.ts';
 import { LEAF, front, fronted, toneOf } from './front.ts';
-import { makeHedges, trimmed } from './green.ts';
-import { makeCarved, makeGreen, makeGround, makeLeaves, makeWater } from './pictures.ts';
+import { makeCarved, makeGround, makeLeaves, makeWater } from './pictures.ts';
 import type { Skin } from './relief.ts';
 import { makeFountain, makeStreet, paint } from './street.ts';
 
@@ -57,21 +56,21 @@ export const makeCity = (d: Place, arena: Arena, kit: Kit): { scene: T.Scene; fr
   // El cielo va detrás de todo y no se aleja nunca lo bastante para que se note.
   const dome = new T.Mesh(new T.SphereGeometry(300, 48, 16, 0, Math.PI * 2, 0, Math.PI / 2).scale(-1, 1, 1), new T.MeshBasicMaterial({ map: kit.dome, fog: false, toneMapped: false, depthTest: false, depthWrite: false })); dome.position.y = -6; dome.renderOrder = -10; dome.frustumCulled = false; scene.add(dome); scene.background = new T.Color(HAZE);
 
-  const plaster = makePile(), stone = makePile(), leaves = makePile(), hedges = makePile(), panels = makePile(), metal = makePile(), roofs: T.BufferGeometry[] = [], flats: T.BufferGeometry[] = [], tops: T.BufferGeometry[] = [], decks: Solid[] = [], tint = new T.Color();
+  const plaster = makePile(), stone = makePile(), leaves = makePile(), panels = makePile(), metal = makePile(), roofs: T.BufferGeometry[] = [], flats: T.BufferGeometry[] = [], tops: T.BufferGeometry[] = [], decks: Solid[] = [], tint = new T.Color();
   for (const s of d.solids) {
-    if (s.mark || trimmed(s)) continue; const raised = fronted(s);
+    if (s.mark) continue; const raised = fronted(s);
     const seed = seedOf(s), house = s.kind === 'house', built = house || s.kind === 'stone', basin = s.plain && s.high < 1, tone = house ? toneOf(s).tone : basin ? 0xd2c4ba : 0xe3dccd, shade = house ? toneOf(s).shade : 1, statue = s.kind === 'fence' && s.rings[0]!.length > 6, site = s.kind === 'fence' && s.high > 3;
-    const pile = house ? plaster : built || statue ? stone : s.kind === 'hedge' || s.kind === 'fence' && !site ? hedges : site ? panels : metal, colour = built ? tone : statue ? 0xa99c8c : 0xffffff;
+    const pile = house ? plaster : built || statue ? stone : site ? panels : metal, colour = built ? tone : statue ? 0xa99c8c : 0xffffff;
     // Una terraza a la que se sube: murete de piedra y suelo de losas.
     const terrace = built && !s.plain && s.low === 0 && s.high <= 1.6 && s.walk && edgesOf(s).reduce((n, e) => n + e.long, 0) > 30 && Math.min(...s.rings[0]!.map((_, i, l) => Math.hypot(l[i]![0] - l[(i + 2) % l.length]![0], l[i]![1] - l[(i + 2) % l.length]![1]))) > 1.5; if (terrace) { decks.push(s); continue; }
     if (!raised) for (const e of edgesOf(s)) { if (e.long < .02) continue; const half = e.long / 2; panel(pile, middle(e), e.out, -half, half, s.low, s.high, 0, tint.set(colour).multiplyScalar(shade)); }
-    const tiled = house && s.high > 4 && mix(seed, 9) < .6; (tiled ? roofs : built ? flats : tops).push(cap(s.rings, s.high, tiled ? 0xffffff : built ? basin ? 0xd2c4ba : house ? 0xb58a6c : 0xc9b793 : s.kind === 'hedge' ? 0xffffff : 0x6b6f68)); if (s.low > 0) flats.push(cap(s.rings, s.low, 0xb7a688, true));
+    const tiled = house && s.high > 4 && mix(seed, 9) < .6; (tiled ? roofs : built ? flats : tops).push(cap(s.rings, s.high, tiled ? 0xffffff : built ? basin ? 0xd2c4ba : house ? 0xb58a6c : 0xc9b793 : 0x6b6f68)); if (s.low > 0) flats.push(cap(s.rings, s.low, 0xb7a688, true));
   }
   const openings = facades(d); for (const o of openings) if (!o.near) fit(o, d.solids[o.owner]!, leaves);
-  const { map, rough, bump } = makeLeaves(), { hedge, twig } = makeGreen(), green = new T.MeshStandardMaterial({ map: hedge, vertexColors: true, roughness: .8 });
+  const { map, rough, bump } = makeLeaves(), iron = new T.MeshStandardMaterial({ vertexColors: true, roughness: .5, metalness: .35 });
   still(plaster.build(), cover(stucco, 2.4, .9, .8)); still(stone.build(), cover(ashlar, 3, .82, 1)); still(leaves.build(), new T.MeshStandardMaterial({ map, roughnessMap: rough, roughness: 1 }), false);
-  still(hedges.build(), green); still(panels.build(), cover(sheet, 2, .6, 1)); still(metal.build(), new T.MeshStandardMaterial({ vertexColors: true, roughness: .5, metalness: .35 }));
-  if (roofs.length) still(mergeGeometries(roofs), cover(tile, 2.2, .85, 1)); still(mergeGeometries(flats), cover(stucco, 3, .9, .6)); if (tops.length) still(mergeGeometries(tops), green);
+  still(panels.build(), cover(sheet, 2, .6, 1)); still(metal.build(), iron);
+  if (roofs.length) still(mergeGeometries(roofs), cover(tile, 2.2, .85, 1)); still(mergeGeometries(flats), cover(stucco, 3, .9, .6)); if (tops.length) still(mergeGeometries(tops), iron);
 
   // Los monumentos, cada uno por su lado para no dibujar los que quedan a la espalda.
   const landmarks = raise(d), art = makeCarved(), clays: Record<Skin, T.Material> = { ashlar: cover(ashlar, 3, .82, 1.2, true), stucco: cover(stucco, 2.4, .9, 1.3, true), tile: cover(tile, 2.2, .85, 1), glaze: new T.MeshStandardMaterial({ vertexColors: true, roughness: .34 }), carved: new T.MeshStandardMaterial({ map: art.map, roughnessMap: art.rough, normalMap: art.bump, vertexColors: true, roughness: 1 }),
@@ -79,7 +78,6 @@ export const makeCity = (d: Place, arena: Arena, kit: Kit): { scene: T.Scene; fr
     // El cristal deja ver lo de detrás y devuelve el cielo.
     glass: new T.MeshStandardMaterial({ color: 0x8fa6b3, metalness: .95, roughness: .05, transparent: true, opacity: .3, depthWrite: false, envMap: kit.day, envMapIntensity: .6 }) };
   const fronts = front(d), hall = museum(d, decks); for (const l of [...landmarks, ...fronts, hall]) for (const [skin, g] of l.faces) { const m = still(g, clays[skin], skin !== 'glass' && skin !== 'inside'); m.name = l.name; if (skin === 'glass') m.receiveShadow = false; }
-  makeHedges(scene, d, green, twig);
   const flow = makeWater(); makeFountain(scene, d, kit.fountain.scene, flow);
 
   // Un solo suelo con tres piedras: así no parpadea nada donde se juntan.

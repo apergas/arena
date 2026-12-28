@@ -57,23 +57,23 @@ const ware = (c: Clay, f: Frame, m: number, y: number, d: number, dice: number, 
   const p = put(f, m, 0, d), r = .05 + dice * .05; c.loft(look, c.spun(p[0], p[2], dice < .7 ? [[r * .7, y], [r, y + h * .4], [r * .55, y + h * .8], [r * .75, y + h], [.001, y + h]] : [[r, y], [r, y + h * .6], [r * .35, y + h * .75], [r * .35, y + h * 1.1], [.001, y + h * 1.1]], 7), true);
 };
 /** `open`: si ya lleva un toldo abierto, no se le pone el recogido. Un local: rótulo, zócalo, puerta de cristal y un interior con estantes, o la persiana echada. */
-const shop = (c: Clay, f: Frame, o: Opening, st: Style, m: number, path: Spot[], open: boolean): void => {
+const shop = (c: Clay, f: Frame, o: Opening, st: Style, m: number, path: Spot[], open: boolean, word: number): void => {
   // Con arco, el rótulo va donde arranca y encima queda un montante de cristal.
-  const w = o.w / 2, arched = path.length > 4, full = o.h, top = arched ? full - Math.min(w, .62) : full, kind = Math.floor(o.dice * 3), wood = [0x2b2725, 0xd8d2c4, 0x3d4a44][Math.floor(o.dice * 91) % 3]!, look: Look = { skin: 'trim', tone: wood }, sign = top - .42, side: Look = { skin: 'inside', tone: 0x6a5c49 };
-  if (kind === 2) { c.niche(f, path, .16, st.trim, leaf(METAL)); c.box(look, f, m - w, m + w, 0, .09, -.16, -.1); c.box(look, f, m - w, m + w, top - .3, top, -.16, -.03); for (const k of [-1, 1]) c.box(look, f, m + k * w - .05, m + k * w + .05, 0, top, -.16, -.08); return; }
+  const w = o.w / 2, arched = path.length > 4, full = o.h, top = arched ? full - Math.min(w, .62) : full, wood = [0x2b2725, 0xd8d2c4, 0x3d4a44][Math.floor(o.dice * 91) % 3]!, look: Look = { skin: 'trim', tone: wood }, sign = top - .42, side: Look = { skin: 'inside', tone: 0x6a5c49 };
+  if (closed(o)) { c.niche(f, path, .16, st.trim, leaf(METAL)); c.box(look, f, m - w, m + w, 0, .09, -.16, -.1); c.box(look, f, m - w, m + w, top - .3, top, -.16, -.03); for (const k of [-1, 1]) c.box(look, f, m + k * w - .05, m + k * w + .05, 0, top, -.16, -.08); return; }
   if (arched) { c.face(leaf(ROOM), f, rect(m - w, m + w, top, full), [], -.13); pane(c, f, m - w, m + w, top, full, -.1, o.dice * 2.1); for (const k of [-1, 0, 1]) c.box(look, f, m + k * w * .5 - .02, m + k * w * .5 + .02, top, full, -.12, -.06); }
   const deep = .75, back = -deep, split = m + w * (o.dice * 13 % 1 < .5 ? .36 : -.36), left = split < m, [d0, d1] = left ? [m - w, split] : [split, m + w], [g0, g1] = left ? [split, m + w] : [m - w, split]; c.reveal(st.trim, f, path.slice(1).concat([path[0]!]), 0, -.14, false, true);
   // El interior: paredes, suelo, techo y fondo con género.
   const y0 = .02; c.face(leaf(GOODS, 0xa89a88), f, rect(m - w, m + w, y0, sign), [], back); c.reveal(side, f, rect(m - w, m + w, y0, sign), -.14, back); for (const y of [.62, 1.12, 1.6]) if (y < sign - .3) { c.box({ skin: 'inside', tone: 0x6d5236 }, f, g0 + .06, g1 - .06, y - .03, y, back, back + .42); for (let s = g0 + .2, k = 0; s < g1 - .15; k++) { const n = mix(st.seed + k * 31, Math.round(o.dice * 1e4) + Math.round(y * 9)); ware(c, f, s, y, back + .24, n, WARES[Math.floor(n * 997) % WARES.length]!); s += .2 + n * .16; } }
   // La carpintería: zócalo, montantes, rótulo y tirador.
   c.box(look, f, g0, g1, 0, .5, -.14, -.05); c.box(look, f, g0 + .1, g1 - .1, .12, .4, -.05, -.03); for (const s of [m - w, m + w - .07, split - .035]) c.box(look, f, s, s + .07, 0, sign, -.14, -.04); c.box(look, f, m - w, m + w, sign - .07, sign, -.14, -.03); c.box(look, f, d0 + .07, d1 - .07, 0, .22, -.13, -.07); const grip = left ? d1 - .14 : d0 + .12; c.box({ skin: 'trim', tone: 0xb08d4a }, f, grip, grip + .025, .95, 1.4, -.07, -.03);
-  pane(c, f, g0, g1, .5, sign, -.09, o.dice); pane(c, f, d0, d1, .22, sign, -.1, o.dice * 1.3); c.box(look, f, m - w, m + w, sign, top, -.14, .02); { const h = .17, long = Math.min(w - .05, h * 4.2); c.face(leaf(SIGNS[Math.floor(o.dice * 701) % 8]!), f, rect(m - long, m + long, sign + .04, sign + .04 + h * 2), [], .024); }
+  pane(c, f, g0, g1, .5, sign, -.09, o.dice); pane(c, f, d0, d1, .22, sign, -.1, o.dice * 1.3); c.box(look, f, m - w, m + w, sign, top, -.14, .02); { const h = .17, long = Math.min(w - .05, h * 4.2); c.face(leaf(SIGNS[word]!), f, rect(m - long, m + long, sign + .04, sign + .04 + h * 2), [], .024); }
   // El toldo recogido: un rollo de lona dentro de lo que puede sobresalir.
   const a = put(f, m - w - .05, 0, 0), b = put(f, m + w + .05, 0, 0), y = full + .16; if (!arched && !open && o.dice * 29 % 1 < .6) c.belt({ skin: 'trim', tone: [0x8c3b2f, 0x3f5f4a, 0xd9cba8][Math.floor(o.dice * 53) % 3]! }, [[a[0], a[2]], [b[0], b[2]]], [f.out], Array.from({ length: 8 }, (_, k): Spot => { const t = -Math.PI / 2 + k * Math.PI / 7; return [Math.max(0, .02 + Math.cos(t) * .075), y + Math.sin(t) * .09]; }), false);
 };
 /** Lo que cierra un hueco. `room` es lo que queda libre a cada lado, para las contraventanas. */
-const fill = (c: Clay, f: Frame, o: Opening, st: Style, m: number, path: Spot[], room: number, open: boolean): void => {
-  const w = o.w / 2, y0 = o.y, y1 = o.y + o.h, wood = WOOD[Math.floor(mix(st.seed, 9) * WOOD.length)]!; if (o.kind === 'shop') { shop(c, f, o, st, m, path, open); return; }
+const fill = (c: Clay, f: Frame, o: Opening, st: Style, m: number, path: Spot[], room: number, open: boolean, word: number): void => {
+  const w = o.w / 2, y0 = o.y, y1 = o.y + o.h, wood = WOOD[Math.floor(mix(st.seed, 9) * WOOD.length)]!; if (o.kind === 'shop') { shop(c, f, o, st, m, path, open, word); return; }
   if (o.kind === 'door') { const line = path.slice(1).concat([path[0]!]); c.reveal(st.trim, f, line, 0, -.3, false, true); c.face(leaf(LEAF.door[Math.floor(o.dice * 2)]!), f, path, [], -.3); c.box(st.trim, f, m - w, m + w, 0, .05, -.3, .02); for (const k of [-1, 1]) for (const [a, h] of [[.12, .2], [.36, .28], [.68, .22]] as const) c.box(leaf(part(LEAF.door[Math.floor(o.dice * 2)]!, .12, .1, .2, .12)), f, m + k * w * .5 - w * .32, m + k * w * .5 + w * .32, o.h * a, o.h * (a + h) - .06, -.3, -.265); return; }
   const deep = o.kind === 'balcony' ? .26 : .2, back = -deep, drape = o.dice * 17 % 1 < .6; const inner = (): void => { c.niche(f, path, deep, st.trim, leaf(drape ? DRAPE : ROOM)); };
   if (o.kind === 'grille') { inner(); sash(c, f, m, w, y0, y1, -.15, wood, 2, o.dice); const iron: Look = { skin: 'trim', tone: 0x17191a }; for (let k = 0, n = Math.round(o.w / .15); k < n; k++) { const s = m - w + o.w * (k + .5) / n; c.box(iron, f, s - .011, s + .011, y0, y1, -.04, -.018); } for (const t of [.16, .5, .84]) c.box(iron, f, m - w, m + w, y0 + o.h * t - .014, y0 + o.h * t + .014, -.045, -.013); return; }
@@ -82,6 +82,19 @@ const fill = (c: Clay, f: Frame, o: Opening, st: Style, m: number, path: Spot[],
   if (shut && (room < w + .2 || o.dice * 41 % 1 < .4)) { c.niche(f, path, .1, st.trim, leaf(list[pick]!)); return; }
   inner(); sash(c, f, m, w, y0, y1, back + .03, wood, rows, o.dice); if (shut) for (const k of [-1, 1]) { const s = m + k * (w + .15 + w * .47), h = w * .47, face = rect(s - h, s + h, y0 + .02, y1 - .02); c.face(leaf(part(list[pick]!, k < 0 ? 0 : .5, 0, .5, 1)), f, face, [], .055); c.reveal({ skin: 'trim', tone: pick === 2 && o.kind === 'window' || pick === 1 ? 0x2f4a38 : 0x5a3f29 }, f, face, .055, .015, true); }
   if (blind) { const long = o.h * (.3 + o.dice * 11 % 1 * .5); c.face(leaf(part(list[pick]!, .03, 0, .94, .6)), f, rect(m - w, m + w, y1 - long, y1), [], -.09); c.box({ skin: 'trim', tone: 0xa9a294 }, f, m - w, m + w, y1 - long - .05, y1 - long, -.11, -.075); }
+};
+
+/** Un local con la persiana echada: no lleva rótulo. */
+const closed = (o: Opening): boolean => Math.floor(o.dice * 3) === 2;
+/** Lo que pone en cada rótulo, en el orden en que los dibuja `makeLeaves`. */
+export const WORDS = ['Forn de pa', 'Llibres', 'Flors', 'Café', 'Ceràmica', 'Antiguitats', 'Orxateria', 'Ventalls'] as const;
+/** Qué vende cada local. Los que tienen una terraza delante dan de comer o de beber; una orxateria sin terraza no tendría sentido. Dos iguales no van seguidos si se puede evitar. */
+export const signs = (d: Place): Map<Opening, number> => {
+  const out = new Map<Opening, number>(), tables = d.props.filter(p => p.kind === 'table'), shops = facades(d).filter(o => o.kind === 'shop' && o.near && !closed(o)), served = (o: Opening): boolean => tables.some(t => { const x = t.at[0] - o.at[0], z = t.at[1] - o.at[1]; return x * o.out[0] + z * o.out[1] > 0 && Math.hypot(x, z) < 6.5; });
+  for (const [list, food] of [[shops.filter(served), true], [shops.filter(o => !served(o)), false]] as const) for (const o of list) {
+    const pool = food ? [6, 3, 0] : [1, 2, 4, 5, 7, 0, 3], own = Math.floor(o.dice * 701) % 8, order = pool.includes(own) ? [own, ...pool] : pool, used = [...out].filter(([q]) => Math.hypot(q.at[0] - o.at[0], q.at[1] - o.at[1]) < 14).map(([, k]) => k); out.set(o, order.find(k => !used.includes(k)) ?? order[0]!);
+  }
+  return out;
 };
 
 /** Los lados que forman una misma pared recta, de punta a punta. */
@@ -97,7 +110,7 @@ export const fronted = (s: Solid): boolean => s.play && !s.mark && !s.plain && (
 
 /** Levanta las fachadas, juntas por barrios de `size` metros para no dibujar los que quedan a la espalda. */
 export const front = (d: Place, size = 50): Front[] => {
-  const clays = new Map<string, Clay>(), all = facades(d).filter(o => o.near), based = new Set(d.solids.filter(s => s.home !== undefined && s.low === 0 && s.high > 2.6 && s.high <= GROUND).map(s => s.home)), drawn = new Set<Opening>(), homes = d.solids.filter(s => fronted(s) && s.home !== undefined);
+  const words = signs(d), clays = new Map<string, Clay>(), all = facades(d).filter(o => o.near), based = new Set(d.solids.filter(s => s.home !== undefined && s.low === 0 && s.high > 2.6 && s.high <= GROUND).map(s => s.home)), drawn = new Set<Opening>(), homes = d.solids.filter(s => fronted(s) && s.home !== undefined);
   /** Si otra parte más alta de la misma casa ya pone su pared en este mismo plano. */
   const covered = (s: Solid, e: Edge): boolean => s.home !== undefined && homes.some(o => o !== s && o.home === s.home && o.high > s.high && o.low <= s.low && straight(edgesOf(o).filter(x => x.long > .01)).some(x => x.out[0] * e.out[0] + x.out[1] * e.out[1] > .999 && [e.a, e.b].every(p => { const u = p[0] - x.a[0], v = p[1] - x.a[1], along = (u * (x.b[0] - x.a[0]) + v * (x.b[1] - x.a[1])) / x.long; return Math.abs(u * x.out[0] + v * x.out[1]) < .04 && along > -.04 && along < x.long + .04; })));
   d.solids.forEach((s, owner) => {
@@ -107,7 +120,7 @@ export const front = (d: Place, size = 50): Front[] => {
       const f = frameOf(e), half = e.long / 2, along = (o: Opening): number => (o.at[0] - f.at[0]) * f.out[1] - (o.at[1] - f.at[1]) * f.out[0], off = (o: Opening): number => (o.at[0] - f.at[0]) * f.out[0] + (o.at[1] - f.at[1]) * f.out[1];
       // Los huecos de esta pared, y los de otra parte de la casa que tenga la suya en el mismo plano.
       const here = all.filter(o => o.out[0] * f.out[0] + o.out[1] * f.out[1] > .99 && Math.abs(off(o)) < .06 && Math.abs(along(o)) + o.w / 2 + .02 < half && o.y >= s.low - .01 && o.y + o.h < s.high - .02), holes: { path: Spot[]; low: boolean }[] = [];
-      for (const o of here) { const m = along(o), own = o.owner === owner, look = own ? st : styleOf(d.solids[o.owner]!), { path, line, rise } = outline(o, look, m); holes.push({ path, low: o.y < GROUND - .5 }); if (!own || drawn.has(o)) continue; drawn.add(o); const row = here.filter(q => q !== o && q.y < o.y + o.h && o.y < q.y + q.h), room = Math.min(half - Math.abs(m) - o.w / 2, ...row.map(q => (Math.abs(along(q) - m) - o.w / 2 - q.w / 2) / 2)); fill(c, f, o, look, m, path, room, d.props.some(p => p.kind === 'awning' && Math.hypot(p.at[0] - o.at[0], p.at[1] - o.at[1]) < .1)); surround(c, f, o, look, m, line, rise); }
+      for (const o of here) { const m = along(o), own = o.owner === owner, look = own ? st : styleOf(d.solids[o.owner]!), { path, line, rise } = outline(o, look, m); holes.push({ path, low: o.y < GROUND - .5 }); if (!own || drawn.has(o)) continue; drawn.add(o); const row = here.filter(q => q !== o && q.y < o.y + o.h && o.y < q.y + q.h), room = Math.min(half - Math.abs(m) - o.w / 2, ...row.map(q => (Math.abs(along(q) - m) - o.w / 2 - q.w / 2) / 2)); fill(c, f, o, look, m, path, room, d.props.some(p => p.kind === 'awning' && Math.hypot(p.at[0] - o.at[0], p.at[1] - o.at[1]) < .1), words.get(o) ?? 0); surround(c, f, o, look, m, line, rise); }
       // La pared baja un poco del suelo para que ninguna puerta toque su borde.
       const foot = s.low === 0 ? -.05 : s.low; if (!bare.includes(e)) continue; if (split) { c.face({ skin: 'ashlar', tone: 0xd8cfbd }, f, rect(-half, half, foot, split), holes.filter(h => h.low).map(h => h.path)); c.face(st.body, f, rect(-half, half, split, s.high), holes.filter(h => !h.low).map(h => h.path)); } else {
         // Un hueco de otra parte más alta puede cruzar el borde de esta pared: ahí se corta.
