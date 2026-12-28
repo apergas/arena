@@ -14,9 +14,9 @@ export const makeBoard = (): { frame: (m: Match) => void; end: (m: Match) => voi
   const text = (e: HTMLElement, s: string): void => { if (e.textContent !== s) e.textContent = s; };
   return {
     frame: m => {
-      const s = Math.ceil(m.phase === 'ready' ? m.rules.time : m.left), me = m.game.fighters[0]!, rival = ranking(m.game).find(f => f !== me)!;
-      text(clock, m.phase === 'extra' ? 'Desempate' : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`); clock.classList.toggle('late', m.phase === 'extra' || m.phase === 'play' && m.left < 30);
-      text(score, `Tú ${me.kills}   ·   ${rival.name} ${rival.kills}`); text(count, m.phase === 'ready' ? String(Math.ceil(m.left)) : '');
+      const s = Math.ceil(m.phase === 'ready' ? m.rules.time : m.left), me = m.game.fighters[0]!, rival = ranking(m.game).find(f => f !== me);
+      text(clock, !rival ? 'Práctica' : m.phase === 'extra' ? 'Desempate' : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`); clock.classList.toggle('late', m.phase === 'extra' || m.phase === 'play' && m.left < 30);
+      text(score, rival ? `Tú ${me.kills}   ·   ${rival.name} ${rival.kills}` : ''); text(count, m.phase === 'ready' ? String(Math.ceil(m.left)) : '');
       const now = m.game.fighters.map(f => `${f.kills},${f.deaths}`).join(); if (now !== shown) { shown = now; table.replaceChildren(rows(m)); }
     },
     end: m => { const me = m.game.fighters[0]!; text($('#result'), m.winner === me ? 'Has ganado' : `Gana ${m.winner!.name}`); $('#final').replaceChildren(rows(m)); text($('#aim'), `Tu puntería: ${accuracy(me)} % (${me.hits} de ${me.shots} tiros)`); },

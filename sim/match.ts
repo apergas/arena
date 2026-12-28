@@ -12,9 +12,12 @@ export const BOTS = ['Nova', 'Kilo', 'Brasa'];
 /** `left`: lo que queda de la salida o del juego, en segundos. */
 export interface Match { game: Game; phase: Phase; left: number; rules: typeof RULES; winner: Fighter | null }
 
+/** Con `none` no hay bots: es para practicar, y la partida no acaba. */
+export type Rivals = Level | 'none';
+
 /** Sin jugador, su sitio lo ocupa un cuarto bot: sirve para simular partidas. */
-export const makeMatch = (arena: Arena, nav: Nav, level: Level, seed: number, player: string | null = 'Tú'): Match =>
-  ({ game: makeGame(arena, nav, [...(player === null ? ['Eco'] : []), ...BOTS].map(name => ({ name, level })), seed, player), phase: 'ready', left: RULES.ready, rules: { ...RULES }, winner: null });
+export const makeMatch = (arena: Arena, nav: Nav, level: Rivals, seed: number, player: string | null = 'Tú'): Match =>
+  ({ game: makeGame(arena, nav, level === 'none' ? [] : [...(player === null ? ['Eco'] : []), ...BOTS].map(name => ({ name, level })), seed, player), phase: 'ready', left: RULES.ready, rules: { ...RULES, time: level === 'none' ? Infinity : RULES.time }, winner: null });
 
 export const ranking = (g: Game): Fighter[] => [...g.fighters].sort((a, b) => b.kills - a.kills || a.deaths - b.deaths);
 /** Tiros acertados, en porcentaje. */

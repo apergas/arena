@@ -3,10 +3,10 @@ import * as T from 'three';
 import { makeArena } from '../sim/map.ts';
 import type { Vec } from '../sim/map.ts';
 import { SKILL } from '../sim/bot.ts';
-import type { Level } from '../sim/bot.ts';
 import type { Fighter, Happening, Intent } from '../sim/game.ts';
 import { GIVES, offer } from '../sim/items.ts';
 import { makeMatch, play } from '../sim/match.ts';
+import type { Rivals } from '../sim/match.ts';
 import { BODY, MAX, TICK, makeBody } from '../sim/move.ts';
 import { makeNav } from '../sim/nav.ts';
 import { WEAPONS, isGun } from '../sim/weapons.ts';
@@ -18,11 +18,12 @@ import { makeShelf } from './items.ts';
 import { makeScene } from './scene.ts';
 import { fill, hush, sound, wake } from './sound.ts';
 import { surfaceAt } from './surface.ts';
+import { makeTarget } from './target.ts';
 
 const $ = <E extends HTMLElement>(q: string): E => document.querySelector<E>(q)!;
 /** Hasta que no está todo cargado no se puede jugar. */
 const kit = await loadKit(part => { $('#play').textContent = `Cargando ${Math.round(part * 100)} %`; }).catch((e: Error) => { $('#play').textContent = 'No se puede jugar'; $('#note').textContent = `${e.message}. Recarga la página para volver a intentarlo.`; throw e; });
-const arena = makeArena(), { scene, frame, sunAt } = makeScene(arena, kit), canvas = $<HTMLCanvasElement>('#screen'), note = $('#note');
+const arena = makeArena(), { scene, frame, sunAt } = makeScene(arena, kit), canvas = $<HTMLCanvasElement>('#screen'), note = $('#note'); scene.add(makeTarget(arena.half));
 const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFShadowMap; renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15;
 const camera = new T.PerspectiveCamera(75, 1, .08, 200); camera.rotation.order = 'YXZ';
@@ -44,7 +45,7 @@ for (const k of ['sens', 'fov', 'volume'] as const) {
 addEventListener('resize', resize); resize();
 
 const keys = new Set<string>(), held = (...codes: string[]): number => Number(codes.some(c => keys.has(c)));
-const word = (): Level => { try { const v = localStorage.getItem('arena.level'); return v && v in SKILL ? v as Level : 'normal'; } catch { return 'normal'; } };
+const word = (): Rivals => { try { const v = localStorage.getItem('arena.level'); return v && (v === 'none' || v in SKILL) ? v as Rivals : 'normal'; } catch { return 'normal'; } };
 let level = word();
 const nav = makeNav(arena), start = () => makeMatch(arena, nav, level, (Math.random() * 2 ** 31) | 0), fight = makeFight(scene, camera, kit, arena, sunAt), board = makeBoard();
 let match = start(), game = match.game, me = game.fighters[0]!; const shelf = makeShelf(scene, game.items, kit);
@@ -54,7 +55,7 @@ const release = (): void => { keys.clear(); hold = swap = grasp = false; tap = 0
 const begun = (on: boolean): void => { document.body.classList.toggle('begun', on); $<HTMLFieldSetElement>('fieldset').disabled = on; $('#play').textContent = on ? 'Seguir' : 'Jugar'; };
 const renew = (): void => { match = start(); game = match.game; me = game.fighters[0]!; game.news.length = 0; yaw = me.look; pitch = 0; eye = me.body.pos[1]; dip = 0; debt = 0; feed.replaceChildren(); fight.reset(); document.body.classList.remove('over'); begun(false); if (!playing) hush(); };
 const set = (on: boolean): void => { playing = on; release(); document.body.classList.toggle('playing', on); if (on) { begun(true); wake(); } else if (match.phase !== 'end') hush(); };
-for (const r of document.querySelectorAll<HTMLInputElement>('[name=level]')) { r.checked = r.value === level; r.addEventListener('change', () => { level = r.value as Level; renew(); try { localStorage.setItem('arena.level', level); } catch { /* se juega igual */ } }); }
+for (const r of document.querySelectorAll<HTMLInputElement>('[name=level]')) { r.checked = r.value === level; r.addEventListener('change', () => { level = r.value as Rivals; renew(); try { localStorage.setItem('arena.level', level); } catch { /* se juega igual */ } }); }
 /** Los botones tardan un segundo en servir: quien acaba disparando no debe pulsarlos sin querer. */
 const finish = (): void => { board.end(match); document.body.classList.add('over'); const buttons = document.querySelectorAll<HTMLButtonElement>('#end button'); buttons.forEach(b => { b.disabled = true; }); setTimeout(() => buttons.forEach(b => { b.disabled = false; }), 1000); document.exitPointerLock(); };
 

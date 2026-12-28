@@ -36,3 +36,8 @@ test('la clasificación va por bajas y, a igualdad, por menos muertes', () => {
   const m = calm(), [a, b, c, d] = m.game.fighters; Object.assign(a!, { kills: 2, deaths: 5 }); Object.assign(b!, { kills: 2, deaths: 1 }); Object.assign(c!, { kills: 7, deaths: 9 }); d!.deaths = 1; assert.deepEqual(ranking(m.game), [c, b, a, d]);
   assert.equal(accuracy(a!), 0); Object.assign(a!, { shots: 3, hits: 2 }); assert.equal(accuracy(a!), 67);
 });
+
+test('sin bots está solo el jugador y la partida no se acaba', () => {
+  const m = makeMatch(arena, nav, 'none', 1); assert.deepEqual(m.game.fighters.map(f => f.name), ['Tú']);
+  run(m, RULES.ready + RULES.time + 5); assert.equal(m.phase, 'play'); assert.equal(m.winner, null);
+});
