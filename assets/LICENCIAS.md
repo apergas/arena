@@ -40,6 +40,8 @@ Los originales se descargan en `assets/source/`, que no se guarda en git. Aquí 
 | `sound/land.wav` | [Impact Sounds](https://kenney.nl/assets/impact-sounds), con `scripts/sounds.ts` | Kenney | CC0 1.0 | 2026-12-27 | 94464ffcd49fda92 |
 | `sound/metal.wav` | [Impact Sounds](https://kenney.nl/assets/impact-sounds), con `scripts/sounds.ts` | Kenney | CC0 1.0 | 2026-12-27 | ac14923b2d2a39fa |
 | `sound/shot.wav` | [The Free Firearm Sound Library](https://opengameart.org/content/the-free-firearm-sound-library), con `scripts/sounds.ts` | Ben Jaszczak y otros | CC0 1.0 | 2026-12-27 | 42614e0866719a81 |
+| `sound/shotgun.wav` | [The Free Firearm Sound Library](https://opengameart.org/content/the-free-firearm-sound-library), con `scripts/sounds.ts` | Ben Jaszczak y otros | CC0 1.0 | 2026-12-27 | b8b6de8732ee5792 |
+| `sound/smg.wav` | [The Free Firearm Sound Library](https://opengameart.org/content/the-free-firearm-sound-library), con `scripts/sounds.ts` | Ben Jaszczak y otros | CC0 1.0 | 2026-12-27 | df22041ebe13ec90 |
 | `sound/step_concrete.wav` | [Impact Sounds](https://kenney.nl/assets/impact-sounds), con `scripts/sounds.ts` | Kenney | CC0 1.0 | 2026-12-27 | c034c6476a9c5cdd |
 | `sound/step_metal.wav` | [Metal footsteps on concrete](https://opengameart.org/content/metal-footsteps-on-concrete), con `scripts/sounds.ts` | Thimras | CC0 1.0 | 2026-12-27 | bed6faaf24a42409 |
 | `sound/step_wood.wav` | [Impact Sounds](https://kenney.nl/assets/impact-sounds), con `scripts/sounds.ts` | Kenney | CC0 1.0 | 2026-12-27 | c4786e70263d346c |
