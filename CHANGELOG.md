@@ -1,5 +1,13 @@
 # Cambios
 
+## 0.9.0 (2026-12-28)
+
+- **Valencia con relieve**: puertas, ventanas y escaparates hundidos en la pared, con interior y cristales que reflejan; balcones con forma, cornisas, contraventanas y paredes con desgaste. El Palau de la Generalitat y l'Almoina, rehechos.
+- **Jardín del Palau** con parterres, rosales, naranjos, bancos y una verja que no deja pasar, pero sí ver y disparar.
+- **Mobiliario nuevo**: naranjos, terrazas con sombrilla, toldos y contenedores de reciclaje.
+- **Sin parón al empezar**: el sonido se prepara durante la carga y no al pulsar jugar.
+- **Bots**: en la calle ya no se enganchan en verjas y saltan los setos.
+
 ## 0.8.1 (2026-12-28)
 
 - **Fachadas corregidas**: en Valencia, las casas que OpenStreetMap describe por partes salían a franjas de colores y sin ventanas. Ahora cada una lleva un solo color, con ventanas en los miradores y puertas y rejas en la planta baja.
