@@ -25,12 +25,14 @@ try {
   const page = await browser.newPage({ viewport: { width: 900, height: 900 } }); page.on('pageerror', e => fail(e.message));
   await page.goto(pathToFileURL(join(import.meta.dirname, '../dist/arena.html')).href); await page.waitForSelector('#play:enabled', { timeout: 15000 });
   await page.addStyleTag({ content: 'body > :not(canvas) { display: none !important; }' });
-  await page.evaluate(() => { const g = (window as unknown as { arena: Hook }).arena; g.game.fighters.forEach((f, i) => { f.mind = null; const at = i === 1 ? [0, 0, 11] : [i * 6 - 15, 6, -20]; if (i) { f.body.pos.splice(0, 3, ...at); f.before = [...at]; f.body.vel = [0, 0, 0]; f.body.ground = true; f.look = 0; f.dead = 0; } }); });
   const view = (x: number, y: number, z: number, yaw: number, pitch: number) => page.evaluate(([a, w, p]) => (window as unknown as { arena: Hook }).arena.look(a as number[], w as number, p as number), [[x, y, z], yaw, pitch] as [number[], number, number]);
+  // Los tres personajes, uno detrás de otro: el que toca, en el centro, y los demás lejos.
+  for (const who of [1, 2, 3]) {
+  await page.evaluate(who => { const g = (window as unknown as { arena: Hook }).arena; g.game.fighters.forEach((f, i) => { f.mind = null; const at = i === who ? [0, 0, 11] : [i * 6 - 15, 6, -20]; if (i) { f.body.pos.splice(0, 3, ...at); f.before = [...at]; f.body.vel = [0, 0, 0]; f.body.ground = true; f.look = 0; f.dead = 0; f.pitch = 0; } }); }, who);
   for (const held of ['pistol', 'shotgun']) for (const c of CASES) {
-    const name = held === 'pistol' ? c.name : `largo-${c.name}`;
-    const r = await page.evaluate(({ vel, pitch, air, calm, held }) => {
-      const { game, fight } = (window as unknown as { arena: Hook }).arena, f = game.fighters[1]!, s = fight.soldier(1), dt = 1 / 120, at = [0, 0, 11]; s.rise();
+    const name = `${who}-${held === 'pistol' ? '' : 'largo-'}${c.name}`;
+    const r = await page.evaluate(({ vel, pitch, air, calm, held, who }) => {
+      const { game, fight } = (window as unknown as { arena: Hook }).arena, f = game.fighters[who]!, s = fight.soldier(who), dt = 1 / 120, at = [0, 0, 11]; s.rise();
       f.arms.held = held; f.body.vel = [...vel]; f.pitch = pitch ?? 0; f.mind = calm ? { foe: null, last: null, age: 99 } : null; f.body.ground = !air; f.body.air = air ? .5 : 0;
       const feet = ['LeftToeBase', 'RightToeBase'].map(n => s.bone(n)), top = s.bone('Head'), end = s.bone('head_end'), where = (b: Bone): V3 => b.getWorldPosition(b.position.clone());
       const marks: { y: number; v: number }[] = [], head = { side: 0, low: 9, high: 0 }; let was: V3[] | null = null;
@@ -41,16 +43,18 @@ try {
       }
       const floor = Math.min(...marks.map(m => m.y)), down = marks.filter(m => m.y < floor + .02).map(m => m.v).sort((a, b) => a - b);
       return { slip: down[down.length >> 1]!, floor, head };
-    }, { ...c, held });
+    }, { ...c, held, who });
     console.log(`${name.padEnd(20)} resbala ${r.slip.toFixed(2)} m/s · pie más bajo ${r.floor.toFixed(3)} m · cabeza a ${r.head.side.toFixed(2)} m del eje, de ${r.head.low.toFixed(2)} a ${r.head.high.toFixed(2)} m`);
     if (c.slip !== undefined && r.slip > c.slip) fail(`${name}: el pie resbala ${r.slip.toFixed(2)} m/s`);
     if (r.head.side > .3 || r.head.low < 1.56 || r.head.high > 2.06) fail(`${name}: la cabeza se sale de donde cuenta el impacto`);
     if (!c.air && (r.floor < -.03 || r.floor > .06)) fail(`${name}: el pie más bajo está a ${r.floor.toFixed(3)} m`);
-    await view(2.4, 0, 9, 2.25, -.18); await page.waitForTimeout(450); await page.screenshot({ path: join(dir, `soldado-${name}.png`) });
+    await view(2.4, 0, 9, 2.25, -.18); await page.waitForTimeout(250); await page.screenshot({ path: join(dir, `soldado-${name}.png`) });
   }
   // Muerte: queda tumbado, ni hundido ni flotando.
-  const death = await page.evaluate(() => { const { game, fight } = (window as unknown as { arena: Hook }).arena, f = game.fighters[1]!, s = fight.soldier(1); f.body.vel = [0, 0, 0]; f.pitch = 0; f.body.ground = true; s.rise(); s.frame(f, [0, 0, 11], .01); s.die(); for (let k = 0; k < 400; k++) s.frame(f, null, 1 / 120); return ['Head', 'Hips', 'Spine', 'LeftHand', 'RightHand', 'LeftFoot', 'RightFoot', 'LeftLeg', 'RightLeg'].map(n => { const b = s.bone(n); return [n, b.getWorldPosition(b.position.clone()).y] as const; }); });
+  const death = await page.evaluate(who => { const { game, fight } = (window as unknown as { arena: Hook }).arena, f = game.fighters[who]!, s = fight.soldier(who); f.body.vel = [0, 0, 0]; f.pitch = 0; f.body.ground = true; s.rise(); s.frame(f, [0, 0, 11], .01); s.die(); for (let k = 0; k < 400; k++) s.frame(f, null, 1 / 120); return ['Head', 'Hips', 'Spine', 'LeftHand', 'RightHand', 'LeftFoot', 'RightFoot', 'LeftLeg', 'RightLeg'].map(n => { const b = s.bone(n); return [n, b.getWorldPosition(b.position.clone()).y] as const; }); }, who);
   for (const [n, y] of death) if (y < -.02 || y > .35) fail(`al morir, ${n} queda a ${y.toFixed(2)} m`);
-  console.log('muerte', death.map(([n, y]) => `${n} ${y.toFixed(2)}`).join(' · '));
+  await view(2.4, 0, 9, 2.25, -.35); await page.waitForTimeout(300); await page.screenshot({ path: join(dir, `soldado-${who}-muerto.png`) });
+  console.log('muerte', who, death.map(([n, y]) => `${n} ${y.toFixed(2)}`).join(' · '));
+  }
 } finally { await browser.close(); }
 console.log(bad ? `${bad} fallos` : 'Todo bien'); process.exitCode = bad ? 1 : 0;
