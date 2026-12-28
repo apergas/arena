@@ -4,8 +4,9 @@ Los originales se descargan en `assets/source/`, que no se guarda en git. Aquí 
 
 | Fichero | Hecho con | Autor | Licencia | Descargado | Huella |
 |---|---|---|---|---|---|
-| `soldier.glb` | [Soldier](https://grab3d.com/models/characters/soldier/) y [Universal Animation Library, versión Standard](https://quaternius.itch.io/universal-animation-library), con `scripts/blender/soldier.py` | Grab3D y Quaternius | CC0 1.0 | 2026-12-27 | e978801b62745d52 |
+| `soldier.glb` | [Soldier](https://grab3d.com/models/characters/soldier/) y [Universal Animation Library, versión Standard](https://quaternius.itch.io/universal-animation-library), con `scripts/blender/soldier.py` | Grab3D y Quaternius | CC0 1.0 | 2026-12-27 | 92ec6a94cf10e15e |
 | `hands.glb` | Pistola propia y brazos del mismo [Soldier](https://grab3d.com/models/characters/soldier/), con `scripts/blender/hands.py` | Proyecto Arena y Grab3D | Propio y CC0 1.0 | 2026-12-27 | ae1c82932336d2fc |
+| `guns.glb` | Ametralladora y escopeta propias y brazos del mismo [Soldier](https://grab3d.com/models/characters/soldier/), con `scripts/blender/guns.py` | Proyecto Arena y Grab3D | Propio y CC0 1.0 | 2026-12-28 | 414e6d95c97dc2bc |
 | `sky.hdr` | [Empty Warehouse 01](https://polyhaven.com/a/empty_warehouse_01), sin cambios | Poly Haven | CC0 1.0 | 2026-12-27 | 9b3d611cadc32c3a |
 | `items.glb` | Botiquín y chaleco propios, con `scripts/sculta/items.sculta` | Proyecto Arena | Propio | 2026-12-27 | 0caa8368c0873d96 |
 | `props.glb` | Cajas, contenedores, plataformas, focos, rejillas y abrazaderas propios, con `scripts/sculta/props.sculta` | Proyecto Arena | Propio | 2026-12-27 | 3fc297325758ae99 |
@@ -39,6 +40,8 @@ Los originales se descargan en `assets/source/`, que no se guarda en git. Aquí 
 | `sound/land.wav` | [Impact Sounds](https://kenney.nl/assets/impact-sounds), con `scripts/sounds.ts` | Kenney | CC0 1.0 | 2026-12-27 | 94464ffcd49fda92 |
 | `sound/metal.wav` | [Impact Sounds](https://kenney.nl/assets/impact-sounds), con `scripts/sounds.ts` | Kenney | CC0 1.0 | 2026-12-27 | ac14923b2d2a39fa |
 | `sound/shot.wav` | [The Free Firearm Sound Library](https://opengameart.org/content/the-free-firearm-sound-library), con `scripts/sounds.ts` | Ben Jaszczak y otros | CC0 1.0 | 2026-12-27 | 42614e0866719a81 |
+| `sound/shotgun.wav` | [The Free Firearm Sound Library](https://opengameart.org/content/the-free-firearm-sound-library), con `scripts/sounds.ts` | Ben Jaszczak y otros | CC0 1.0 | 2026-12-27 | bcf5b9effce80f9e |
+| `sound/smg.wav` | [The Free Firearm Sound Library](https://opengameart.org/content/the-free-firearm-sound-library), con `scripts/sounds.ts` | Ben Jaszczak y otros | CC0 1.0 | 2026-12-27 | df22041ebe13ec90 |
 | `sound/step_concrete.wav` | [Impact Sounds](https://kenney.nl/assets/impact-sounds), con `scripts/sounds.ts` | Kenney | CC0 1.0 | 2026-12-27 | c034c6476a9c5cdd |
 | `sound/step_metal.wav` | [Metal footsteps on concrete](https://opengameart.org/content/metal-footsteps-on-concrete), con `scripts/sounds.ts` | Thimras | CC0 1.0 | 2026-12-27 | bed6faaf24a42409 |
 | `sound/step_wood.wav` | [Impact Sounds](https://kenney.nl/assets/impact-sounds), con `scripts/sounds.ts` | Kenney | CC0 1.0 | 2026-12-27 | c4786e70263d346c |

@@ -1,6 +1,6 @@
 /** Las tomas de cada sonido. Sin pantalla ni altavoz. */
 /** Cuántas trae cada fichero de `assets/sound`, seguidas y en huecos iguales. */
-export const TAKES = { shot: 4, concrete: 3, metal: 3, wood: 3, step_concrete: 5, step_metal: 5, step_wood: 5, land: 2, casing: 4, hurt: 4, die: 3 };
+export const TAKES = { shot: 4, smg: 4, shotgun: 3, concrete: 3, metal: 3, wood: 3, step_concrete: 5, step_metal: 5, step_wood: 5, land: 2, casing: 4, hurt: 4, die: 3 };
 export type Noise = keyof typeof TAKES;
 
 /** Elige toma de cada sonido sin repetir la anterior. */

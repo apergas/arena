@@ -5,6 +5,8 @@ import { BIG } from '../sim/game.ts';
 import type { Fighter } from '../sim/game.ts';
 import type { Vec } from '../sim/map.ts';
 import type { Kit } from './assets.ts';
+import { gunOf, spotOf } from './hands.ts';
+import type { Weapon } from '../sim/weapons.ts';
 import { gait } from './gait.ts';
 
 export interface Soldier {
@@ -12,16 +14,14 @@ export interface Soldier {
   /** `at` es dónde está; sin él, el cuerpo se queda donde cayó. */
   frame(f: Fighter, at: Vec | null, dt: number): void;
   shoot(): void; flinch(head: boolean): void; die(): void; rise(): void;
-  muzzle(out: T.Vector3): T.Vector3; bone(name: string): T.Object3D;
+  /** La boca y la ventana del arma que empuña. */
+  muzzle(out: T.Vector3): T.Vector3; eject(out: T.Vector3): T.Vector3; bone(name: string): T.Object3D;
 }
 
 const LEGS = /^(Hips|(Left|Right)(UpLeg|Leg|Foot|ToeBase))\./, UP = new T.Vector3(0, 1, 0), SIDE = new T.Vector3(1, 0, 0);
-const STEPS = ['Pistol_Idle_Loop', 'Walk_Loop', 'Jog_Fwd_Loop', 'Sprint_Loop', 'Jump_Loop', 'Jump_Land'] as const, AIMS = ['Pistol_Aim_Down', 'Pistol_Aim_Neutral', 'Pistol_Aim_Up'] as const;
+const STEPS = ['Pistol_Idle_Loop', 'Walk_Loop', 'Jog_Fwd_Loop', 'Sprint_Loop', 'Jump_Loop', 'Jump_Land'] as const, AIMS = ['Pistol_Aim_Down', 'Pistol_Aim_Neutral', 'Pistol_Aim_Up'] as const, LONG = ['Long_Aim_Down', 'Long_Aim_Neutral', 'Long_Aim_Up'] as const;
 /** Segundos de la flexión al caer y de cada sacudida. */
 const LAND = .3;
-
-/** La misma pistola que lleva el jugador, sin los brazos. */
-const makeGun = (kit: Kit): T.Object3D => { const g = kit.hands.scene.getObjectByName('Gun')!.clone(); g.getObjectByName('Muzzle')!.clear(); g.traverse(o => { o.castShadow = true; }); return g; };
 
 /** El color va solo donde dice la máscara, que viaja en el hueco de la luz propia. */
 const paint = (from: T.MeshStandardMaterial, team: number): T.MeshStandardMaterial => {
@@ -49,17 +49,26 @@ export const makeSoldier = (kit: Kit, team: number): Soldier => {
     if (legs !== null) c.tracks = c.tracks.filter(t => LEGS.test(t.name) === legs); c.name = `${n}/${legs}`;
     if (add) T.AnimationUtils.makeClipAdditive(c); const a = mixer.clipAction(c); a.play(); a.setEffectiveWeight(0); return a;
   };
-  const legs = STEPS.map(n => clip(n, true)), aims = AIMS.map(n => clip(n, false)), /** El torso y los brazos de quien corre sin nadie a la vista. */ swing = (['Walk_Loop', 'Jog_Fwd_Loop', 'Sprint_Loop'] as const).map(n => clip(n, false)), kick = clip('Pistol_Shoot', false, true), chest = clip('Hit_Chest', false, true), skull = clip('Hit_Head', false, true), death = clip('Death01', null);
+  const legs = STEPS.map(n => clip(n, true)), /** El torso y los brazos de quien corre sin nadie a la vista. */ swing = (['Walk_Loop', 'Jog_Fwd_Loop', 'Sprint_Loop'] as const).map(n => clip(n, false)), kick = clip('Pistol_Shoot', false, true), chest = clip('Hit_Chest', false, true), skull = clip('Hit_Head', false, true), death = clip('Death01', null);
   /** El tiempo de cada animación lo ponemos nosotros: el mezclador solo mezcla. */
   const put = (a: T.AnimationAction, weight: number, time: number): void => { a.setEffectiveWeight(weight); a.time = Math.min(time, a.getClip().duration - 1e-4); };
-  const gun = makeGun(kit), tip = gun.getObjectByName('Muzzle')!, held = gun.getObjectByName('Grip')!.position;
+  const guns: Record<Weapon, T.Object3D> = { pistol: gunOf(kit, 'pistol'), smg: gunOf(kit, 'smg'), shotgun: gunOf(kit, 'shotgun') }, /** Todas se agarran por el mismo sitio. */ held = spotOf(guns.pistol, 'pistol', 'Grip').position; let wielded: Weapon = 'pistol';
   const base = new T.Quaternion(), q = new T.Quaternion(), r = new T.Quaternion(), s = new T.Quaternion(), v = new T.Vector3(), w = new T.Vector3();
 
-  // Postura de apuntar: de ella salen la orientación del torso, el sitio de la pistola y cuánto suben las otras dos.
-  const pose = (k: number): number => { aims.forEach((a, i) => put(a, Number(i === k), 0)); put(legs[0]!, 1, 0); mixer.update(0); root.updateMatrixWorld(true); hand.getWorldPosition(v); bone('RightArm').getWorldPosition(w); return Math.atan2(v.y - w.y, Math.hypot(v.x - w.x, v.z - w.z)); };
-  const low = pose(0), high = pose(2), level = pose(1); body.getWorldQuaternion(base);
-  const aimed = spine.getWorldQuaternion(new T.Quaternion());
-  hand.getWorldPosition(v); hand.add(gun); hand.updateWorldMatrix(true, false); new T.Matrix4().copy(hand.matrixWorld).invert().multiply(new T.Matrix4().makeRotationY(Math.PI).setPosition(v.x + held.x, v.y - held.y, v.z + held.z)).decompose(gun.position, gun.quaternion, gun.scale);
+  // Posturas de apuntar, con pistola y con arma larga: de cada una salen el sitio del arma en la mano y cuánto suben y bajan las otras dos.
+  const stance = (names: readonly string[]) => {
+    const aims = names.map(n => clip(n, false)), position = new T.Vector3(), quaternion = new T.Quaternion(), scale = new T.Vector3();
+    const pose = (k: number): number => { aims.forEach((a, i) => put(a, Number(i === k), 0)); put(legs[0]!, 1, 0); mixer.update(0); root.updateMatrixWorld(true); hand.getWorldPosition(v); bone('RightArm').getWorldPosition(w); return Math.atan2(v.y - w.y, Math.hypot(v.x - w.x, v.z - w.z)); };
+    const low = pose(0), high = pose(2), level = pose(1);
+    hand.getWorldPosition(v); new T.Matrix4().copy(hand.matrixWorld).invert().multiply(new T.Matrix4().makeRotationY(Math.PI).setPosition(v.x + held.x, v.y - held.y, v.z + held.z)).decompose(position, quaternion, scale);
+    // La otra familia se mide con esta a cero.
+    for (const a of aims) a.setEffectiveWeight(0);
+    return { aims, low, high, level, position, quaternion, scale };
+  };
+  const long = stance(LONG), pistol = stance(AIMS);
+  // La orientación del torso es la misma en las dos: se toma de la de pistola, la última medida.
+  body.getWorldQuaternion(base); const aimed = spine.getWorldQuaternion(new T.Quaternion());
+  for (const n of ['pistol', 'smg', 'shotgun'] as const) { const g = guns[n], s = n === 'pistol' ? pistol : long; g.position.copy(s.position); g.quaternion.copy(s.quaternion); g.scale.copy(s.scale); g.visible = n === wielded; hand.add(g); }
 
   root.scale.set(BIG.wide, BIG.tall, BIG.wide);
 
@@ -72,11 +81,13 @@ export const makeSoldier = (kit: Kit, team: number): Soldier => {
     root, bone, get fallen() { return dead >= 0; },
     shoot() { shot = 0; }, flinch(head) { hurt = 0; struck = head; },
     die() { dead = 0; }, rise() { dead = -1; mix.fill(0); mix[0] = 1; turn = 0; back = false; landed = LAND; shot = hurt = 9; fall = 0; loose = 0; },
-    muzzle(out) { return tip.getWorldPosition(out); },
+    muzzle(out) { return spotOf(guns[wielded], wielded, 'Muzzle').getWorldPosition(out); },
+    eject(out) { return spotOf(guns[wielded], wielded, 'Eject').getWorldPosition(out); },
     frame(f, at, dt) {
       if (dead >= 0) {
-        dead += dt * 1.6; for (const a of [...legs, ...aims, ...swing, kick, chest, skull]) a.setEffectiveWeight(0); put(death, 1, dead); blend(); return;
+        dead += dt * 1.6; for (const a of [...legs, ...pistol.aims, ...long.aims, ...swing, kick, chest, skull]) a.setEffectiveWeight(0); put(death, 1, dead); blend(); return;
       }
+      const [now, other] = f.arms.held === 'pistol' ? [pistol, long] : [long, pistol], { aims, low, high, level } = now; for (const a of other.aims) a.setEffectiveWeight(0); if (f.arms.held !== wielded) { guns[wielded].visible = false; guns[wielded = f.arms.held].visible = true; }
       death.setEffectiveWeight(0); if (at) root.position.set(at[0], at[1], at[2]);
       const b = f.body, g = gait(b.vel[0] / BIG.wide, b.vel[2] / BIG.wide, f.look, back), air = !b.ground && b.air > .08; back = g.back;
       if (air) fall = Math.min(fall, b.vel[1]); else { if (fall < -6) landed = 0; fall = 0; } landed += dt;

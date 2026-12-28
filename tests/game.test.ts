@@ -2,12 +2,13 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { SKILL, makeMind } from '../sim/bot.ts';
 import type { Level } from '../sim/bot.ts';
-import { HEALTH, PISTOL, RESPAWN, advance, makeGame, sees } from '../sim/game.ts';
+import { HEALTH, RESPAWN, advance, makeGame, sees } from '../sim/game.ts';
 import type { Fighter, Game, Intent } from '../sim/game.ts';
 import { makeArena } from '../sim/map.ts';
 import type { Vec } from '../sim/map.ts';
 import { TICK, makeBody } from '../sim/move.ts';
 import { makeNav, nearest, route } from '../sim/nav.ts';
+import { WEAPONS } from '../sim/weapons.ts';
 
 const arena = makeArena(), nav = makeNav(arena), idle: Intent = { forward: 0, side: 0, jump: false, yaw: 0, look: 0, pitch: 0, hold: false, tap: false };
 const put = (f: Fighter, at: Vec, look = 0): void => { f.body = makeBody(at); f.before = [...at]; f.look = look; f.pitch = 0; };
@@ -22,18 +23,18 @@ test('cuatro tiros al cuerpo o dos a la cabeza', () => {
     // El rival no juega: solo el primero recibe lo que se pulsa.
     const alone = (i: Intent): void => { const keep = it.body; advance(g, i); if (!it.dead) it.body = keep, put(it, [0, 3.01, -1]); };
     while (!it.dead && fired < 9) { alone({ ...idle, pitch, tap: true }); fired++; for (let k = 0; k < 24; k++) alone({ ...idle, pitch }); }
-    assert.equal(fired, times); assert.equal(me.kills, 1); assert.equal(it.deaths, 1); const s = shots(g).at(-1); assert.ok(s?.type === 'shot' && s.head === head);
+    assert.equal(fired, times); assert.equal(me.kills, 1); assert.equal(it.deaths, 1); const s = shots(g).at(-1); assert.ok(s?.type === 'shot' && s.rays[0]!.head === head);
   }
 });
 
 test('manteniendo se dispara más despacio que pulsando, y nunca más rápido que la pistola', () => {
   const count = (i: Partial<Intent>): number => { const { g } = range(); g.fighters.pop(); run(g, 3, () => i); return shots(g).length; };
-  assert.ok(Math.abs(count({ hold: true }) - 3 / PISTOL.hold) <= 1); assert.ok(Math.abs(count({ tap: true }) - 3 / PISTOL.tap) <= 2);
+  assert.ok(Math.abs(count({ hold: true }) - 3 / WEAPONS.pistol.hold) <= 1); assert.ok(Math.abs(count({ tap: true }) - 3 / WEAPONS.pistol.tap) <= 2);
 });
 
 test('las paredes paran las balas y la vista', () => {
   const { g, me, it } = range(); put(me, [-4.1, .01, -8]); put(it, [-4.1, .01, 0]); assert.equal(sees(g, me, it), false);
-  run(g, .1, () => ({ look: Math.PI, tap: true })); const s = shots(g)[0]; assert.ok(s?.type === 'shot' && s.hit === null && s.normal?.[2] === -1); assert.equal(it.health, HEALTH);
+  run(g, .1, () => ({ look: Math.PI, tap: true })); const s = shots(g)[0]; assert.ok(s?.type === 'shot' && s.rays[0]!.hit === null && s.rays[0]!.normal?.[2] === -1); assert.equal(it.health, HEALTH);
   put(me, [0, .01, -8]); put(it, [0, .01, 0]); assert.equal(sees(g, me, it), true);
 });
 
