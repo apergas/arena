@@ -1,4 +1,5 @@
 /** Por dónde se puede ir: puntos cada metro y medio y, entre ellos, solo los pasos que un cuerpo de verdad consigue dar. */
+import { around, covers } from './blocks.ts';
 import type { Arena, Vec } from './map.ts';
 import { blocked, makeBody, move } from './move.ts';
 
@@ -8,11 +9,12 @@ export interface Nav { at: Vec[]; links: Link[][] }
 const GAP = 1.5, UP = 1.3;
 
 export const makeNav = (arena: Arena): Nav => {
-  const at: Vec[] = [], cells = new Map<string, number[]>(), n = Math.floor((arena.half - .5) / GAP);
+  const blocks = arena.blocks ?? [], at: Vec[] = [], cells = new Map<string, number[]>(), n = Math.floor((arena.half - .5) / GAP);
   for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) {
     const x = i * GAP, z = j * GAP, here: number[] = [];
-    for (const y of new Set(arena.boxes.filter(b => x > b.min[0] && x < b.max[0] && z > b.min[2] && z < b.max[2] && b.max[1] < arena.top).map(b => b.max[1]))) {
-      const p: Vec = [x, y + .001, z]; if (!blocked(p, arena.boxes)) { here.push(at.length); at.push(p); }
+    const tops = arena.boxes.filter(b => x > b.min[0] && x < b.max[0] && z > b.min[2] && z < b.max[2] && b.max[1] < arena.top).map(b => b.max[1]).concat(blocks.length ? around(blocks, x, z).filter(b => b.walk && covers(b, x, z, 0)).map(b => b.high) : []);
+    for (const y of new Set(tops)) {
+      const p: Vec = [x, y + .001, z]; if (!blocked(p, arena.boxes, blocks)) { here.push(at.length); at.push(p); }
     }
     cells.set(`${i},${j}`, here);
   }

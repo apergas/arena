@@ -1,11 +1,22 @@
-/** El mapa: cajas rectas, plataformas de salto y sitios donde se aparece. Metros; y hacia arriba. */
+/** El mapa de la nave: cajas rectas, plataformas de salto y sitios donde se aparece. Metros; y hacia arriba. */
+import type { ItemKind } from './items.ts';
+
 export type Vec = [number, number, number];
-export type Kind = 'floor' | 'wall' | 'low' | 'high' | 'step' | 'crate';
+export type Kind = 'floor' | 'wall' | 'low' | 'high' | 'step' | 'crate' | 'house' | 'stone' | 'fence';
 export interface Box { min: Vec; max: Vec; kind: Kind }
 /** Lanza a quien la pisa hacia `to`, subiendo hasta `apex`. */
 export interface Pad { at: Vec; half: number; to: Vec; apex: number }
 export interface Spawn { at: Vec; yaw: number }
-export interface Arena { boxes: Box[]; pads: Pad[]; spawns: Spawn[]; half: number; top: number }
+/** Prisma vertical de base convexa, para muros que no siguen los ejes. Se hacen con `cutBlocks`. */
+export interface Block {
+  base: [number, number][]; low: number; high: number; kind: Kind; /** Se puede andar por encima. */ walk: boolean;
+  /** Qué lados dan a la calle. Los demás son juntas con otro bloque y no empujan. */
+  open: boolean[]; tips: { axis: 0 | 2; sign: 1 | -1; at: number }[];
+  /** Calculado: hacia dónde mira cada lado y a qué distancia del origen está; y la caja que lo encierra. */
+  sides: { x: number; z: number; at: number; open: boolean }[]; min: Vec; max: Vec;
+}
+/** Sin `items`, los objetos van donde en la nave. */
+export interface Arena { boxes: Box[]; pads: Pad[]; spawns: Spawn[]; half: number; top: number; blocks?: Block[]; items?: { kind: ItemKind; at: Vec }[] }
 
 const HALF = 22, TOP = 14, LOW = 3, HIGH = 6;
 

@@ -16,15 +16,21 @@ export interface Block { base: [number, number][]; open: boolean[]; low: number;
 export interface Arena { /* lo de ahora */ blocks?: Block[]; items?: { kind: ItemKind; at: Vec }[] }
 ```
 
-- [ ] **Paso 1:** en `tests/blocks.test.ts`, un barrio inventado: plaza, calles a 17° y 41°, una manzana que se rodea, un callejón y un edificio en L partido en dos bloques.
-- [ ] **Paso 2:** pruebas de choque, que deben fallar. Contra una fachada en 24 ángulos y a 10, 13 y 20 m/s: nunca queda dentro, y conserva la velocidad que va a lo largo de la pared (5 % de margen). Por la junta de la L pasa sin frenarse. En una esquina hacia dentro se para sin temblar. A un bloque de 0,5 m se sube andando y a uno de 1,2 m, saltando.
-- [ ] **Paso 3:** `move.ts`. Tras mover por ejes contra las cajas, se saca el cuerpo de cada bloque por el lado abierto en el que menos ha entrado y se quita solo la velocidad que va contra ese lado. El escalón y la caída usan también los bloques. `blocked` los tiene en cuenta.
-- [ ] **Paso 4:** pruebas de tiros y visión: distancia y dirección de la cara en paredes torcidas, y no ver a través. Después, `wall` en `game.ts`.
-- [ ] **Paso 5:** `nav.ts` crea puntos sobre los bloques con `walk` y nunca en azoteas. Prueba: de cualquier punto de la calle se llega a los demás.
-- [ ] **Paso 6:** los objetos salen de `arena.items` y, si no los hay, de los sitios de la nave.
-- [ ] **Paso 7:** comprobar que la nave es la misma. Antes de tocar nada se guarda el resultado de 20 partidas con `matches.ts`; después tiene que salir idéntico.
-- [ ] **Paso 8:** commit `[ARENA-F8-T1]: Let walls stand at any angle`.
-- [ ] **Parada.** En pantalla no hay nada nuevo que probar.
+- [x] **Paso 1:** en `tests/blocks.test.ts`, un barrio inventado: plaza, calles a 17° y 41°, una manzana que se rodea, un callejón y un edificio en L partido en dos bloques.
+- [x] **Paso 2:** pruebas de choque, que deben fallar. Contra una fachada en 24 ángulos y a 10, 13 y 20 m/s: nunca queda dentro, y conserva la velocidad que va a lo largo de la pared (5 % de margen). Por la junta de la L pasa sin frenarse. En una esquina hacia dentro se para sin temblar. A un bloque de 0,5 m se sube andando y a uno de 1,2 m, saltando.
+- [x] **Paso 3:** `move.ts`. Tras mover por ejes contra las cajas, se saca el cuerpo de cada bloque por el lado abierto en el que menos ha entrado y se quita solo la velocidad que va contra ese lado. El escalón y la caída usan también los bloques. `blocked` los tiene en cuenta.
+- [x] **Paso 4:** pruebas de tiros y visión: distancia y dirección de la cara en paredes torcidas, y no ver a través. Después, `wall` en `game.ts`.
+- [x] **Paso 5:** `nav.ts` crea puntos sobre los bloques con `walk` y nunca en azoteas. Prueba: de cualquier punto de la calle se llega a los demás.
+- [x] **Paso 6:** los objetos salen de `arena.items` y, si no los hay, de los sitios de la nave.
+- [x] **Paso 7:** comprobar que la nave es la misma. Antes de tocar nada se guarda el resultado de 20 partidas con `matches.ts`; después tiene que salir idéntico.
+- [x] **Paso 8:** commit `[ARENA-F8-T1]: Let walls stand at any angle`.
+- [x] **Parada.** En pantalla no hay nada nuevo que probar.
+
+**Al hacerla.** 83 pruebas. Las partidas de la nave salen idénticas, coordenada a coordenada, en las tres dificultades. Un barrio inventado de 150 m con 125 bloques calcula sus caminos en 0,33 s.
+
+- Partir un edificio y chocar con sus trozos está en `sim/blocks.ts`.
+- Para no engancharse hacen falta también las esquinas: cada bloque apunta cuáles paran de frente a quien viene por un eje.
+- Los bloques se buscan por casillas de 4 m, para que los caminos se calculen deprisa.
 
 ### Tarea 2: Valencia en gris
 
