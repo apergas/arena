@@ -24,3 +24,9 @@ test('brazos y pistola traen sus piezas y no pesan de más', () => {
   for (const n of ['Gun', 'Slide', 'Trigger', 'Muzzle', 'Eject', 'Grip', 'Arms']) assert.ok(j.nodes.some(x => x.name === n), `falta ${n}`);
   assert.ok(j.meshes.flatMap(m => m.primitives).reduce((n, p) => n + j.accessors[p.indices]!.count / 3, 0) <= 25000); assert.ok(b.length < 3e6);
 });
+
+test('las armas largas traen sus piezas y no pesan de más', () => {
+  const b = readFileSync(join(root, 'guns.glb')), j = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString()) as { nodes: { name: string }[]; accessors: { count: number }[]; meshes: { primitives: { indices: number }[] }[] };
+  for (const n of ['Smg', 'SmgBolt', 'SmgTrigger', 'SmgMuzzle', 'SmgEject', 'SmgGrip', 'Shotgun', 'ShotgunPump', 'ShotgunTrigger', 'ShotgunMuzzle', 'ShotgunEject', 'ShotgunGrip', 'LongRight', 'LongLeft']) assert.ok(j.nodes.some(x => x.name === n), `falta ${n}`);
+  assert.ok(j.meshes.flatMap(m => m.primitives).reduce((n, p) => n + j.accessors[p.indices]!.count / 3, 0) <= 35000); assert.ok(b.length < 5e6);
+});
