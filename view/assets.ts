@@ -39,6 +39,8 @@ import hurt from '../assets/sound/hurt.wav';
 import land from '../assets/sound/land.wav';
 import metal from '../assets/sound/metal.wav';
 import shot from '../assets/sound/shot.wav';
+import shotgun from '../assets/sound/shotgun.wav';
+import smg from '../assets/sound/smg.wav';
 import stepConcrete from '../assets/sound/step_concrete.wav';
 import stepMetal from '../assets/sound/step_metal.wav';
 import stepWood from '../assets/sound/step_wood.wav';
@@ -69,7 +71,7 @@ const SHEETS: Record<Skin, [Uint8Array<ArrayBuffer>, Uint8Array<ArrayBuffer>, Ui
 };
 const sheets = async (): Promise<Kit['maps']> => Object.fromEntries(await Promise.all(Object.entries(SHEETS).map(async ([n, [map, normal, arm]]) => [n, { map: await picture(map, true), normal: await picture(normal, false), arm: await picture(arm, false) }]))) as Kit['maps'];
 
-const NOISES: Record<Noise, Uint8Array<ArrayBuffer>> = { shot, concrete, metal, wood, step_concrete: stepConcrete, step_metal: stepMetal, step_wood: stepWood, land, casing, hurt, die };
+const NOISES: Record<Noise, Uint8Array<ArrayBuffer>> = { shot, smg, shotgun, concrete, metal, wood, step_concrete: stepConcrete, step_metal: stepMetal, step_wood: stepWood, land, casing, hurt, die };
 const sounds = async (): Promise<Sounds> => {
   const c = new OfflineAudioContext(1, 1, 44100), read = (d: Uint8Array<ArrayBuffer>): Promise<AudioBuffer> => c.decodeAudioData(bytes(d));
   const cut = async (n: Noise): Promise<AudioBuffer[]> => { const b = await read(NOISES[n]), size = Math.floor(b.length / TAKES[n]); return Array.from({ length: TAKES[n] }, (_, k) => { const t = c.createBuffer(1, size, b.sampleRate); t.copyToChannel(b.getChannelData(0).slice(k * size, (k + 1) * size), 0); return t; }); };

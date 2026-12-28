@@ -11,7 +11,7 @@ const source = resolve(process.argv[2] ?? 'assets/source'), out = resolve(proces
 mkdirSync(out, { recursive: true });
 const tmp = mkdtempSync(join(tmpdir(), 'arena-')), files = new Map<string, string>();
 const collect = (dir: string): void => { for (const f of readdirSync(dir, { recursive: true, withFileTypes: true })) if (f.isFile() && /\.(wav|ogg)$/.test(f.name) && !f.name.startsWith('.')) files.set(basename(f.name, extname(f.name)), join(f.parentPath, f.name)); };
-for (const [name, only] of [['firearm/prepared.7z', ['*Walther*', '*Bersa*', '*1911/*']], ['steps/metal.7z', []], ['kenney/kenney_impact-sounds.zip', []]] as const) execFileSync('bsdtar', ['-xf', join(source, name), '-C', tmp, ...only.flatMap(o => ['--include', o])]);
+for (const [name, only] of [['firearm/prepared.7z', ['*Walther*', '*Bersa*', '*1911/*', '*Carl Gustav*', '*Mossberg*', '*Model 12*']], ['steps/metal.7z', []], ['kenney/kenney_impact-sounds.zip', []]] as const) execFileSync('bsdtar', ['-xf', join(source, name), '-C', tmp, ...only.flatMap(o => ['--include', o])]);
 collect(tmp); collect(join(source, 'casings')); collect(join(source, 'grunts'));
 
 // Descodifica el navegador, que es quien los va a leer. Se coge el canal izquierdo: en Kenney, sumar los dos casi los anula.
@@ -32,9 +32,9 @@ const level = (x: Float32Array, loud: number): Float32Array => {
   const h = 2205; let top = 1e-6, peak = 1e-6; for (let i = 0; i < x.length; i += h / 5) { let s = 0; const n = Math.min(h, x.length - i); for (let k = 0; k < n; k++) s += x[i + k]! ** 2; top = Math.max(top, Math.sqrt(s / h)); } for (const v of x) peak = Math.max(peak, Math.abs(v));
   const g = Math.min(loud / top, .95 / peak), fade = Math.min(x.length / 4, HZ * .25); return x.map((v, i) => v * g * Math.min(1, i / 40) * Math.min(1, (x.length - i) / fade));
 };
-/** Grabado al aire libre, un tiro es un chasquido y casi nada detrás. Se junta el golpe de cerca con el cuerpo de una toma algo más lejana, se comprime y se refuerza el grave. */
-const gun = async (near: [string, number], far: [string, number]): Promise<Float32Array> => {
-  const a = await cut(...near, .9), b = await cut(...far, .9); let env = 0, low = 0;
+/** Grabado al aire libre, un tiro es un chasquido y casi nada detrás. Se junta el golpe de cerca con el cuerpo de una toma algo más lejana, se comprime y se refuerza el grave. `secs` es lo que dura: las ráfagas piden tomas cortas. */
+const gun = async (near: [string, number], far: [string, number], secs = .9): Promise<Float32Array> => {
+  const a = await cut(...near, secs), b = await cut(...far, secs); let env = 0, low = 0;
   return level(a.map((v, i) => { const t = i / HZ, x = v + b[i]! * .8; env = Math.max(Math.abs(x), env * Math.exp(-1 / (HZ * .03))); const y = Math.tanh(1.6 * x * (env + .002) ** -.65); low += (y - low) * .5; return low + Math.sin(2 * Math.PI * (48 * t + 1.6 * (1 - Math.exp(-t * 40)))) * .35 * Math.exp(-t * 22); }), .42);
 };
 /** Quita parte del grave, que en un portátil no se oye y se come lo demás. */
@@ -44,6 +44,8 @@ const voice = async (parts: [number, number][], loud: number): Promise<Float32Ar
 
 const made: Record<Noise, Float32Array[]> = {
   shot: [await gun(['X_39P', 1.3], ['F_41P', .3]), await gun(['X_39P', 6.3], ['F_41P', 4.7]), await gun(['X_39P', 10.5], ['A_34P', 1.4]), await gun(['X_31P', 1], ['A_34P', 6.5])],
+  smg: [await gun(['G_20P', .2], ['G_31P', .2], .35), await gun(['G_20P', 2.1], ['G_31P', 3.4], .35), await gun(['G_20P', 5.1], ['G_31P', 6.6], .35), await gun(['G_31P', 3.4], ['G_20P', 2.1], .35)],
+  shotgun: [await gun(['N_26P', .7], ['N_30P', 1.6]), await gun(['N_26P', 4.5], ['N_30P', 4.9]), await gun(['K_22P', .75], ['N_30P', 1.6])],
   concrete: await kenney('impactMining', [0, 1, 3], .5, .25, true), metal: await kenney('impactPlate_medium', [0, 1, 2], .5, .25), wood: await kenney('impactPlank_medium', [0, 1, 3], .4, .25, true),
   step_concrete: await kenney('footstep_concrete', [0, 1, 2, 3, 4], .12, .2), step_wood: await kenney('footstep_wood', [0, 1, 2, 3, 4], .15, .2, true),
   step_metal: await Promise.all(['07', '09', '10', '11', '12'].map(async n => level(await cut(`metal_steps_${n}`, 0, .18, .02), .2))),

@@ -1,4 +1,4 @@
-/** Lo que salta con cada tiro y cada caída: humo, polvo, chispas, astillas, casquillos y agujeros. */
+/** Lo que salta con cada tiro y cada caída: humo, polvo, chispas, astillas, casquillos, cartuchos y agujeros. */
 import * as T from 'three';
 import type { Box, Vec } from '../sim/map.ts';
 import { flame } from './hands.ts';
@@ -8,7 +8,7 @@ export interface Effects {
   muzzle(at: T.Vector3, dir: T.Vector3, mine: boolean): void; trace(from: T.Vector3, to: T.Vector3): void;
   /** `quiet`: solo la marca, sin lo que salta. */
   impact(at: Vec, normal: Vec, surface: Surface, quiet?: boolean): void;
-  blood(at: Vec, dir: T.Vector3): void; /** `fell` avisa del primer golpe contra el suelo. */ casing(at: T.Vector3, vel: T.Vector3, fell: (at: Vec) => void): void; dust(at: Vec, force: number): void; frame(dt: number): void; reset(): void;
+  blood(at: Vec, dir: T.Vector3): void; /** `fell` avisa del primer golpe contra el suelo; `shell`, un cartucho de escopeta en vez de un casquillo. */ casing(at: T.Vector3, vel: T.Vector3, fell: (at: Vec) => void, shell: boolean): void; dust(at: Vec, force: number): void; frame(dt: number): void; reset(): void;
 }
 interface Bit { life: number; span: number; pos: T.Vector3; vel: T.Vector3; size: T.Vector3; turn: T.Quaternion; spin: T.Vector3; colour: T.Color; bounce: number; fall: number; fell: ((at: Vec) => void) | null }
 const { random, max, min, PI } = Math, any = (k: number): number => (random() - .5) * 2 * k, UP = new T.Vector3(0, 1, 0), FRONT = new T.Vector3(0, 0, 1);
@@ -35,7 +35,7 @@ export const makeEffects = (scene: T.Scene, boxes: Box[]): Effects => {
   const mark = (metal: boolean): T.Material => new T.MeshStandardMaterial({ map: hole(metal), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, roughness: metal ? .35 : .95, metalness: metal ? .5 : 0 });
   const blades = (() => { const parts = [0, 1, 2].map(k => new T.PlaneGeometry(k ? .42 : .3, k ? .2 : .3).applyMatrix4(new T.Matrix4().makeRotationFromEuler(new T.Euler(0, k ? PI / 2 : 0, 0))).applyMatrix4(new T.Matrix4().makeRotationZ(k === 2 ? PI / 2 : 0)).translate(0, 0, k ? .15 : .02)); const pos: number[] = [], uv: number[] = [], idx: number[] = []; for (const p of parts) { const n = pos.length / 3; pos.push(...p.attributes.position!.array); uv.push(...p.attributes.uv!.array); idx.push(...[...p.index!.array].map(i => i + n)); } const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(idx); return g; })();
   const solid = pool(220, new T.TetrahedronGeometry(.62), new T.MeshStandardMaterial({ roughness: .9 })), sparks = pool(160, new T.BoxGeometry(1, 1, 1), glow(null)), lines = pool(64, new T.BoxGeometry(1, 1, 1), glow(null)), flashes = pool(8, blades, glow(flame()));
-  const shells = pool(24, new T.CylinderGeometry(.0048, .0048, .019, 10), new T.MeshStandardMaterial({ color: 0xc9973f, metalness: 1, roughness: .28 }), true), plane = new T.PlaneGeometry(1, 1), holes = pool(70, plane, mark(false)), dents = pool(70, plane, mark(true));
+  const shells = pool(24, new T.CylinderGeometry(.0048, .0048, .019, 10), new T.MeshStandardMaterial({ color: 0xc9973f, metalness: 1, roughness: .28 }), true), hulls = pool(12, new T.CylinderGeometry(.009, .009, .06, 12), new T.MeshStandardMaterial({ color: 0x7d0f0a, roughness: .45 }), true), plane = new T.PlaneGeometry(1, 1), holes = pool(70, plane, mark(false)), dents = pool(70, plane, mark(true));
   for (const p of [holes, dents]) { p.mesh.receiveShadow = true; p.mesh.renderOrder = 1; }
 
   // Nubes: láminas que miran siempre a la cámara, todas en un solo dibujo.
@@ -81,18 +81,18 @@ export const makeEffects = (scene: T.Scene, boxes: Box[]): Effects => {
       else { for (let k = 0; k < 6; k++) chip(at, n, 0x9b978f, [.05, .04, .045], .6, 3.2); for (let k = 0; k < 3; k++) { const f = .5 + k * .8; cloud(at[0] + n[0] * .05, at[1] + n[1] * .05, at[2] + n[2] * .05, n[0] * f + any(.3), n[1] * f + any(.3) + .15, n[2] * f + any(.3), .16, .8 + k * .2, .75, 0xb4afa5, .7); } }
     },
     blood(at, dir) { for (let k = 0; k < 8; k++) { chip(at, [dir.x * .4, dir.y * .4 + .1, dir.z * .4], 0x4a0806, [.03, .03, .045], .35, 3); } cloud(at[0], at[1], at[2], dir.x * .8, dir.y * .8, dir.z * .8, .14, .5, .8, 0x4d0b08, .35); },
-    casing(at, vel, fell) { const s = shells.next(3); s.pos.copy(at); s.vel.copy(vel); s.size.setScalar(.8); s.colour.set(0xffffff); s.turn.set(any(1), any(1), any(1), 1).normalize(); s.spin.set(any(28), any(28), any(28)); s.bounce = .42; s.fall = 9.8; s.fell = fell; },
+    casing(at, vel, fell, shell) { const s = (shell ? hulls : shells).next(3); s.pos.copy(at); s.vel.copy(vel); s.size.setScalar(shell ? 1 : .8); s.colour.set(0xffffff); s.turn.set(any(1), any(1), any(1), 1).normalize(); s.spin.set(any(28), any(28), any(28)); s.bounce = .42; s.fall = 9.8; s.fell = fell; },
     dust(at, force) { const n = Math.round(4 + force * 6); for (let k = 0; k < n; k++) { const a = k / n * PI * 2 + random() * .5, s = (.7 + random()) * (.6 + force); cloud(at[0] + Math.cos(a) * .2, at[1] + .06, at[2] + Math.sin(a) * .2, Math.cos(a) * s, .2 + random() * .2, Math.sin(a) * s, .14, .55 + force * .3, .16 + force * .2, 0xa8a196, .5 + random() * .3); } },
     frame(dt) {
       light.intensity *= Math.exp(-dt * 38); if (light.intensity < .01) light.intensity = 0;
       const still = (b: Bit, scale = 1): void => { m.compose(b.pos, b.turn, w.copy(b.size).multiplyScalar(scale)); tint.copy(b.colour); };
-      fly(solid, dt, (b, k) => still(b, min(1, k * 4))); fly(shells, dt, (b, k) => { still(b, min(1, k * 12)); m.elements[13]! += .006; });
+      fly(solid, dt, (b, k) => still(b, min(1, k * 4))); for (const [p, lift] of [[shells, .006], [hulls, .009]] as const) fly(p, dt, (b, k) => { still(b, min(1, k * 12)); m.elements[13]! += lift; });
       for (const p of [holes, dents]) fly(p, dt, (b, k) => still(b, min(1, k * 25)));
       fly(lines, dt, (b, k) => { still(b); tint.multiplyScalar(k * .8); }); fly(flashes, dt, (b, k) => { still(b); tint.multiplyScalar(.5 + k); });
       fly(sparks, dt, (b, k) => { const s = b.vel.length(); q.setFromUnitVectors(FRONT, s > .1 ? v.copy(b.vel).divideScalar(s) : UP); m.compose(b.pos, q, w.set(.009, .009, max(.015, s * .022))); tint.copy(b.colour).multiplyScalar(min(1, k * 2)); });
       let live = false; clouds.forEach((c, k) => { if (c.life <= 0) return; live = true; c.life -= dt; const t = 1 - max(0, c.life) / c.span; c.vel.multiplyScalar(Math.exp(-dt * 3.5)); c.pos.addScaledVector(c.vel, dt); where.setXYZW(k, c.pos.x, c.pos.y, c.pos.z, c.from + (c.to - c.from) * Math.sqrt(t)); look.setXYZW(k, c.colour.r, c.colour.g, c.colour.b, c.life > 0 ? c.alpha * (1 - t) * min(1, t * 12 + .3) : 0); });
       cloudMesh.visible = live; if (live) { where.needsUpdate = true; look.needsUpdate = true; }
     },
-    reset() { for (const p of [solid, sparks, lines, flashes, shells, holes, dents]) p.bits.forEach((b, k) => { b.life = 0; p.mesh.setMatrixAt(k, none); p.mesh.instanceMatrix.needsUpdate = true; }); for (const c of clouds) c.life = 0; },
+    reset() { for (const p of [solid, sparks, lines, flashes, shells, hulls, holes, dents]) p.bits.forEach((b, k) => { b.life = 0; p.mesh.setMatrixAt(k, none); p.mesh.instanceMatrix.needsUpdate = true; }); for (const c of clouds) c.life = 0; },
   };
 };

@@ -14,7 +14,8 @@ export interface Soldier {
   /** `at` es dónde está; sin él, el cuerpo se queda donde cayó. */
   frame(f: Fighter, at: Vec | null, dt: number): void;
   shoot(): void; flinch(head: boolean): void; die(): void; rise(): void;
-  muzzle(out: T.Vector3): T.Vector3; bone(name: string): T.Object3D;
+  /** La boca y la ventana del arma que empuña. */
+  muzzle(out: T.Vector3): T.Vector3; eject(out: T.Vector3): T.Vector3; bone(name: string): T.Object3D;
 }
 
 const LEGS = /^(Hips|(Left|Right)(UpLeg|Leg|Foot|ToeBase))\./, UP = new T.Vector3(0, 1, 0), SIDE = new T.Vector3(1, 0, 0);
@@ -81,6 +82,7 @@ export const makeSoldier = (kit: Kit, team: number): Soldier => {
     shoot() { shot = 0; }, flinch(head) { hurt = 0; struck = head; },
     die() { dead = 0; }, rise() { dead = -1; mix.fill(0); mix[0] = 1; turn = 0; back = false; landed = LAND; shot = hurt = 9; fall = 0; loose = 0; },
     muzzle(out) { return spotOf(guns[wielded], wielded, 'Muzzle').getWorldPosition(out); },
+    eject(out) { return spotOf(guns[wielded], wielded, 'Eject').getWorldPosition(out); },
     frame(f, at, dt) {
       if (dead >= 0) {
         dead += dt * 1.6; for (const a of [...legs, ...pistol.aims, ...long.aims, ...swing, kick, chest, skull]) a.setEffectiveWeight(0); put(death, 1, dead); blend(); return;

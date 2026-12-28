@@ -93,7 +93,7 @@ const place = (id: number): Vec | null => { const [x, y, z] = game.fighters[id]!
 const tell = (n: Happening): void => {
   if (n.type === 'shot') {
     const mine = n.who === me.id; fight.shot(n, me.id);
-    sound.shot(mine ? null : n.from); const struck = new Set(n.rays.flatMap(r => r.hit ?? [])), head = n.rays.some(r => r.head); for (const id of struck) if (!game.fighters[id]!.dead) sound.hurt(place(id));
+    sound.shot(mine ? null : n.from, n.weapon); const struck = new Set(n.rays.flatMap(r => r.hit ?? [])), head = n.rays.some(r => r.head); for (const id of struck) if (!game.fighters[id]!.dead) sound.hurt(place(id));
     if (mine && struck.size) { mark.classList.toggle('head', head); pulse(mark, .22); sound.hit(head); }
     if (struck.has(me.id)) { from.style.rotate = `${-bearing(n.from)}rad`; pulse(from, .9); pulse(blood, .5); }
   } else if (n.type === 'kill') {
