@@ -1,6 +1,7 @@
 /** Dibujos hechos con código al cargar: puertas, ventanas, hojas y el tinte del suelo. No pesan nada en el fichero. */
 import * as T from 'three';
 import type { Place } from '../sim/place.ts';
+import { WORDS } from './front.ts';
 import { CARVED } from './relief.ts';
 
 const canvas = (w: number, h: number): CanvasRenderingContext2D => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c.getContext('2d')!; };
@@ -46,18 +47,8 @@ export const makeLeaves = (): { map: T.Texture; rough: T.Texture; bump: T.Textur
   const room = g.createLinearGradient(S, V, S, V + H); room.addColorStop(0, '#0d0e10'); room.addColorStop(1, '#2a2622'); g.fillStyle = room; g.fillRect(S, V, S, H); box(S + 40, V + 300, 90, 130, '#1a1714'); box(S + 150, V + 90, 60, 80, '#3a332a'); box(S + 156, V + 96, 48, 68, '#4b4a44');
   const back = g.createLinearGradient(0, V, 0, V + H); back.addColorStop(0, '#d8b98a'); back.addColorStop(.6, '#9c7c55'); back.addColorStop(1, '#4e3b28'); g.fillStyle = back; g.fillRect(S * 2, V, S * 2, H); for (let j = 0; j < 4; j++) { const y = V + 120 + j * 98; for (let x = S * 2 + 14; x < S * 4 - 34;) { const w = 14 + dice() * 26, h = 26 + dice() * 46; box(x, y - h, w, h, `hsl(${dice() * 360},${18 + dice() * 30}%,${32 + dice() * 34}%)`); g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(x + w - 4, y - h, 4, h); x += w + 3 + dice() * 9; } box(S * 2, y, S * 2, 9, '#5d4329'); g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(S * 2, y + 9, S * 2, 12); } for (const x of [.25, .75]) { const l = g.createRadialGradient(S * (2 + x * 2), V + 6, 4, S * (2 + x * 2), V + 6, 190); l.addColorStop(0, 'rgba(255,236,190,.85)'); l.addColorStop(1, 'rgba(255,236,190,0)'); g.fillStyle = l; g.fillRect(S * 2, V, S * 2, H); }
   // Los rótulos: ocho comercios corrientes, sin nombre propio.
-  ['Forn de pa', 'Llibres', 'Flors', 'Café', 'Ceràmica', 'Antiguitats', 'Orxateria', 'Ventalls'].forEach((word, k) => { const x = S * (4 + k % 2 * 2), y = V + (k >> 1) * H / 4, [c, ink] = [['#5b2323', '#e9d9a8'], ['#1f3d4a', '#f0ece0'], ['#e6dcc6', '#4a2f1c'], ['#26382c', '#d9c48a'], ['#2b2725', '#e6ddc8']][k % 5]!; box(x, y, S * 2, H / 4, c!); g.strokeStyle = ink!; g.lineWidth = 3; g.strokeRect(x + 9, y + 9, S * 2 - 18, H / 4 - 18); g.fillStyle = ink!; g.font = `${k % 3 ? 'italic ' : ''}600 70px Georgia, serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(word, x + S, y + H / 8 + 3, S * 2 - 60); });
+  WORDS.forEach((word, k) => { const x = S * (4 + k % 2 * 2), y = V + (k >> 1) * H / 4, [c, ink] = [['#5b2323', '#e9d9a8'], ['#1f3d4a', '#f0ece0'], ['#e6dcc6', '#4a2f1c'], ['#26382c', '#d9c48a'], ['#2b2725', '#e6ddc8']][k % 5]!; box(x, y, S * 2, H / 4, c!); g.strokeStyle = ink!; g.lineWidth = 3; g.strokeRect(x + 9, y + 9, S * 2 - 18, H / 4 - 18); g.fillStyle = ink!; g.font = `${k % 3 ? 'italic ' : ''}600 70px Georgia, serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(word, x + S, y + H / 8 + 3, S * 2 - 60); });
   return { map: texture(g, true), rough: texture(r, false), bump: bumps(g, 2.2) };
-};
-
-/** Un ramo de hojas con naranjas, con el fondo transparente; y un seto tupido. */
-export const makeGreen = (): { hedge: T.Texture; twig: T.Texture } => {
-  const dice = dicer(11), leaf = (g: CanvasRenderingContext2D, x: number, y: number, size: number, light: number): void => { g.save(); g.translate(x, y); g.rotate(dice() * 7); g.fillStyle = `hsl(${88 + dice() * 26},${34 + dice() * 20}%,${light}%)`; g.beginPath(); g.ellipse(0, 0, size, size * .42, 0, 0, 7); g.fill(); g.strokeStyle = 'rgba(210,230,160,.22)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(-size, 0); g.lineTo(size, 0); g.stroke(); g.restore(); };
-  const b = canvas(256, 256); b.fillStyle = '#1c2a14'; b.fillRect(0, 0, 256, 256); for (let k = 0; k < 900; k++) { const x = dice() * 256, y = dice() * 256, size = 6 + dice() * 5, light = 14 + k / 900 * 18; for (const [i, j] of [[0, 0], [x < 20 ? 256 : x > 236 ? -256 : 0, 0], [0, y < 20 ? 256 : y > 236 ? -256 : 0]] as const) leaf(b, x + i, y + j, size, light); }
-  const hedge = texture(b, true); hedge.wrapS = hedge.wrapT = T.RepeatWrapping; 
-  // Una ramita de seto: hojas menudas, las de fuera más claras.
-  const t = canvas(128, 128); for (let k = 0; k < 95; k++) { const u = dice() * 7, far = Math.sqrt(dice()) * 50; leaf(t, 64 + Math.cos(u) * far, 64 + Math.sin(u) * far, 6 + dice() * 5, 15 + k / 95 * 24); }
-  return { hedge, twig: texture(t, true) };
 };
 
 /** El suelo visto desde arriba: `tint` lo tiñe, con las franjas de la plaza y la sombra al pie de las paredes; `mask` dice qué hay en cada sitio, mármol en rojo y tierra en verde. */
