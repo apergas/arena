@@ -3,9 +3,12 @@ import type { Box, Kind, Vec } from '../sim/map.ts';
 
 export type Surface = 'concrete' | 'metal' | 'wood';
 const SURFACE: Record<Kind, Surface> = { floor: 'concrete', wall: 'concrete', low: 'metal', high: 'metal', step: 'metal', crate: 'wood' };
-/** Las cajas grandes son contenedores de chapa; las demás, de madera. */
-export const isContainer = (b: Box): boolean => b.kind === 'crate' && b.max[0] - b.min[0] > 1.5;
-export const surfaceOf = (b: Box): Surface => isContainer(b) ? 'metal' : SURFACE[b.kind];
+/** Qué se dibuja en cada caja suelta: contenedor, bidones, el cofre de encima de un contenedor o caja de madera. */
+export const crateOf = (b: Box): 'container' | 'drums' | 'case' | 'planks' | null => {
+  if (b.kind !== 'crate') return null; const [x, y, z] = b.max.map((v, i) => v - b.min[i]!) as Vec;
+  return x > 1.5 ? z < 1.7 ? 'drums' : 'container' : y < 1.05 ? 'case' : b.min[1] === 3 ? 'drums' : 'planks';
+};
+export const surfaceOf = (b: Box): Surface => crateOf(b) === 'planks' || b.kind !== 'crate' ? SURFACE[b.kind] : 'metal';
 export const surfaceAt = (boxes: Box[], p: Vec): Surface => {
   let best: Surface = 'concrete', near = Infinity;
   for (const b of boxes) { const d = Math.hypot(...p.map((v, i) => Math.max(b.min[i]! - v, 0, v - b.max[i]!))); if (d < near) { near = d; best = surfaceOf(b); } }

@@ -8,6 +8,7 @@ import { makeArena } from '../sim/map.ts';
 import { makeAtlas } from '../view/atlas.ts';
 import { makeDressing, makeShell } from '../view/dressing.ts';
 import { fitCrate, fitDress, partsOf } from '../view/props.ts';
+import { shellMeshes } from '../view/shell.ts';
 
 const read = async (name: string): Promise<T.Group> => { const b = readFileSync(join(import.meta.dirname, `../assets/${name}.glb`)); return (await new GLTFLoader().parseAsync(b.buffer.slice(b.byteOffset, b.byteOffset + b.length) as ArrayBuffer, '')).scene; };
 const props = await read('props'), items = await read('items'), arena = makeArena();
@@ -23,6 +24,10 @@ test('cada caja dibujada mide lo que su caja de las reglas', () => {
     const uv = g.attributes.uv1!, own = patches.slice(i * 6, i * 6 + 6), e = 1e-5;
     for (let t = 0; t < uv.count; t += 3) assert.ok(own.some(p => [t, t + 1, t + 2].every(v => uv.getX(v) > p.u - e && uv.getX(v) < p.u + p.w + e && uv.getY(v) > p.v - e && uv.getY(v) < p.v + p.h + e)), `${b.skin}: triángulo ${t / 3} con luz ajena`);
   }
+});
+test('las piezas de cada piel se pueden unir en una sola malla', () => {
+  const all = shellMeshes(arena, makeShell(arena), props), kind = (g: T.BufferGeometry): string => [g.index ? 'índice' : 'suelta', ...Object.keys(g.attributes).sort()].join();
+  for (const skin of new Set(all.map(m => m.skin))) assert.equal(new Set(all.filter(m => m.skin === skin).map(m => kind(m.shape))).size, 1, `${skin} mezcla mallas distintas`);
 });
 test('focos, rejillas y abrazaderas no se salen de su hueco', () => {
   const some = makeDressing(arena).filter(d => ['lamp', 'grate', 'clamp'].includes(d.skin)); assert.ok(some.length > 40);
