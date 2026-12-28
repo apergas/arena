@@ -70,13 +70,6 @@ export const makeGround = (d: Place, half: number): { tint: T.Texture; mask: T.T
   return { tint: texture(t, false), mask: texture(m, false) };
 };
 
-/** El agua que cae: hilos blancos sobre transparente, que casan por arriba y por abajo. */
-export const makeWater = (): T.Texture => {
-  const g = canvas(256, 256), dice = dicer(21); g.fillStyle = 'rgba(190,212,220,.2)'; g.fillRect(0, 0, 256, 256);
-  for (let k = 0; k < 210; k++) { const x = dice() * 256, y = dice() * 256, h = 30 + dice() * 110, w = 1 + dice() * 4; for (const o of [0, -256]) { const s = g.createLinearGradient(0, y + o, 0, y + o + h); s.addColorStop(0, 'rgba(255,255,255,0)'); s.addColorStop(.5, `rgba(250,253,255,${.25 + dice() * .5})`); s.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = s; g.fillRect(x, y + o, w, h); } }
-  const t = texture(g, true); t.wrapS = t.wrapT = T.RepeatWrapping; return t;
-};
-
 /** Tracerías, puertas y relieves de los monumentos, cada uno en su casilla de `CARVED`. */
 export const makeCarved = (): { map: T.Texture; rough: T.Texture; bump: T.Texture } => {
   const [W, H] = CARVED.size, g = canvas(W, H), r = canvas(W, H), dice = dicer(17), STONE = '#d9ccb2', DARK = '#1a1d20'; r.fillStyle = 'rgb(0,210,0)'; r.fillRect(0, 0, W, H);

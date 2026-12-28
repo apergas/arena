@@ -170,7 +170,6 @@ export const raise = (d: Place): Landmark[] => {
   make('micalet', c => { for (const s of of('micalet')) micalet(c, s); });
   make('basílica', c => { for (const s of of('basilica')) basilica(c, s); const [a] = of('drum'), [b] = of('dome'), [l] = of('lantern'); if (a && b && l) crown(c, a, b, l); });
   make('palau', c => { for (const s of of('palace')) palace(c, s); for (const s of of('tower')) tower(c, s); });
-  make('fuente', c => { for (const s of of('plinth')) { shell(c, s, SHADE, SHADE); hoop(c, PALE, s, [[0, s.high - .22], [.1, s.high - .16], [.1, s.high - .02], [0, s.high]]); } for (const p of d.props) if (p.kind === 'girl') c.loft(PALE, c.spun(p.at[0], p.at[1], [[.34, .6], [.34, .95], [.27, 1.02], [.27, 1.08], [.01, 1.08]], 10)); });
   return out;
 };
 
@@ -190,7 +189,7 @@ export const museum = (d: Place, decks: Solid[]): Landmark => {
 /** Dónde da de verdad un tiro: en lo que se ve, que puede estar algo más adentro o más afuera de lo que choca. En las casas solo cuenta si ha dado en la pared, y no en un balcón. */
 export const makeSettle = (d: Place, all: Landmark[], fronts: Landmark[] = []) => {
   const homes = fronts.length ? d.solids.filter(fronted).map(s => { const x = s.rings[0]!.map(p => p[0]), z = s.rings[0]!.map(p => p[1]); return { s, x0: Math.min(...x), x1: Math.max(...x), z0: Math.min(...z), z1: Math.max(...z) }; }) : [], street = makeProbe(fronts.flatMap(l => [...l.faces.values()])), within = (r: Spot[], x: number, z: number): boolean => { let on = false; r.forEach(([a, b], i) => { const [p, q] = r[(i + 1) % r.length]!; if (b > z !== q > z && x < (p - a) * (z - b) / (q - b) + a) on = !on; }); return on; };
-  const probe = makeProbe(all.flatMap(l => [...l.faces.values()])), boxes = d.solids.filter(s => s.mark).map(s => { const x = s.rings[0]!.map(p => p[0]), z = s.rings[0]!.map(p => p[1]); return [Math.min(...x) - .8, Math.max(...x) + .8, Math.min(...z) - .8, Math.max(...z) + .8] as const; });
+  const probe = makeProbe(all.flatMap(l => [...l.faces.values()])), boxes = d.solids.filter(s => s.mark && s.mark !== 'basin' && s.mark !== 'plinth').map(s => { const x = s.rings[0]!.map(p => p[0]), z = s.rings[0]!.map(p => p[1]); return [Math.min(...x) - .8, Math.max(...x) + .8, Math.min(...z) - .8, Math.max(...z) + .8] as const; });
   return (from: Vec, p: Vec, normal: Vec): { at: Vec; normal: Vec } | null => {
     if (p[1] < .02) return { at: p, normal }; const long = Math.hypot(p[0] - from[0], p[1] - from[1], p[2] - from[2]) || 1, u: Vec = [(p[0] - from[0]) / long, (p[1] - from[1]) / long, (p[2] - from[2]) / long];
     if (!boxes.some(b => p[0] > b[0] && p[0] < b[1] && p[2] > b[2] && p[2] < b[3])) { const x = p[0] + u[0] * .03, z = p[2] + u[2] * .03; if (!homes.some(b => x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1 && p[1] > b.s.low && p[1] < b.s.high - .02 && within(b.s.rings[0]!, x, z))) return { at: p, normal }; const hit = street(from, u, Math.max(0, long - .8), long + 2.5); return hit ? { at: [from[0] + u[0] * hit.t, from[1] + u[1] * hit.t, from[2] + u[2] * hit.t], normal: hit.normal } : { at: p, normal }; }

@@ -17,7 +17,7 @@ const spots: Vec[] = []; for (let x = -70; x <= 70; x += 7) for (let z = -70; z 
 const rays = function* (y: number, pitch: number, n = 48): Generator<[Vec, Vec]> { for (const [x, , z] of spots) for (let k = 0; k < n; k++) { const a = (k + .37) * 2 * Math.PI / n; yield [[x, y, z], [Math.cos(a) * Math.cos(pitch), Math.sin(pitch), Math.sin(a) * Math.cos(pitch)]]; } };
 
 test('están todos los monumentos, bien formados y sin pasarse de triángulos', () => {
-  assert.deepEqual(all.map(l => l.name), ['catedral', 'capillas', 'micalet', 'basílica', 'palau', 'fuente']); let n = 0;
+  assert.deepEqual(all.map(l => l.name), ['catedral', 'capillas', 'micalet', 'basílica', 'palau']); let n = 0;
   for (const l of all) for (const g of l.faces.values()) for (const name of ['position', 'normal', 'uv', 'color']) { const a = g.attributes[name]!; if (name === 'position') n += a.count / 3; assert.ok((a.array as Float32Array).every(Number.isFinite), `${l.name} ${name}`); }
   assert.ok(n > 20000 && n < 260000, String(n));
 });

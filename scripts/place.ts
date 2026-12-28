@@ -7,7 +7,7 @@ import type { ItemKind } from '../sim/items.ts';
 import type { Vec } from '../sim/map.ts';
 import { makeNav, nearest, survey } from '../sim/nav.ts';
 import { makePlace } from '../sim/place.ts';
-import { AWNING, PLINTH, PROP, plot } from '../sim/place.ts';
+import { AWNING, FOUNTAIN, PROP, plot } from '../sim/place.ts';
 import type { Mark, Piece, Place, Prop, Solid } from '../sim/place.ts';
 import { GROUND, edgesOf, facades, seedOf } from '../sim/facade.ts';
 
@@ -139,8 +139,14 @@ export const convert = (all: Element[], plan: Plan): Place => {
       const at = spot({ lat: e.lat!, lon: e.lon! }), kind = t.natural === 'tree' ? 'tree' : t.highway === 'street_lamp' ? 'lamp' : null; if (Math.max(Math.abs(at[0]), Math.abs(at[1])) > half + far) continue;
       if (kind) poles.push({ at, kind }); else if (t.amenity === 'bench') benches.push(at); else if (['bar', 'cafe', 'restaurant'].includes(t.amenity ?? '')) bars.push(at); continue;
     }
-    // La fuente: un vaso al que se puede subir y, dentro, el grupo de figuras.
-    if (t.amenity === 'fountain') { for (const r of shapes(e)) { const [a, b] = span(r[0]!); if (b - a > 10) { add(r, 0, .7, 'stone', true); areas.push({ rings: r, kind: 'water' }); } else if (b - a > 3 && Math.max(Math.abs(a), Math.abs(b)) < half) { add(r, 0, PLINTH, 'stone', true, undefined, 'plinth'); const [x, z] = r[0]!.reduce((s, p) => [s[0] + p[0] / r[0]!.length, s[1] + p[1] / r[0]!.length], [0, 0]); for (let k = 0; k < 8; k++) { const g = (k + .5) * Math.PI / 4; girls.push({ kind: 'girl', at: [cm(x + Math.cos(g) * 4.7), cm(z + Math.sin(g) * 3.1)], yaw: cm(g) }); } } } continue; }
+    // La fuente del Turia es la del diseño del usuario, centrada en la del mapa. Las demás, un vaso de piedra.
+    // El pedestal que trae el mapa dentro de una fuente grande sobra: ya va en el diseño.
+    if (t.amenity === 'fountain') { const wide = list.filter(o => o.type !== 'node' && o.tags?.amenity === 'fountain').flatMap(o => shapes(o).map(r => r[0]!)).filter(o => { const [p, q] = span(o); return q - p > 10; }); for (const r of shapes(e)) { const [a, b, c, f] = span(r[0]!); if (b - a > 10) {
+      const x = cm((a + b) / 2), z = cm((c + f) / 2), oval = ([u, v]: readonly [number, number], n: number): Ring => Array.from({ length: n }, (_, k): [number, number] => { const g = (k + .5) * 2 * Math.PI / n; return [cm(x + Math.cos(g) * u), cm(z + Math.sin(g) * v)]; });
+      const { basin, water, ring, pool, plinth, girls: around } = FOUNTAIN, tier = (rings: Ring[], high: number, mark: Mark): void => { add(rings, 0, high, 'stone', true, undefined, mark); solids.at(-1)!.walk = true; };
+      tier([oval(basin.half, 32), oval(water.half, 32)], basin.high, 'basin'); tier([oval(water.half, 32), oval(ring.half, 32)], water.high, 'basin'); tier([oval(ring.half, 32), oval(pool.half, 32)], ring.high, 'basin'); tier([oval(pool.half, 32), oval(plinth.half, 24)], pool.high, 'basin'); tier([oval(plinth.half, 24)], plinth.high, 'plinth');
+      areas.push({ rings: [oval(water.half, 32)], kind: 'water' }); for (const [u, v] of around) girls.push({ kind: 'girl', at: [cm(x + u), cm(z + v)], yaw: cm(Math.atan2(v, u)) });
+    } else if (b - a > 3 && !wide.some(o => inside(o, (a + b) / 2, (c + f) / 2))) add(r, 0, .7, 'stone', true); } continue; }
     const kind = t.place === 'square' || t.highway === 'pedestrian' && t.area === 'yes' ? 'square' : t.leisure === 'garden' || t.leisure === 'park' || t.landuse === 'grass' ? 'garden' : null; if (kind) for (const rings of shapes(e)) if (touches(rings[0]!, half + far)) areas.push({ rings, kind });
     if (!(t.barrier! in THIN) || e.type !== 'way' || RAILS.includes(e.id)) continue;
     // Un parterre con seto alrededor es macizo: se sube encima en vez de caer dentro.
