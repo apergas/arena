@@ -383,6 +383,59 @@ for name in CLIPS:
                 target.location = basis.translation
                 target.keyframe_insert('location', frame=f)
     ready.append(action)
+
+# Las posturas de arma larga salen de las de pistola: solo cambian los brazos.
+RIGHT, LEFT = Vector((-.135, -.215, -.085)), Vector((-.075, -.475, -.075))
+TILT = {'Neutral': 0., 'Down': -1.35, 'Up': 1.2}
+stand = rig.matrix_world.copy()
+where = lambda n: stand @ rig.pose.bones[n].matrix
+
+
+def bend(side, goal, turn, pole):
+    """Brazo de dos huesos: lleva la muñeca a `goal`, con el codo hacia `pole`, y deja la mano con el giro `turn`."""
+    up, low, hand = (rig.pose.bones[side + n] for n in ('Arm', 'ForeArm', 'Hand'))
+    a, b, c = (where(x.name).translation for x in (up, low, hand))
+    u, l = (b - a).length, (c - b).length
+    d = goal - a
+    far = min(d.length, (u + l) * .998)
+    d.normalize()
+    goal = a + d * far
+    k = (u * u + far * far - l * l) / (2 * u * far)
+    out = (pole - d * pole.dot(d)).normalized()
+    elbow = a + d * (u * k) + out * (u * (1 - k * k) ** .5)
+    for bone, tip, to in ((up, low, elbow), (low, hand, goal)):
+        m = where(bone.name)
+        s = (where(tip.name).translation - m.translation).rotation_difference(to - m.translation)
+        bone.matrix = stand.inverted() @ Matrix.Translation(m.translation) @ s.to_matrix().to_4x4() @ Matrix.Translation(-m.translation) @ m
+        bpy.context.view_layer.update()
+    m = where(hand.name)
+    hand.matrix = stand.inverted() @ Matrix.LocRotScale(m.translation, turn, m.to_scale())
+    bpy.context.view_layer.update()
+
+
+palms = None
+for name, tilt in TILT.items():
+    source = next(a for a in ready if a.name == f'S_Pistol_Aim_{name}')
+    rig.animation_data.action = source
+    if source.slots:
+        rig.animation_data.action_slot = source.slots[0]
+    scene.frame_set(0)
+    bpy.context.view_layer.update()
+    # Sin soltarla, Blender vuelve a la postura de la acción al recalcular.
+    rig.animation_data.action = None
+    bpy.context.view_layer.update()
+    palms = palms or {s: where(s + 'Hand').to_quaternion() for s in ('Left', 'Right')}
+    middle = (where('LeftArm').translation + where('RightArm').translation) / 2
+    q = Quaternion((1, 0, 0), -tilt)
+    bend('Right', middle + q @ RIGHT, q @ palms['Right'], Vector((-.5, .1, -1)))
+    bend('Left', middle + q @ LEFT, q @ palms['Left'], Vector((.5, 0, -1)))
+    action = bpy.data.actions.new(f'S_Long_Aim_{name}')
+    rig.animation_data.action = action
+    for n in order:
+        rig.pose.bones[n].keyframe_insert('rotation_quaternion', frame=0)
+    rig.pose.bones['Hips'].keyframe_insert('location', frame=0)
+    ready.append(action)
+
 for o in extra:
     bpy.data.objects.remove(o)
 for a in actions:

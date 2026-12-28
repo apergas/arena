@@ -1,5 +1,6 @@
 /** Lo que se oye. Las grabaciones salen de su sitio en la nave; los avisos de la partida se hacen con código. */
 import type { Vec } from '../sim/map.ts';
+import type { Weapon } from '../sim/weapons.ts';
 import type { Surface } from './surface.ts';
 import { makePicker } from './takes.ts';
 import type { Noise } from './takes.ts';
@@ -42,6 +43,8 @@ const take = (name: Noise, at: Vec | null, gain: number, rate = .95 + Math.rando
 };
 const beep = (gain: number, secs: number, from: number, till: number, kind: OscillatorType = 'sine'): void => { if (!ctx) return; const t = ctx.currentTime, g = ctx.createGain(), o = ctx.createOscillator(); g.gain.setValueAtTime(gain * .5, t); g.gain.exponentialRampToValueAtTime(.0001, t + secs); o.type = kind; o.frequency.setValueAtTime(from, t); o.frequency.exponentialRampToValueAtTime(till, t + secs); o.connect(g).connect(dry); o.start(t); o.stop(t + secs); };
 const near = (at: Vec, most: number): boolean => Math.hypot(at[0] - ear[0], at[1] - ear[1], at[2] - ear[2]) < most;
+/** Cada disparo: grabación y volumen, el propio y el ajeno. */
+const SHOT: Record<Weapon, [name: Noise, mine: number, theirs: number]> = { pistol: ['shot', .75, 1.3], smg: ['smg', .5, .95], shotgun: ['shotgun', .95, 1.6] };
 const STEP = { concrete: 'step_concrete', metal: 'step_metal', wood: 'step_wood' } as const;
 
 /** Donde se pide un sitio, `null` es el propio jugador. */
@@ -52,7 +55,7 @@ export const sound = {
   volume: (v: number): void => { loud = v; if (ctx) all.gain.value = v ** 2; },
   /** Para las pruebas: lo más alto que suena ahora mismo y cuántas grabaciones hay en marcha. */
   meter: (): { peak: number; voices: number } => { if (!ctx) return { peak: 0, voices: 0 }; const d = new Float32Array(probe.fftSize); probe.getFloatTimeDomainData(d); return { peak: d.reduce((m, v) => Math.max(m, Math.abs(v)), 0), voices: live.size }; },
-  shot: (at: Vec | null): void => take('shot', at, at ? 1.3 : .75),
+  shot: (at: Vec | null, weapon: Weapon): void => { const [name, mine, theirs] = SHOT[weapon]; take(name, at, at ? theirs : mine); },
   impact: (at: Vec, surface: Surface): void => take(surface, at, .7),
   step: (at: Vec | null, surface: Surface): void => { if (!at || near(at, STEPS)) take(STEP[surface], at, at ? .75 : .2); },
   land: (at: Vec | null, surface: Surface, k: number): void => { if (at && !near(at, STEPS)) return; take('land', at, (at ? 1 : .6) * k); take(STEP[surface], at, (at ? .9 : .45) * k); },

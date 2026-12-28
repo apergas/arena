@@ -19,7 +19,7 @@ test('se llega andando a todos los objetos desde cualquier sitio donde se aparec
 
 test('herido y a solas va a por un botiquín, y sano no lo busca', () => {
   for (let seed = 1; seed <= 6; seed++) { const g = bots(1, seed), it = g.fighters[0]!; it.health = 40; const t = run(g, 15, () => it.health > 40); assert.ok(t < 14, `semilla ${seed}: ${t} s`); }
-  const g = bots(1), it = g.fighters[0]!; run(g, 3); assert.equal(it.health, 100); assert.ok(it.mind!.fetch < 0 || g.items[it.mind!.fetch]!.kind === 'armour');
+  const g = bots(1), it = g.fighters[0]!; run(g, 3); assert.equal(it.health, 100); assert.ok(it.mind!.fetch < 0 || !['small', 'big'].includes(g.items[it.mind!.fetch]!.kind));
 });
 
 test('si llega y no está, prueba con otro', () => { const g = bots(1, 2), it = g.fighters[0]!; it.health = 40; advance(g, null); const first = it.mind!.fetch; assert.ok(first >= 0); g.items[first]!.wait = 999; run(g, 30, () => it.health > 40); assert.ok(it.health > 40); assert.notEqual(it.mind!.fetch, first); });
@@ -47,6 +47,6 @@ test('los bots van más despacio que el jugador, y más cuanto más fácil', () 
 });
 
 test('a los bots se les acierta más ancho que al jugador', () => {
-  const hit = (big: boolean, side: number): boolean => { const g = makeGame(arena, nav, [{ name: 'A', level: 'easy' }], 1), [me, it] = g.fighters as [Fighter, Fighter]; assert.ok(it.big && !me.big); it.mind = null; it.big = big; put(me, [0, 3.01, 4]); put(it, [0, 3.01, -1]); g.news = []; advance(g, { forward: 0, side: 0, jump: false, yaw: 0, look: Math.atan2(-side, 4.6), pitch: -.1, hold: false, tap: true }); const s = g.news.find(n => n.type === 'shot'); return s?.type === 'shot' && s.hit !== null; };
+  const hit = (big: boolean, side: number): boolean => { const g = makeGame(arena, nav, [{ name: 'A', level: 'easy' }], 1), [me, it] = g.fighters as [Fighter, Fighter]; assert.ok(it.big && !me.big); it.mind = null; it.big = big; put(me, [0, 3.01, 4]); put(it, [0, 3.01, -1]); g.news = []; advance(g, { forward: 0, side: 0, jump: false, yaw: 0, look: Math.atan2(-side, 4.6), pitch: -.1, hold: false, tap: true }); const s = g.news.find(n => n.type === 'shot'); return s?.type === 'shot' && s.rays[0]!.hit !== null; };
   assert.ok(hit(true, .46)); assert.ok(!hit(false, .46)); assert.ok(!hit(true, .6));
 });

@@ -5,10 +5,12 @@ import type { Vec } from '../sim/map.ts';
 import { SKILL } from '../sim/bot.ts';
 import type { Level } from '../sim/bot.ts';
 import type { Fighter, Happening, Intent } from '../sim/game.ts';
-import { GIVES } from '../sim/items.ts';
+import { GIVES, offer } from '../sim/items.ts';
 import { makeMatch, play } from '../sim/match.ts';
 import { BODY, MAX, TICK, makeBody } from '../sim/move.ts';
 import { makeNav } from '../sim/nav.ts';
+import { WEAPONS, isGun } from '../sim/weapons.ts';
+import type { Weapon } from '../sim/weapons.ts';
 import { loadKit } from './assets.ts';
 import { makeBoard } from './board.ts';
 import { makeFight } from './fight.ts';
@@ -46,8 +48,8 @@ const word = (): Level => { try { const v = localStorage.getItem('arena.level');
 let level = word();
 const nav = makeNav(arena), start = () => makeMatch(arena, nav, level, (Math.random() * 2 ** 31) | 0), fight = makeFight(scene, camera, kit, arena, sunAt), board = makeBoard();
 let match = start(), game = match.game, me = game.fighters[0]!; const shelf = makeShelf(scene, game.items, kit);
-let yaw = me.look, pitch = 0, playing = false, hold = false, tap = 0;
-const release = (): void => { keys.clear(); hold = false; tap = 0; document.body.classList.remove('tab'); };
+let yaw = me.look, pitch = 0, playing = false, hold = false, tap = 0, swap = false, grasp = false, wheel = 0;
+const release = (): void => { keys.clear(); hold = swap = grasp = false; tap = 0; document.body.classList.remove('tab'); };
 /** Se ha empezado a jugar: hasta que acabe o se deje, la dificultad no se toca. */
 const begun = (on: boolean): void => { document.body.classList.toggle('begun', on); $<HTMLFieldSetElement>('fieldset').disabled = on; $('#play').textContent = on ? 'Seguir' : 'Jugar'; };
 const renew = (): void => { match = start(); game = match.game; me = game.fighters[0]!; game.news.length = 0; yaw = me.look; pitch = 0; eye = me.body.pos[1]; dip = 0; debt = 0; feed.replaceChildren(); fight.reset(); document.body.classList.remove('over'); begun(false); if (!playing) hush(); };
@@ -70,37 +72,41 @@ document.addEventListener('pointerlockchange', () => set(document.pointerLockEle
 addEventListener('blur', release);
 addEventListener('mousedown', e => { if (playing && e.button === 0) { hold = true; tap = .15; } });
 addEventListener('mouseup', e => { if (e.button === 0) hold = false; });
+// Un trackpad sigue mandando avisos después del gesto: cada gesto cuenta una vez.
+addEventListener('wheel', e => { if (!playing) return; e.preventDefault(); if (e.timeStamp - wheel > 200) swap = true; wheel = e.timeStamp; }, { passive: false });
 addEventListener('contextmenu', e => { if (playing) e.preventDefault(); });
 addEventListener('mousemove', e => { if (!playing) return; const k = options.sens * .0022; yaw -= e.movementX * k; pitch = Math.max(-1.55, Math.min(1.55, pitch - e.movementY * k)); });
-addEventListener('keydown', e => { if (!playing || e.metaKey || e.ctrlKey) return; e.preventDefault(); if (e.code === 'Tab') document.body.classList.add('tab'); keys.add(e.code); });
+addEventListener('keydown', e => { if (!playing || e.metaKey || e.ctrlKey) return; e.preventDefault(); if (e.code === 'Tab') document.body.classList.add('tab'); if (!e.repeat) { if (e.code === 'KeyQ') swap = true; if (e.code === 'KeyE') grasp = true; } keys.add(e.code); });
 addEventListener('keyup', e => { if (e.code === 'Tab') document.body.classList.remove('tab'); keys.delete(e.code); });
 
-const input = (): Intent => ({ forward: held('KeyW', 'ArrowUp') - held('KeyS', 'ArrowDown'), side: held('KeyD', 'ArrowRight') - held('KeyA', 'ArrowLeft'), jump: keys.has('Space'), yaw, look: yaw, pitch, hold, tap: tap > 0 });
+const input = (): Intent => ({ forward: held('KeyW', 'ArrowUp') - held('KeyS', 'ArrowDown'), side: held('KeyD', 'ArrowRight') - held('KeyA', 'ArrowLeft'), jump: keys.has('Space'), yaw, look: yaw, pitch, hold, tap: tap > 0, swap, take: grasp });
 let last = 0, debt = 0, eye = me.body.pos[1], dip = 0, time = 0, frames = 0;
 const meter = $('#speed b'), bar = $('#speed u'), mark = $('#mark'), from = $('#from'), blood = $('#blood'), life = $('#health'), feed = $('#feed');
 const pulse = (el: HTMLElement, secs: number, top = 1): void => { el.getAnimations().forEach(a => a.cancel()); el.animate([{ opacity: top }, { opacity: 0 }], { duration: secs * 1000, easing: 'ease-in' }); };
 /** De qué lado viene algo, visto desde el jugador: 0 es delante y positivo, a la izquierda. */
 const bearing = (p: Vec): number => { const a = Math.atan2(me.body.pos[0] - p[0], me.body.pos[2] - p[2]) - yaw; return Math.atan2(Math.sin(a), Math.cos(a)); };
+const NAMES: Record<Weapon, string> = { pistol: 'pistola', smg: 'ametralladora', shotgun: 'escopeta' }, arms = $('#arms'), ask = $('#offer');
 const take = $('#take'), vest = $('#health span');
 /** Dónde suena lo que le pasa a uno: `null` si es el propio jugador. */
 const place = (id: number): Vec | null => { const [x, y, z] = game.fighters[id]!.body.pos; return id === me.id ? null : [x, y + 1.6, z]; };
 const tell = (n: Happening): void => {
   if (n.type === 'shot') {
     const mine = n.who === me.id; fight.shot(n, me.id);
-    sound.shot(mine ? null : n.from); if (n.hit !== null && !game.fighters[n.hit]!.dead) sound.hurt(place(n.hit));
-    if (mine && n.hit !== null) { mark.classList.toggle('head', n.head); pulse(mark, .22); sound.hit(n.head); }
-    if (n.hit === me.id) { from.style.rotate = `${-bearing(n.from)}rad`; pulse(from, .9); pulse(blood, .5); }
+    sound.shot(mine ? null : n.from, n.weapon); const struck = new Set(n.rays.flatMap(r => r.hit ?? [])), head = n.rays.some(r => r.head); for (const id of struck) if (!game.fighters[id]!.dead) sound.hurt(place(id));
+    if (mine && struck.size) { mark.classList.toggle('head', head); pulse(mark, .22); sound.hit(head); }
+    if (struck.has(me.id)) { from.style.rotate = `${-bearing(n.from)}rad`; pulse(from, .9); pulse(blood, .5); }
   } else if (n.type === 'kill') {
     const line = document.createElement('div'); line.textContent = `${game.fighters[n.who]!.name} elimina a ${game.fighters[n.victim]!.name}${n.head ? ' (en la cabeza)' : ''}`.replace('Tú elimina a', 'Eliminas a').replace('elimina a Tú', 'te elimina'); feed.append(line); setTimeout(() => line.remove(), 4000);
     if (n.who === me.id) sound.kill(); sound.die(place(n.victim));
   } else if (n.type === 'take') {
-    if (n.who === me.id) { const g = GIVES[n.kind]; take.textContent = g.armour ? `+${g.armour} de armadura` : `+${g.health} de vida`; pulse(take, 1.3); sound.take(g.armour > 0); }
-  } else if (n.who === me.id) { yaw = me.look; pitch = 0; eye = me.body.pos[1]; dip = 0; hold = false; tap = 0; }
+    if (n.who === me.id && isGun(n.kind)) { take.textContent = `+${WEAPONS[n.kind].load} balas de ${NAMES[n.kind]}`; pulse(take, 1.3); sound.take(false); }
+    else if (n.who === me.id && !isGun(n.kind)) { const g = GIVES[n.kind]; take.textContent = g.armour ? `+${g.armour} de armadura` : `+${g.health} de vida`; pulse(take, 1.3); sound.take(g.armour > 0); }
+  } else if (n.who === me.id) { yaw = me.look; pitch = 0; eye = me.body.pos[1]; dip = 0; hold = swap = grasp = false; tap = 0; }
 };
 /** Metros que lleva cada uno desde su último paso. */
 const tread = new Map<number, number>();
 const step = (): void => {
-  const old = game.fighters.map(f => ({ b: f.body, fall: f.body.vel[1], was: f.body.ground, up: f.body.launched })), shots = me.since, stage = match.phase, sec = Math.ceil(match.left); play(match, input()); tap = me.since < shots ? 0 : Math.max(0, tap - TICK);
+  const old = game.fighters.map(f => ({ b: f.body, fall: f.body.vel[1], was: f.body.ground, up: f.body.launched })), shots = me.arms.since, stage = match.phase, sec = Math.ceil(match.left); play(match, input()); swap = grasp = false; tap = me.arms.since < shots ? 0 : Math.max(0, tap - TICK);
   for (const [i, f] of game.fighters.entries()) {
     const { b, fall, was, up } = old[i]!, mine = f === me, at = mine ? null : b.pos, floor = () => surfaceAt(arena.boxes, b.pos); if (f.body !== b || f.dead) continue;
     if (b.ground && !was && fall < -6) { const k = Math.min(1, -fall / 18); sound.land(at, floor(), k); if (mine) { dip = Math.min(.22, -fall * .011); fight.land(b.pos, k); } }
@@ -121,6 +127,7 @@ const draw = (dt: number): void => {
   camera.position.set(p[0], eye + BODY.eye - dip - down, p[2]); camera.rotation.set(pitch, yaw, me.dead ? .25 : 0); sound.listen(camera.position.toArray(), yaw);
   const s = Math.hypot(me.body.vel[0], me.body.vel[2]); meter.textContent = String(Math.round(s * 3.6)); bar.style.transform = `scaleX(${Math.min(1, s / MAX)})`;
   life.querySelector('b')!.textContent = String(me.health); vest.textContent = me.armour ? `${me.armour} armadura` : ''; life.classList.toggle('low', me.health <= 25); document.body.classList.toggle('dead', me.dead > 0);
+  const w = me.arms.held, extra = me.arms.gun && w === 'pistol' ? `${NAMES[me.arms.gun]} ${me.arms.ammo}` : '', other = playing ? offer(game.items, me) : null; arms.querySelector('b')!.textContent = w === 'pistol' ? '∞' : String(me.arms.ammo); arms.querySelector('span')!.textContent = NAMES[w]; arms.querySelector('small')!.textContent = extra; ask.textContent = other && isGun(other.kind) ? `E: cambiar por ${NAMES[other.kind]}` : '';
   fight.frame(game.fighters, me.id, between, dt, yaw, pitch, s, me.body.ground, dip); shelf(game.items, time); board.frame(match); frame(time); renderer.render(scene, camera); fight.hands.render(renderer); frames++;
 };
 const tick = (now: number): void => {
