@@ -2,6 +2,8 @@
 
 ## Sin publicar
 
+## 0.5.0 (2026-12-28)
+
 - **Ametralladora y escopeta**, que se recogen del mapa: dos ametralladoras en los balcones bajos y dos escopetas en el suelo. La ametralladora dispara muy seguido y se abre en ráfagas largas; la escopeta lanza diez perdigones y manda de cerca.
 - **Se lleva la pistola y otra arma.** Se alterna con Q o con la rueda, y con E se cambia por la que hay en el suelo. Al quedarse sin balas o al morir se pierde; la pistola sigue sin límite.
 - **El arma y sus balas** se ven abajo a la derecha.
