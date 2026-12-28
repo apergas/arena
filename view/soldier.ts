@@ -23,29 +23,33 @@ const STEPS = ['Pistol_Idle_Loop', 'Walk_Loop', 'Jog_Fwd_Loop', 'Sprint_Loop', '
 /** Segundos de la flexión al caer y de cada sacudida. */
 const LAND = .3;
 
-/** El color va solo donde dice la máscara, que viaja en el hueco de la luz propia. */
-const paint = (from: T.MeshStandardMaterial, team: number): T.MeshStandardMaterial => {
-  const m = from.clone(); m.emissive.set(0xffffff);
+/** Cada bot es siempre el mismo personaje. */
+export const LOOKS = ['Rebel', 'Assault', 'Police'] as const;
+export type Look = typeof LOOKS[number];
+
+/** Color, sombra y brillo van en cada vértice; donde el brillo es 1 hay tela, y su color sale de la imagen. */
+const dress = (from: T.MeshStandardMaterial): T.MeshStandardMaterial => {
+  const m = from.clone();
   m.onBeforeCompile = s => {
-    s.uniforms.team = { value: new T.Color(team) };
-    s.fragmentShader = `uniform vec3 team;\n${s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\nfloat cloth = dot(diffuseColor.rgb, vec3(.3, .6, .1)); diffuseColor.rgb = mix(diffuseColor.rgb, team * (.5 + cloth * 5.), texture2D(emissiveMap, vEmissiveMapUv).g * .88); diffuseColor.rgb *= 1.25;').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance = vec3(0.);')}`;
+    s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', 'bool cloth = vColor.a > .985;\n#ifdef USE_MAP\nvec3 weave = texture2D(map, vMapUv).rgb; if (cloth) diffuseColor.rgb *= weave;\n#endif').replace('#include <color_fragment>', 'diffuseColor.rgb *= vColor.rgb * 1.25;').replace('#include <roughnessmap_fragment>', 'float roughnessFactor = cloth ? .92 : vColor.a;');
   };
   return m;
 };
-const skins = new Map<number, T.MeshStandardMaterial>();
+const skins = new Map<Look, T.MeshStandardMaterial>();
 
-export const makeSoldier = (kit: Kit, team: number): Soldier => {
-  const root = new T.Group(), model = clone(kit.soldier.scene) as T.Group, bones = new Map<string, T.Object3D>(); root.add(model);
+export const makeSoldier = (kit: Kit, look: Look): Soldier => {
+  const root = new T.Group(), model = clone(kit.squad.scene) as T.Group, bones = new Map<string, T.Object3D>(), others: T.Object3D[] = []; root.add(model);
   model.traverse(o => {
-    bones.set(o.name, o); const m = o as T.SkinnedMesh; if (!m.isSkinnedMesh) return;
-    let skin = skins.get(team); if (!skin) skins.set(team, skin = paint(m.material as T.MeshStandardMaterial, team));
+    bones.set(o.name, o); const m = o as T.SkinnedMesh; if (!m.isSkinnedMesh) return; if (m.name !== look) { others.push(m); return; }
+    let skin = skins.get(look); if (!skin) skins.set(look, skin = dress(m.material as T.MeshStandardMaterial));
     m.material = skin; m.castShadow = m.receiveShadow = true; m.frustumCulled = false;
   });
+  for (const o of others) o.removeFromParent();
   const bone = (n: string): T.Object3D => { const b = bones.get(n); if (!b) throw new Error(`El soldado no tiene ${n}`); return b; };
   const hips = bone('Hips'), spine = bone('Spine02'), hand = bone('RightHand'), body = hips.parent!, arms = [bone('LeftArm'), bone('RightArm')];
   const mixer = new T.AnimationMixer(model);
   const clip = (n: string, legs: boolean | null, add = false): T.AnimationAction => {
-    const c = T.AnimationClip.findByName(kit.soldier.animations, n)?.clone(); if (!c) throw new Error(`El soldado no sabe ${n}`);
+    const c = T.AnimationClip.findByName(kit.squad.animations, n)?.clone(); if (!c) throw new Error(`El soldado no sabe ${n}`);
     if (legs !== null) c.tracks = c.tracks.filter(t => LEGS.test(t.name) === legs); c.name = `${n}/${legs}`;
     if (add) T.AnimationUtils.makeClipAdditive(c); const a = mixer.clipAction(c); a.play(); a.setEffectiveWeight(0); return a;
   };
@@ -75,7 +79,7 @@ export const makeSoldier = (kit: Kit, team: number): Soldier => {
   // El mezclador no reescribe un hueso si su animación no cambia: antes de mezclar se quita lo que se le añadió la vez anterior.
   const moved = [hips, spine, ...arms].map(b => ({ b, clean: b.quaternion.clone() }));
   const blend = (): void => { for (const m of moved) m.b.quaternion.copy(m.clean); mixer.update(0); for (const m of moved) m.clean.copy(m.b.quaternion); };
-  const mix = [1, 0, 0, 0, 0, 0]; let phase = 0, back = false, turn = 0, idle = 0, fall = 0, landed = LAND, shot = 9, hurt = 9, struck = false, dead = -1, look = 0, tilt = 0, loose = 0;
+  const mix = [1, 0, 0, 0, 0, 0]; let phase = 0, back = false, turn = 0, idle = 0, fall = 0, landed = LAND, shot = 9, hurt = 9, struck = false, dead = -1, gaze = 0, tilt = 0, loose = 0;
   const near = (from: number, to: number, k: number): number => from + Math.atan2(Math.sin(to - from), Math.cos(to - from)) * k;
   return {
     root, bone, get fallen() { return dead >= 0; },
@@ -93,7 +97,7 @@ export const makeSoldier = (kit: Kit, team: number): Soldier => {
       if (air) fall = Math.min(fall, b.vel[1]); else { if (fall < -6) landed = 0; fall = 0; } landed += dt;
       const soft = 1 - Math.exp(-dt * 12), dip = air ? 0 : Math.max(0, 1 - landed / LAND) * .8, goal = air ? [0, 0, 0, 0, 1, 0] : [g.idle, g.walk, g.jog, g.sprint, 0, 0].map((x, k) => k === 5 ? dip : x * (1 - dip));
       goal.forEach((x, k) => { mix[k]! += (x - mix[k]!) * (k === 5 ? Math.min(1, dt * 25) : soft); }); const sum = mix.reduce((x, y) => x + y, 0);
-      phase = (phase + g.beat * dt + 1) % 1; idle += dt; if (!air) turn = near(turn, g.turn, soft); else turn *= 1 - soft; look = f.look; tilt = f.pitch;
+      phase = (phase + g.beat * dt + 1) % 1; idle += dt; if (!air) turn = near(turn, g.turn, soft); else turn *= 1 - soft; gaze = f.look; tilt = f.pitch;
       legs.forEach((a, k) => { const long = a.getClip().duration; put(a, mix[k]! / sum, k === 0 || k === 4 ? idle % long : k === 5 ? .05 + landed * .8 : phase * long); });
       // La postura de mirar arriba echa la cabeza fuera de donde cuenta el impacto: se usa a medias. Lo que falte se dobla abajo.
       const want = tilt, reach = want > 0 ? high - level : level - low, share = reach > .05 ? Math.min(want > 0 ? .4 : 1, Math.abs(want) / reach) : 0;
@@ -103,7 +107,7 @@ export const makeSoldier = (kit: Kit, team: number): Soldier => {
       put(aims[0]!, want < 0 ? share * firm : 0, 0); put(aims[1]!, move > .01 ? (1 - share) * firm : 1, 0); put(aims[2]!, want > 0 ? share * firm : 0, 0);
       shot += dt; hurt += dt; const once = (a: T.AnimationAction, t: number, on: boolean, force: number): void => { const long = a.getClip().duration; put(a, on && t < long ? force : 0, Math.min(t, long)); };
       once(kick, shot, true, 1); once(chest, hurt, !struck, 1); once(skull, hurt, struck, 1);
-      blend(); root.rotation.y = look + Math.PI;
+      blend(); root.rotation.y = gaze + Math.PI;
       // Todo en el espacio del soldado: la cadera gira hacia donde va y el torso se queda apuntando.
       r.copy(base).multiply(hips.quaternion); s.copy(r).multiply(spine.quaternion); r.premultiply(q.setFromAxisAngle(UP, turn)); hips.quaternion.copy(q.copy(base).invert()).multiply(r);
       const sway = Math.max(.15 * Math.max(0, Math.cos(turn)), loose * .75); q.copy(aimed).slerp(s, sway);

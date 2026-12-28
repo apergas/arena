@@ -1,8 +1,12 @@
 # Arena
 
-Juego de disparos en primera persona, rápido y arcade, en el navegador, sin conexión y contra bots. Nombre provisional. Los seis primeros pasos están hechos: una partida completa contra tres bots, con pistola, ametralladora, escopeta, botiquines y armadura, en una nave industrial con aspecto y sonido realistas. El diseño está en [docs/specs/2026-12-27-arena.md](docs/specs/2026-12-27-arena.md) y el estado de cada paso, en [docs/plans/README.md](docs/plans/README.md).
+Juego de disparos en primera persona, rápido y arcade, en el navegador, sin conexión y contra bots. Nombre provisional. Los siete primeros pasos están hechos: una partida completa contra tres bots, con pistola, ametralladora, escopeta, botiquines y armadura, en una nave industrial con aspecto y sonido realistas. El diseño está en [docs/specs/2026-12-27-arena.md](docs/specs/2026-12-27-arena.md) y el estado de cada paso, en [docs/plans/README.md](docs/plans/README.md).
 
 ## Jugar
+
+En el navegador, sin instalar nada: <https://apergas.github.io/arena/>. Hace falta teclado y ratón.
+
+O desde el código:
 
 ```bash
 npm install      # solo la primera vez
@@ -70,6 +74,7 @@ La etiqueta anotada `vX.Y.Z` es la referencia de cada versión. Cada paso que se
 | `v0.4.0` | Lo mismo, con soldados, nave, luz y sonido realistas |
 | `v0.5.0` | Ametralladora y escopeta, que se recogen del mapa |
 | `v0.6.0` | Lo mismo, con la nave y sus objetos redondeados |
+| `v0.7.0` | Tres rivales distintos, uno por personaje |
 
 Cómo sale una versión:
 
@@ -78,3 +83,4 @@ Cómo sale una versión:
 3. `develop` se integra en `main` con `--no-ff`: `[ARENA-F<n>]: Release Arena X.Y.Z`.
 4. Se etiqueta ese commit: `git tag -a vX.Y.Z -m "Release X.Y.Z"`.
 5. `main` vuelve a `develop`.
+6. Se suben `main`, `develop` y la etiqueta. Al llegar a `main`, `.github/workflows/pages.yml` pasa las pruebas y publica el juego en GitHub Pages.

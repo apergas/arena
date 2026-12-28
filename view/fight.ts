@@ -6,7 +6,7 @@ import type { Arena, Vec } from '../sim/map.ts';
 import type { Kit } from './assets.ts';
 import { makeEffects } from './effects.ts';
 import { makeHands } from './hands.ts';
-import { makeSoldier } from './soldier.ts';
+import { LOOKS, makeSoldier } from './soldier.ts';
 import type { Soldier } from './soldier.ts';
 import { sound } from './sound.ts';
 import { settle } from './round.ts';
@@ -14,10 +14,10 @@ import { stopShot, surfaceAt } from './surface.ts';
 
 /** `sunAt` dice cuánto sol da en un punto, de 0 a 1. */
 export const makeFight = (scene: T.Scene, camera: T.PerspectiveCamera, kit: Kit, arena: Arena, sunAt: (p: Vec) => number) => {
-  const COLORS = [0x3d8ad9, 0xe0561f, 0x7434d8, 0x1d9448], CORPSE = 5, hands = makeHands(kit, camera), effects = makeEffects(scene, arena.boxes);
+  const CORPSE = 5, hands = makeHands(kit, camera), effects = makeEffects(scene, arena.boxes);
   /** Dos cuerpos por rival: mientras uno sigue en el suelo, el otro ya ha vuelto. */
   const squad = new Map<number, { pair: [Soldier, Soldier]; on: 0 | 1; gone: [number, number]; fall: number }>();
-  const crew = (id: number) => { let c = squad.get(id); if (!c) { const pair: [Soldier, Soldier] = [makeSoldier(kit, COLORS[id % COLORS.length]!), makeSoldier(kit, COLORS[id % COLORS.length]!)]; for (const s of pair) { s.root.visible = false; scene.add(s.root); } squad.set(id, c = { pair, on: 0, gone: [0, 0], fall: 0 }); } return c; };
+  const crew = (id: number) => { let c = squad.get(id); if (!c) { const pair: [Soldier, Soldier] = [makeSoldier(kit, LOOKS[id % LOOKS.length]!), makeSoldier(kit, LOOKS[id % LOOKS.length]!)]; for (const s of pair) { s.root.visible = false; scene.add(s.root); } squad.set(id, c = { pair, on: 0, gone: [0, 0], fall: 0 }); } return c; };
   /** Cartuchos por salir: la escopeta los echa al bombear, no al disparar. */
   let hulls: { who: number; wait: number }[] = []; const PUMP = .35;
   const a = new T.Vector3(), b = new T.Vector3(), dir = new T.Vector3(), side = new T.Vector3(), vel = new T.Vector3(); let sun = 1, look = 0;

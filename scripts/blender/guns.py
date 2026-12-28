@@ -1,5 +1,5 @@
 """Hace la ametralladora y la escopeta, de diseño propio, y los brazos del soldado que las sujetan.
-blender -b --factory-startup -P scripts/blender/guns.py -- assets/source assets/soldier.glb assets/guns.glb
+blender -b --factory-startup -P scripts/blender/guns.py -- assets/source assets/source/soldier/soldier.glb assets/guns.glb
 Antes hay que pasar soldier.py. Se modela como la pistola: cañón hacia +y y el origen en la empuñadura."""
 import os
 import sys

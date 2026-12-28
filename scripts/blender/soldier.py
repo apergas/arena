@@ -1,5 +1,5 @@
 """Prepara el soldado: cierra las manos, marca el color de equipo, lo aligera, le pasa el detalle a texturas y las animaciones.
-blender -b --factory-startup -P scripts/blender/soldier.py -- assets/source assets/soldier.glb"""
+blender -b --factory-startup -P scripts/blender/soldier.py -- assets/source assets/source/soldier/soldier.glb"""
 import sys
 import bmesh
 import bpy
