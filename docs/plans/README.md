@@ -10,4 +10,4 @@ Cada paso acaba en algo que se puede jugar, y se para para que el usuario lo pru
 | 2 | Pistola y un bot. Sin plan aparte | `v0.2.0` | Hecho |
 | 3 | Partida completa: [diseño](../specs/2026-12-27-partida-completa.md) y [plan](2026-12-27-plan-3-partida-completa.md) | `v0.3.0` | Hecho |
 | 4 | Aspecto realista: modelos, efectos y sonido. [Diseño](../specs/2026-12-27-aspecto-realista.md) y [plan](2026-12-27-plan-4-aspecto-realista.md) | `v0.4.0` | Hecho |
-| 5 | Ametralladora y escopeta. [Diseño](../specs/2026-12-27-armas.md) y [plan](2026-12-27-plan-5-armas.md) | `v0.5.0` | En curso: hechas las tareas 1 a 5 |
+| 5 | Ametralladora y escopeta. [Diseño](../specs/2026-12-27-armas.md) y [plan](2026-12-27-plan-5-armas.md) | `v0.5.0` | Hecho |
