@@ -9,6 +9,7 @@ import { makeHands } from './hands.ts';
 import { makeSoldier } from './soldier.ts';
 import type { Soldier } from './soldier.ts';
 import { sound } from './sound.ts';
+import { settle } from './round.ts';
 import { stopShot, surfaceAt } from './surface.ts';
 
 /** `sunAt` dice cuánto sol da en un punto, de 0 a 1. */
@@ -41,7 +42,7 @@ export const makeFight = (scene: T.Scene, camera: T.PerspectiveCamera, kit: Kit,
         b.set(...to); if (mine) vel.copy(a).lerp(b, Math.min(1, 2.5 / a.distanceTo(b))); effects.trace(mine ? vel : a, b);
         if (r.hit !== null) { if (r.hit !== me && !bled.has(r.hit)) { bled.add(r.hit); const c = crew(r.hit); c.pair[c.on].flinch(r.head); effects.blood(to, dir); } }
         // De los perdigones, los tres primeros levantan polvo y suenan; los demás solo dejan marca.
-        else if (normal) { const s = to[1] > arena.top ? 'metal' : surfaceAt(arena.boxes, to), quiet = loud++ >= 3; effects.impact(to, normal, s, quiet); if (!quiet) sound.impact(to, s); }
+        else if (normal) { const s = to[1] > arena.top ? 'metal' : surfaceAt(arena.boxes, to), quiet = loud++ >= 3, spot = settle(arena, to, normal); effects.impact(spot.at, spot.normal, s, quiet); if (!quiet) sound.impact(to, s); }
       }
       if (weapon === 'shotgun') { hulls.push({ who, wait: PUMP }); return; }
       if (mine) hands.eject(a); else crew(who).pair[crew(who).on].eject(a);

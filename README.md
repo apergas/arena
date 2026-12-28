@@ -1,6 +1,6 @@
 # Arena
 
-Juego de disparos en primera persona, rápido y arcade, en el navegador, sin conexión y contra bots. Nombre provisional. Los cinco pasos previstos están hechos: una partida completa contra tres bots, con pistola, ametralladora, escopeta, botiquines y armadura, en una nave industrial con aspecto y sonido realistas. El diseño está en [docs/specs/2026-12-27-arena.md](docs/specs/2026-12-27-arena.md) y el estado de cada paso, en [docs/plans/README.md](docs/plans/README.md).
+Juego de disparos en primera persona, rápido y arcade, en el navegador, sin conexión y contra bots. Nombre provisional. Los seis primeros pasos están hechos: una partida completa contra tres bots, con pistola, ametralladora, escopeta, botiquines y armadura, en una nave industrial con aspecto y sonido realistas. El diseño está en [docs/specs/2026-12-27-arena.md](docs/specs/2026-12-27-arena.md) y el estado de cada paso, en [docs/plans/README.md](docs/plans/README.md).
 
 ## Jugar
 
@@ -37,7 +37,7 @@ node scripts/matches.ts normal   # veinte partidas enteras de cuatro bots: que a
 ## Cómo está hecho
 
 - `sim/`: las reglas, sin pantalla. `map.ts`, el mapa; `move.ts`, el movimiento y los choques; `game.ts`, disparos, daño y muertes; `weapons.ts`, las armas, sus balas y el cambio de una a otra; `items.ts`, botiquines, armadura y armas del mapa; `match.ts`, fases, reloj y quién gana; `bot.ts`, lo que decide el bot; `nav.ts`, por dónde puede ir. Los números que cambian el tacto están al principio de `move.ts`; los de cada arma, en `WEAPONS` (`weapons.ts`); el tamaño de los bots, en `BIG` (`game.ts`), y los de cada dificultad, en `SKILL` (`bot.ts`).
-- `view/`: dibujo con Three.js, teclado, ratón, marcador, menú y sonidos.
+- `view/`: dibujo con Three.js, teclado, ratón, marcador, menú y sonidos. Las formas redondas (`round.ts`) van dentro de las cajas rectas con las que se choca.
 - `scripts/`: empaquetar, probar y preparar los recursos (modelos, texturas, luz y sonidos) desde `assets/source/`. Soldado, brazos, armas y luz salen de Blender (`scripts/blender/`); cajas, plataformas, focos, botiquín y chaleco, de Sculta: `node scripts/sculta.ts` los rehace desde `scripts/sculta/`. Si cambian, hay que poner su huella nueva en `assets/LICENCIAS.md`.
 
 Identificadores en inglés; pantalla y documentos en español.
@@ -69,6 +69,7 @@ La etiqueta anotada `vX.Y.Z` es la referencia de cada versión. Cada paso que se
 | `v0.3.0` | Partida completa contra tres bots, con botiquines y armadura |
 | `v0.4.0` | Lo mismo, con soldados, nave, luz y sonido realistas |
 | `v0.5.0` | Ametralladora y escopeta, que se recogen del mapa |
+| `v0.6.0` | Lo mismo, con la nave y sus objetos redondeados |
 
 Cómo sale una versión:
 
