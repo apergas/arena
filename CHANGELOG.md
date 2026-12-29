@@ -1,6 +1,6 @@
 # Cambios
 
-## 1.0.0 (sin publicar)
+## 1.0.0 (2026-12-29)
 
 - **La plaza de la Virgen, completa**: la basílica, la catedral con el Micalet y el cimborrio, el Vestuari y las casas de alrededor son ahora los modelos diseñados para el juego, colocados sobre el trazado real, con locales que tienen interior y rótulo.
 - **Hasta la plaza de la Reina**: la calle del Micalet, con el costado de la catedral y sus capillas, el Micalet, las casas de enfrente, los carrers de Sant Calze y dels Bordadors y la portada de los Hierros. Se juega por toda la zona, y el seto de junto a la catedral sigue en su sitio.
