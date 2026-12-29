@@ -1,6 +1,6 @@
 # Arena
 
-Juego de disparos en primera persona, rápido y arcade, en el navegador, sin conexión y contra bots. Nombre provisional. Los diez pasos están hechos: una partida completa contra tres bots, con pistola, ametralladora, escopeta, botiquines y armadura, en dos mapas: una nave industrial y la plaza de la Virgen de Valencia. El diseño está en [docs/specs/2026-12-27-arena.md](docs/specs/2026-12-27-arena.md) y el estado de cada paso, en [docs/plans/README.md](docs/plans/README.md).
+Juego de disparos en primera persona, rápido y arcade, en el navegador, sin conexión y contra bots. Nombre provisional. Los diez pasos están hechos: una partida completa contra tres bots, con pistola, ametralladora, escopeta, botiquines y armadura, en dos modos (todos contra todos y último en pie) y dos mapas: una nave industrial y la plaza de la Virgen de Valencia. El diseño está en [docs/specs/2026-12-27-arena.md](docs/specs/2026-12-27-arena.md) y el estado de cada paso, en [docs/plans/README.md](docs/plans/README.md).
 
 ## Jugar
 
@@ -23,6 +23,7 @@ También se puede abrir `dist/arena.html` directamente: no necesita servidor ni 
 | Q o rueda | Alternar entre la pistola y la otra arma |
 | E | Cambiar la otra arma por la del mapa que tienes al lado |
 | Espacio | Saltar; mantenido, encadena saltos y coge velocidad |
+| Control o C | Agacharse, mientras se mantiene: se va más despacio y las cajas bajas cubren. En Windows, mejor C: Control y W cierran la pestaña |
 | Tab | Clasificación, mientras se mantiene |
 | Esc | Pausa |
 
@@ -37,14 +38,22 @@ node scripts/city.ts <carpeta>   # lo mismo en Valencia, con capturas de la plaz
 node scripts/soldier.ts <carpeta> # mide pies, cabeza y caída de los soldados, con capturas
 node scripts/pace.ts             # una partida entera en el juego de verdad: su peor segundo; con «valencia» detrás, en Valencia
 node scripts/matches.ts normal 20 valencia # partidas de bots en Valencia; sin lo último, en la nave
-node scripts/matches.ts normal   # veinte partidas enteras de cuatro bots: que acaben, que nadie se atasque y que sean justas
+node scripts/matches.ts normal   # detrás, partidas, mapa y modo: veinte partidas enteras de cuatro bots: que acaben, que nadie se atasque y que sean justas
 ```
 
 ## Cómo está hecho
 
-- `sim/`: las reglas, sin pantalla. `map.ts`, la nave; `place.ts`, Valencia, desde `assets/valencia.json`, que prepara `scripts/place.ts`; `blocks.ts`, los muros en cualquier ángulo; `facade.ts`, dónde van ventanas y balcones; `move.ts`, el movimiento y los choques; `game.ts`, disparos, daño y muertes; `weapons.ts`, las armas, sus balas y el cambio de una a otra; `items.ts`, botiquines, armadura y armas del mapa; `match.ts`, fases, reloj y quién gana; `bot.ts`, lo que decide el bot; `nav.ts`, por dónde puede ir. Los números que cambian el tacto están al principio de `move.ts`; los de cada arma, en `WEAPONS` (`weapons.ts`); el tamaño de los bots, en `BIG` (`game.ts`), y los de cada dificultad, en `SKILL` (`bot.ts`).
-- `view/`: dibujo con Three.js, teclado, ratón, marcador, menú y sonidos. Las formas redondas (`round.ts`) van dentro de las cajas rectas con las que se choca. En Valencia, la plaza son modelos: `plaza.ts`, los edificios y el pavimento; `yard.ts`, los jardines, las palmeras y los muebles, y `fountain.ts`, la fuente. Lo de alrededor se dibuja con código: `city.ts`, la ciudad; `front.ts`, las casas de cerca, con los huecos hundidos en la pared, y los locales; `street.ts`, lo que hay en la calle; `herd.ts`, los modelos repetidos y su detalle según la distancia, y `landmarks.ts`, los monumentos que no trae el modelo.
+- `sim/`: las reglas, sin pantalla. `map.ts`, la nave; `place.ts`, Valencia, desde `assets/valencia.json`, que prepara `scripts/place.ts`; `blocks.ts`, los muros en cualquier ángulo; `facade.ts`, dónde van ventanas y balcones; `move.ts`, el movimiento y los choques; `game.ts`, disparos, daño y muertes; `weapons.ts`, las armas, sus balas y el cambio de una a otra; `items.ts`, botiquines, armadura y armas del mapa; `match.ts`, fases, reloj y quién gana; `modes.ts`, los modos de juego; `maps.ts`, la lista de mapas; `bot.ts`, lo que decide el bot; `nav.ts`, por dónde puede ir. Los números que cambian el tacto están al principio de `move.ts`; los de cada arma, en `WEAPONS` (`weapons.ts`); el tamaño de los bots, en `BIG` (`game.ts`), y los de cada dificultad, en `SKILL` (`bot.ts`).
+- `view/`: dibujo con Three.js y sonidos. `main.ts` lo une todo y lleva el reloj; `menu.ts`, el menú y lo que recuerda; `controls.ts`, teclado y ratón; `hud.ts`, vida, arma y avisos; `board.ts`, reloj y clasificación; `armoury.ts`, cómo se ve y suena cada arma; `maps.ts`, cómo se dibuja cada mapa. Las formas redondas (`round.ts`) van dentro de las cajas rectas con las que se choca. En Valencia, la plaza son modelos: `plaza.ts`, los edificios y el pavimento; `yard.ts`, los jardines, las palmeras y los muebles, y `fountain.ts`, la fuente. Lo de alrededor se dibuja con código: `city.ts`, la ciudad; `front.ts`, las casas de cerca, con los huecos hundidos en la pared, y los locales; `street.ts`, lo que hay en la calle; `herd.ts`, los modelos repetidos y su detalle según la distancia, y `landmarks.ts`, los monumentos que no trae el modelo.
 - `scripts/`: empaquetar, probar y preparar los recursos (modelos, texturas, luz y sonidos) desde `assets/source/`. Soldado, brazos, armas, luz, mobiliario, plantas y la fuente salen de Blender (`scripts/blender/`); la plaza y sus jardines, de `plaza.py` y `yard.py`, en la misma carpeta, que solo necesitan Python; cajas, plataformas, focos, botiquín y chaleco, de Sculta: `node scripts/sculta.ts` los rehace desde `scripts/sculta/`. Si cambian, hay que poner su huella nueva en `assets/LICENCIAS.md`.
+
+### Añadir un modo, un arma o un mapa
+
+El menú, el marcador, los bots y las pruebas recorren estas listas. Si falta algo, lo dicen los tipos o `tests/lists.test.ts`.
+
+- **Modo:** una entrada en `LIST`, en `sim/modes.ts`. Obligatorio: título, texto y por qué se puntúa. Opcional: tiempo y puntos, arma con la que se aparece, qué objetos hay, si se vuelve tras caer, qué pasa con cada baja y cuándo acaba. Con dos o más, el menú enseña los botones para elegir. Aún no hay equipos ni zonas: un modo que los use necesita además reglas nuevas en `game.ts` y en `bot.ts`.
+- **Arma:** sus números y cómo la usan los bots, en `LIST` (`sim/weapons.ts`); cómo se ve y suena, en `LOOK` (`view/armoury.ts`); su modelo, en `guns.glb` (`scripts/blender/`), con los nodos que dice `Look`; y dónde aparece, en `makeItems` (`sim/items.ts`) para la nave y en `scripts/place.ts` para Valencia. Puede usar un sonido que ya haya; uno nuevo se apunta en `view/takes.ts` y en `NOISES` (`view/assets.ts`).
+- **Mapa:** su nombre y sus cajas, apariciones y objetos, en `LIST` (`sim/maps.ts`), y cómo se dibuja, en `DRAW` (`view/maps.ts`).
 
 Identificadores en inglés; pantalla y documentos en español.
 
@@ -87,6 +96,7 @@ La etiqueta anotada `vX.Y.Z` es la referencia de cada versión. Cada paso que se
 | `v0.9.3` | Lo mismo, con el ratón menos sensible de partida |
 | `v1.0.0` | La plaza de la Virgen completa, con sus edificios, su suelo, sus jardines y l'Almoina, y la calle del Micalet hasta la plaza de la Reina |
 | `v1.0.1` | Lo mismo, con el menú repartido en páginas |
+| `v1.1.0` | Un segundo modo, último en pie, y agacharse |
 
 Cómo sale una versión:
 

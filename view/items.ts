@@ -6,7 +6,7 @@ import type { Kit } from './assets.ts';
 import { gunOf } from './hands.ts';
 import { partsOf } from './props.ts';
 
-const SIZE: Record<Aid, number> = { small: 1.05, big: 1.68, armour: 1.35 }, GLOW: Record<ItemKind, number> = { small: 0xff8a7a, big: 0xff4b3a, armour: 0x58a6ff, smg: 0xffc53d, shotgun: 0xffc53d };
+const SIZE: Record<Aid, number> = { small: 1.05, big: 1.68, armour: 1.35 }, GLOW: Record<Aid, number> = { small: 0xff8a7a, big: 0xff4b3a, armour: 0x58a6ff }, /** El de todas las armas. */ GOLD = 0xffc53d;
 /** Color, brillo y metal de cada parte de `items.glb`. */
 const PAINT: Record<string, Record<string, [colour: number, rough: number, metal: number]>> = {
   kit: { white: [0xe9e8e2, .42, 0], trim: [0xc9c8c2, .5, 0], red: [0xc4140f, .45, 0], dark: [0x26292c, .6, 0], steel: [0xa9afb4, .3, .9] },
@@ -33,6 +33,7 @@ export const makeShelf = (scene: T.Scene, items: Item[], kit: Kit): (items: Item
     return { shape, skin: new T.MeshStandardMaterial({ color, roughness, metalness, map, emissive: color, emissiveMap: map, emissiveIntensity: model === 'vest' ? .4 : .12 }) };
   })]));
   const make = (kind: ItemKind): T.Object3D => { const o = new T.Group(); if (isGun(kind)) { const g = gunOf(kit, kind); g.position.sub(new T.Box3().setFromObject(g).getCenter(new T.Vector3())); o.scale.setScalar(1.6); return o.add(g); } for (const { shape, skin } of models[kind === 'armour' ? 'vest' : 'kit']!) { const m = new T.Mesh(shape, skin); m.castShadow = true; o.add(m); } o.scale.setScalar(SIZE[kind]); return o; };
-  const all = items.map(i => { const body = make(i.kind), base = new T.Mesh(new T.RingGeometry(.42, .5, 40), new T.MeshBasicMaterial({ color: GLOW[i.kind], transparent: true, opacity: .8, depthWrite: false })); base.rotation.x = -Math.PI / 2; base.position.set(i.at[0], i.at[1] + .02, i.at[2]); scene.add(body, base); return { body, base }; });
-  return (now, time) => now.forEach((i, k) => { const { body, base } = all[k]!; body.visible = !i.wait; body.position.set(i.at[0], i.at[1] + .75 + Math.sin(time * 2.2 + k) * .07, i.at[2]); body.rotation.y = time * 1.6 + k; base.material.opacity = i.wait ? .22 : .8; });
+  const all = items.map(i => { const body = make(i.kind), base = new T.Mesh(new T.RingGeometry(.42, .5, 40), new T.MeshBasicMaterial({ color: isGun(i.kind) ? GOLD : GLOW[i.kind], transparent: true, opacity: .8, depthWrite: false })); base.rotation.x = -Math.PI / 2; base.position.set(i.at[0], i.at[1] + .02, i.at[2]); scene.add(body, base); return { at: i.at.join(), body, base }; });
+  // Un modo puede no poner todos los del mapa: los que faltan no se dibujan.
+  return (now, time) => all.forEach(({ at, body, base }, k) => { const i = now.find(o => o.at.join() === at); base.visible = !!i; if (!i) { body.visible = false; return; } body.visible = !i.wait; body.position.set(i.at[0], i.at[1] + .75 + Math.sin(time * 2.2 + k) * .07, i.at[2]); body.rotation.y = time * 1.6 + k; base.material.opacity = i.wait ? .22 : .8; });
 };

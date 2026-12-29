@@ -3,20 +3,28 @@ import type { Level } from './bot.ts';
 import { advance, makeGame } from './game.ts';
 import type { Fighter, Game, Intent } from './game.ts';
 import type { Arena } from './map.ts';
+import { MODES } from './modes.ts';
+import type { Mode } from './modes.ts';
 import { TICK } from './move.ts';
 import type { Nav } from './nav.ts';
 
 export type Phase = 'ready' | 'play' | 'extra' | 'end';
-export const RULES = { ready: 3, time: 300, kills: 15 };
+/** Segundos de salida y de juego, y puntos con los que se gana. */
+export interface Rules { ready: number; time: number; goal: number }
+/** Las de siempre; cada modo cambia las que quiera. */
+export const RULES: Rules = { ready: 3, time: 300, goal: 15 };
+export const rulesOf = (mode: Mode): Rules => ({ ...RULES, ...mode.rules });
 export const BOTS = ['Nova', 'Kilo', 'Brasa'];
 /** `left`: lo que queda de la salida o del juego, en segundos. */
-export interface Match { game: Game; phase: Phase; left: number; rules: typeof RULES; winner: Fighter | null }
+export interface Match { game: Game; phase: Phase; left: number; rules: Rules; winner: Fighter | null }
 
 /** Sin jugador, su sitio lo ocupa un cuarto bot: sirve para simular partidas. */
-export const makeMatch = (arena: Arena, nav: Nav, level: Level, seed: number, player: string | null = 'Tú'): Match =>
-  ({ game: makeGame(arena, nav, [...(player === null ? ['Eco'] : []), ...BOTS].map(name => ({ name, level })), seed, player), phase: 'ready', left: RULES.ready, rules: { ...RULES }, winner: null });
+export const makeMatch = (arena: Arena, nav: Nav, level: Level, seed: number, player: string | null = 'Tú', mode: Mode = MODES.deathmatch): Match => {
+  const rules = rulesOf(mode);
+  return { game: makeGame(arena, nav, [...(player === null ? ['Eco'] : []), ...BOTS].map(name => ({ name, level })), seed, player, mode), phase: 'ready', left: rules.ready, rules, winner: null };
+};
 
-export const ranking = (g: Game): Fighter[] => [...g.fighters].sort((a, b) => b.kills - a.kills || a.deaths - b.deaths);
+export const ranking = (g: Game): Fighter[] => { const { score } = g.mode; return [...g.fighters].sort((a, b) => score(b) - score(a) || a.deaths - b.deaths || b.kills - a.kills); };
 /** Tiros acertados, en porcentaje. */
 export const accuracy = (f: Fighter): number => f.shots ? Math.round(f.hits / f.shots * 100) : 0;
 
@@ -29,7 +37,7 @@ export const play = (m: Match, player: Intent | null): void => {
     return;
   }
   advance(m.game, player);
-  const [first, second] = ranking(m.game), alone = !second || first!.kills > second.kills;
-  if (first!.kills < m.rules.kills && m.left && m.phase === 'play') return;
-  if (alone) { m.phase = 'end'; m.winner = first!; } else m.phase = 'extra';
+  const over = m.game.mode.over?.(m.game), { score } = m.game.mode, [first, second] = ranking(m.game), alone = !second || score(first!) > score(second);
+  if (score(first!) < m.rules.goal && m.left && m.phase === 'play' && !over) return;
+  if (alone || over) { m.phase = 'end'; m.winner = first!; } else m.phase = 'extra';
 };

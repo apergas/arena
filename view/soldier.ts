@@ -6,6 +6,7 @@ import type { Fighter } from '../sim/game.ts';
 import type { Vec } from '../sim/map.ts';
 import type { Kit } from './assets.ts';
 import { gunOf, spotOf } from './hands.ts';
+import { eachWeapon } from '../sim/weapons.ts';
 import type { Weapon } from '../sim/weapons.ts';
 import { gait } from './gait.ts';
 
@@ -56,7 +57,7 @@ export const makeSoldier = (kit: Kit, look: Look): Soldier => {
   const legs = STEPS.map(n => clip(n, true)), /** El torso y los brazos de quien corre sin nadie a la vista. */ swing = (['Walk_Loop', 'Jog_Fwd_Loop', 'Sprint_Loop'] as const).map(n => clip(n, false)), kick = clip('Pistol_Shoot', false, true), chest = clip('Hit_Chest', false, true), skull = clip('Hit_Head', false, true), death = clip('Death01', null);
   /** El tiempo de cada animación lo ponemos nosotros: el mezclador solo mezcla. */
   const put = (a: T.AnimationAction, weight: number, time: number): void => { a.setEffectiveWeight(weight); a.time = Math.min(time, a.getClip().duration - 1e-4); };
-  const guns: Record<Weapon, T.Object3D> = { pistol: gunOf(kit, 'pistol'), smg: gunOf(kit, 'smg'), shotgun: gunOf(kit, 'shotgun') }, /** Todas se agarran por el mismo sitio. */ held = spotOf(guns.pistol, 'pistol', 'Grip').position; let wielded: Weapon = 'pistol';
+  const guns: Record<Weapon, T.Object3D> = eachWeapon(w => gunOf(kit, w)), /** Todas se agarran por el mismo sitio. */ held = spotOf(guns.pistol, 'pistol', 'Grip').position; let wielded: Weapon = 'pistol';
   const base = new T.Quaternion(), q = new T.Quaternion(), r = new T.Quaternion(), s = new T.Quaternion(), v = new T.Vector3(), w = new T.Vector3();
 
   // Posturas de apuntar, con pistola y con arma larga: de cada una salen el sitio del arma en la mano y cuánto suben y bajan las otras dos.
@@ -72,7 +73,7 @@ export const makeSoldier = (kit: Kit, look: Look): Soldier => {
   const long = stance(LONG), pistol = stance(AIMS);
   // La orientación del torso es la misma en las dos: se toma de la de pistola, la última medida.
   body.getWorldQuaternion(base); const aimed = spine.getWorldQuaternion(new T.Quaternion());
-  for (const n of ['pistol', 'smg', 'shotgun'] as const) { const g = guns[n], s = n === 'pistol' ? pistol : long; g.position.copy(s.position); g.quaternion.copy(s.quaternion); g.scale.copy(s.scale); g.visible = n === wielded; hand.add(g); }
+  for (const n of Object.keys(guns) as Weapon[]) { const g = guns[n], s = n === 'pistol' ? pistol : long; g.position.copy(s.position); g.quaternion.copy(s.quaternion); g.scale.copy(s.scale); g.visible = n === wielded; hand.add(g); }
 
   root.scale.set(BIG.wide, BIG.tall, BIG.wide);
 

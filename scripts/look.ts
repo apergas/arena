@@ -10,8 +10,8 @@ const url = pathToFileURL(join(import.meta.dirname, '../dist/arena.html')).href;
 const browser = await chromium.launch({ channel: 'chromium', args: ['--use-angle=metal', '--enable-gpu'] });
 let bad = 0; const fail = (what: string): void => { bad++; console.log('MAL', what); };
 const weight = statSync(fileURLToPath(url)).size / 1e6;
-type Mob = { body: { pos: number[]; vel: number[] }; before: number[]; look: number; pitch: number; health: number; dead: number; kills: number; mind: unknown; arms: { gun: string | null; ammo: number; held: string; busy: number } };
-type Hook = { match: { phase: string; left: number; rules: { kills: number } }; game: { fighters: Mob[]; items: { kind: string; wait: number; at: number[] }[] }; me: Mob; yaw: number; frames: number; sound: { meter(): { peak: number; voices: number }; shot(at: number[] | null, weapon: string): void }; fight: { hands: { clearance(height: number): number }; shot(n: object, me: number): void }; look(at: number[], yaw: number, pitch: number): void };
+type Mob = { body: { pos: number[]; vel: number[] }; before: number[]; look: number; pitch: number; health: number; dead: number; kills: number; shots: number; mind: unknown; arms: { gun: string | null; ammo: number; held: string; busy: number } };
+type Hook = { match: { phase: string; left: number; rules: { goal: number } }; game: { fighters: Mob[]; items: { kind: string; wait: number; at: number[] }[] }; me: Mob; camera: { position: { y: number } }; yaw: number; frames: number; sound: { meter(): { peak: number; voices: number }; shot(at: number[] | null, weapon: string): void }; fight: { hands: { clearance(height: number): number }; shot(n: object, me: number): void }; look(at: number[], yaw: number, pitch: number): void };
 try {
   const page = await browser.newPage({ viewport: { width: 1600, height: 900 } });
   page.on('pageerror', e => fail(e.message)); page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') fail(m.text()); });
@@ -52,6 +52,12 @@ try {
   await page.evaluate(() => { (window as unknown as { arena: Hook }).arena.me.health = 40; }); await go([0, .01, 5], 0, -.1); await page.waitForTimeout(300); await shot('botiquin'); await page.keyboard.down('KeyW'); await page.waitForTimeout(700); await page.keyboard.up('KeyW'); if ((await see()).health !== 90) fail(`el botiquín grande deja ${(await see()).health}`);
   await go([0, 3.01, 3], 0, -.2); await page.waitForTimeout(300); await shot('armadura'); await page.keyboard.down('KeyW'); await page.waitForTimeout(500); await page.keyboard.up('KeyW'); if (!(await page.textContent('#health'))?.includes('50 armadura')) fail('no se ve la armadura');
   await page.keyboard.down('Tab'); await page.waitForTimeout(100); if (!await shown('#table')) fail('el tabulador no enseña la clasificación'); await shot('tabulador'); await page.keyboard.up('Tab'); await page.waitForTimeout(100); if (await shown('#table')) fail('la clasificación no se quita');
+  // Agacharse: con Control y con C baja la vista, y con Control también se dispara.
+  for (const key of ['ControlLeft', 'KeyC']) {
+    await go([-9, .01, 14], Math.PI / 2, 0); await page.waitForTimeout(300); const height = () => page.evaluate(() => (window as unknown as { arena: Hook }).arena.camera.position.y), up = await height(); await page.keyboard.down(key); await page.waitForTimeout(400); const low = await height(); if (Math.abs(up - low - .6) > .03) fail(`con ${key} la vista baja ${(up - low).toFixed(2)}`); await shot(`agachado-${key}`);
+    const shots = () => page.evaluate(() => (window as unknown as { arena: Hook }).arena.me.shots), was = await shots(); await page.mouse.down(); await page.waitForTimeout(40); await page.mouse.up(); await page.waitForTimeout(700); if (await shots() !== was + 1) fail(`agachado con ${key}, un clic hace ${await shots() - was} tiros`);
+    await page.keyboard.up(key); await page.waitForTimeout(400); if (Math.abs(await height() - up) > .03) fail('no se levanta');
+  }
   // Armas: se cogen al pasar, se alternan con Q y con la rueda, y se cambian con E.
   const arms = () => page.evaluate(() => { const { gun, ammo, held } = (window as unknown as { arena: Hook }).arena.me.arms; return `${gun} ${ammo} ${held}`; }), is = async (want: string, when: string) => { const got = await arms(); if (got !== want) fail(`${when}: ${got}, y no ${want}`); };
   await go([0, 3.01, 19.2], 0, -.2); await page.waitForTimeout(200); await shot('ametralladora-mapa'); await go([0, 3.01, 16.5], 0, 0); await page.waitForTimeout(500); await is('smg 60 smg', 'al coger la ametralladora'); await shot('ametralladora'); await clear('la ametralladora');
@@ -79,7 +85,7 @@ try {
   await page.evaluate(() => document.exitPointerLock()); await page.waitForTimeout(200); const clock = await page.evaluate(() => (window as unknown as { arena: Hook }).arena.match.left); await page.waitForTimeout(1200); if (clock !== await page.evaluate(() => (window as unknown as { arena: Hook }).arena.match.left)) fail('el reloj sigue en pausa');
   if (await page.isEnabled('[value=hard]')) fail('la dificultad se puede cambiar a mitad'); await shot('pausa'); await page.click('#play'); await page.waitForTimeout(300);
   // Final con una baja, y otra partida.
-  await page.evaluate(() => { const g = (window as unknown as { arena: Hook }).arena; g.match.rules.kills = 2; }); await go([0, 3.01, 4], 0, 0); await pin([0, 3.01, -1], Math.PI); await page.waitForTimeout(100);
+  await page.evaluate(() => { const g = (window as unknown as { arena: Hook }).arena; g.match.rules.goal = 2; }); await go([0, 3.01, 4], 0, 0); await pin([0, 3.01, -1], Math.PI); await page.waitForTimeout(100);
   for (let k = 0; k < 2; k++) { await page.mouse.down(); await page.waitForTimeout(40); await page.mouse.up(); await page.waitForTimeout(170); } await page.waitForTimeout(300);
   if (!await shown('#end') || !(await page.textContent('#end'))?.includes('Has ganado')) fail('no sale el final'); await shot('final');
   await page.waitForTimeout(1100); await page.click('#other'); await page.waitForTimeout(500); if (!await page.evaluate(() => { const { arena: g } = window as unknown as { arena: Hook }; return document.body.classList.contains('playing') && g.match.phase === 'ready' && g.me.kills === 0; })) fail('«Otra partida» no empieza de cero');
