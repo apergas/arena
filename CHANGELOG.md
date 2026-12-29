@@ -1,5 +1,10 @@
 # Cambios
 
+## 1.1.1 (2026-12-29)
+
+- Un bot que se queda sin vidas, o que está muerto al pausar o al acabar la partida, cae una sola vez: antes repetía la caída sin parar.
+- El menú enseña la versión del juego, y los créditos del mapa de Valencia pasan al final de las opciones.
+
 ## 1.1.0 (2026-12-29)
 
 - **Último en pie**, un segundo modo de juego: cinco vidas cada uno; gana el último que quede, o quien conserve más a los 5 minutos. Si pierdes las tuyas, la partida se acaba. Se elige en las opciones y se recuerda.
