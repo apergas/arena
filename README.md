@@ -96,6 +96,7 @@ La etiqueta anotada `vX.Y.Z` es la referencia de cada versión. Cada paso que se
 | `v0.9.3` | Lo mismo, con el ratón menos sensible de partida |
 | `v1.0.0` | La plaza de la Virgen completa, con sus edificios, su suelo, sus jardines y l'Almoina, y la calle del Micalet hasta la plaza de la Reina |
 | `v1.0.1` | Lo mismo, con el menú repartido en páginas |
+| `v1.1.0` | Un segundo modo, último en pie, y agacharse |
 
 Cómo sale una versión:
 

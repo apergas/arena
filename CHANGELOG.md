@@ -1,5 +1,12 @@
 # Cambios
 
+## 1.1.0 (2026-12-29)
+
+- **Último en pie**, un segundo modo de juego: cinco vidas cada uno; gana el último que quede, o quien conserve más a los 5 minutos. Si pierdes las tuyas, la partida se acaba. Se elige en las opciones y se recuerda.
+- **Agacharse**, manteniendo Control o C: se va más despacio y las cajas bajas cubren. En Windows, mejor C, porque Control y W cierran la pestaña.
+- Al cerrar la pestaña en mitad de una partida, el navegador pide confirmarlo.
+- Por dentro, los modos, las armas y los mapas están cada uno en su lista: añadir otro es sumar una entrada.
+
 ## 1.0.1 (2026-12-29)
 
 - **Menú por páginas**: al empezar solo se ven jugar, dejar la partida y opciones. Dentro de opciones están los controles, la sensibilidad, el campo de visión y el volumen, cada cosa en su página, y el mapa, la dificultad y el modo de juego. Con Esc se vuelve atrás.
