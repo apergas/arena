@@ -9,7 +9,7 @@ from mathutils import Vector
 
 DATA, OUT, *rest = sys.argv[sys.argv.index('--') + 1:]
 SAMPLES = int(rest[0]) if rest else 768
-# Igual que en view/scene.ts: fuerza del sol y luz que representa el blanco de la textura.
+# Igual que en view/hall/scene.ts: fuerza del sol y luz que representa el blanco de la textura.
 SUN, WHITE = 5., 2.
 hall = json.load(open(DATA))
 ALBEDO = {'floor': (.17, .17, .165), 'wall': (.27, .27, .25), 'sheet': (.17, .19, .20), 'plate': (.13, .14, .14), 'paint': (.20, .13, .05), 'container': (.10, .13, .15), 'planks': (.19, .13, .08), 'dress': (.08, .09, .10)}

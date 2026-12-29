@@ -11,7 +11,8 @@ export interface Mode {
   text(r: Rules): string;
   rules?: Partial<Rules>;
   /** Por lo que se gana, y cómo se llama en la clasificación. */
-  score(f: Fighter): number; unit: string;
+  score(f: Fighter): number;
+  unit: string;
   /** Con qué arma aparece cada uno. */
   arms?(f: Fighter): Arms;
   /** Qué objetos hay en el mapa. */
@@ -31,15 +32,22 @@ const LIVES = 5;
 
 const LIST = {
   deathmatch: {
-    title: 'Todos contra todos', score: f => f.kills, unit: 'Bajas',
+    title: 'Todos contra todos',
+    score: f => f.kills,
+    unit: 'Bajas',
     text: r => `Todos contra todos. Gana quien llegue a ${r.goal} bajas o vaya primero a los ${r.time / 60} minutos.`,
   },
   last: {
-    title: 'Último en pie', score: f => LIVES - f.deaths, unit: 'Vidas', rules: { goal: Infinity },
-    text: r => `Cada uno tiene ${LIVES} vidas. Gana el último que quede, o quien conserve más a los ${r.time / 60} minutos. Si pierdes las tuyas, se acaba.`,
+    title: 'Último en pie',
+    score: f => LIVES - f.deaths,
+    unit: 'Vidas',
+    rules: { goal: Infinity },
+    text: r =>
+      `Cada uno tiene ${LIVES} vidas. Gana el último que quede, o quien conserve más a los ${r.time / 60} minutos. Si pierdes las tuyas, se acaba.`,
     out: f => f.deaths >= LIVES,
     // Sin el jugador, el único que no es grande, no hay nada que mirar.
-    over: g => g.fighters.filter(f => f.deaths < LIVES).length <= 1 || g.fighters.some(f => !f.big && f.deaths >= LIVES),
+    over: g =>
+      g.fighters.filter(f => f.deaths < LIVES).length <= 1 || g.fighters.some(f => !f.big && f.deaths >= LIVES),
   },
 } satisfies Record<string, Mode>;
 export type ModeName = keyof typeof LIST;
