@@ -8,7 +8,7 @@ import { CARVED, arch, between, circle, cornice, frameOf, hoop, inset, makeClay,
 import type { Clay, Frame, Look, Skin, Spot } from './relief.ts';
 import { fronted } from './front.ts';
 
-const STONE: Look = { skin: 'ashlar', tone: 0xdcd5c9 }, PALE: Look = { skin: 'ashlar', tone: 0xebe4d6 }, SHADE: Look = { skin: 'ashlar', tone: 0x9c8f7a }, DEEP: Look = { skin: 'ashlar', tone: 0x4a4238 }, NIGHT: Look = { skin: 'stucco', tone: 0x1d1a17 };
+const STONE: Look = { skin: 'ashlar', tone: 0xead7c9 }, PALE: Look = { skin: 'ashlar', tone: 0xebe4d6 }, SHADE: Look = { skin: 'ashlar', tone: 0x9c8f7a }, DEEP: Look = { skin: 'ashlar', tone: 0x4a4238 }, NIGHT: Look = { skin: 'stucco', tone: 0x1d1a17 };
 const ROOF: Look = { skin: 'tile', tone: 0xffffff }, BLUE: Look = { skin: 'glaze', tone: 0x1f3860 }, RIB: Look = { skin: 'glaze', tone: 0xd8d2c2 }, ROSY: Look = { skin: 'stucco', tone: 0xe0b196 }, CREAM: Look = { skin: 'stucco', tone: 0xe6dcc6 };
 const carved = (name: Exclude<keyof typeof CARVED, 'size'>, tone = 0xffffff): Look => ({ skin: 'carved', tone, cell: CARVED[name] });
 

@@ -3,23 +3,23 @@ import type * as T from 'three';
 import { GROUND, edgesOf, facades, floorsOf, mix, seedOf } from '../sim/facade.ts';
 import type { Edge, Opening } from '../sim/facade.ts';
 import type { Vec } from '../sim/map.ts';
-import type { Place, Solid } from '../sim/place.ts';
+import type { Place, Solid, Stall } from '../sim/place.ts';
 import { arch, cornice, frameOf, hoop, makeClay, put, rect } from './relief.ts';
 import type { Clay, Frame, Look, Skin, Spot } from './relief.ts';
 
 type Cell = readonly [number, number, number, number];
 /** Cada casilla del dibujo de puertas y ventanas (`makeLeaves`): x, y, ancho y alto, de 0 a 1, contando desde arriba. */
-const cell = (x: number, y: number, w = 1): Cell => [x / 8, y / 3, w / 8, 1 / 3];
+const cell = (x: number, y: number, w = 1): Cell => [x / 8, y / 4, w / 8, 1 / 4];
 export const LEAF = {
   window: [cell(0, 0), cell(1, 0), cell(2, 0), cell(3, 0), cell(4, 0)], balcony: [cell(5, 0), cell(2, 0), cell(3, 0), cell(4, 0), cell(6, 0)],
   door: [cell(7, 0), cell(6, 1)], shop: [cell(0, 1, 2), cell(2, 1, 2), cell(4, 1, 2)], grille: [cell(7, 1)],
 };
-const DRAPE = cell(0, 2), ROOM = cell(1, 2), GOODS = cell(2, 2, 2), SIGNS = Array.from({ length: 8 }, (_, k): Cell => { const [x, y, w, h] = cell(4 + k % 2 * 2, 2, 2); return [x, y + h * (k >> 1) / 4, w, h / 4]; }), METAL = cell(4, 1, 2);
+const DRAPE = cell(0, 2), ROOM = cell(1, 2), GOODS = cell(2, 2, 2), SIGNS = Array.from({ length: 16 }, (_, k): Cell => { const [x, y, w, h] = k < 8 ? cell(4 + k % 2 * 2, 2, 2) : cell(k % 4 * 2, 3, 2); return [x, y + h * (k < 8 ? k >> 1 : k - 8 >> 2) / 4, w, h / 4]; }), METAL = cell(4, 1, 2);
 /** Colores de Ciutat Vella: ocres, cremas, rosados y algún gris azulado. */
 export const WALLS = [0xd9b684, 0xe6d3ac, 0xd8a07c, 0xefe6d2, 0xc98f62, 0xe3bf93, 0xb9c0c2, 0xdcae9a, 0xe9dcb8, 0xcfa66a];
 const TRIM = [0xe8dfcc, 0xcfc3ab, 0xf0eadc, 0xb8a98e], WOOD = [0xe2ddd0, 0x5c3d27, 0x2f4a38, 0x6a4a30], WARES = [0x9c4a3a, 0xd9c08a, 0x4d6b72, 0xe6ded0, 0x7a8a5a, 0xb7793f, 0x5a4a66, 0xc9a24a];
 /** El color de una casa, con su matiz. */
-export const toneOf = (s: Solid): { tone: number; shade: number } => { const seed = seedOf(s); return { tone: s.tone ?? WALLS[Math.floor(mix(seed, 5) * WALLS.length)]!, shade: .9 + mix(seed, 6) * .14 }; };
+export const toneOf = (s: Solid): { tone: number; shade: number } => { const seed = seedOf(s); return { tone: s.paint ?? s.tone ?? WALLS[Math.floor(mix(seed, 5) * WALLS.length)]!, shade: .9 + mix(seed, 6) * .14 }; };
 const dim = (tone: number, k: number): number => [16, 8, 0].reduce((n, b) => n | Math.min(255, Math.round((tone >> b & 255) * k)) << b, 0);
 const leaf = (c: Cell, tone = 0xffffff): Look => ({ skin: 'leaf', tone, cell: c }), part = ([x, y, w, h]: Cell, u: number, v: number, a: number, b: number): Cell => [x + w * u, y + h * v, w * a, h * b];
 
@@ -56,10 +56,10 @@ const ware = (c: Clay, f: Frame, m: number, y: number, d: number, dice: number, 
   const look: Look = { skin: 'inside', tone }, h = .14 + dice * .2; if (dice < .4) { const w = .06 + dice * .14; c.box(look, f, m - w, m + w, y, y + h, d - .08, d + .06); return; }
   const p = put(f, m, 0, d), r = .05 + dice * .05; c.loft(look, c.spun(p[0], p[2], dice < .7 ? [[r * .7, y], [r, y + h * .4], [r * .55, y + h * .8], [r * .75, y + h], [.001, y + h]] : [[r, y], [r, y + h * .6], [r * .35, y + h * .75], [r * .35, y + h * 1.1], [.001, y + h * 1.1]], 7), true);
 };
-/** `open`: si ya lleva un toldo abierto, no se le pone el recogido. Un local: rótulo, zócalo, puerta de cristal y un interior con estantes, o la persiana echada. */
+/** `word`: su rótulo; con menos de cero va por fuera, en la cartela del edificio. `open`: si ya lleva un toldo abierto, no se le pone el recogido. Un local: rótulo, zócalo, puerta de cristal y un interior con estantes, o la persiana echada. */
 const shop = (c: Clay, f: Frame, o: Opening, st: Style, m: number, path: Spot[], open: boolean, word: number): void => {
   // Con arco, el rótulo va donde arranca y encima queda un montante de cristal.
-  const w = o.w / 2, arched = path.length > 4, full = o.h, top = arched ? full - Math.min(w, .62) : full, wood = [0x2b2725, 0xd8d2c4, 0x3d4a44][Math.floor(o.dice * 91) % 3]!, look: Look = { skin: 'trim', tone: wood }, sign = top - .42, side: Look = { skin: 'inside', tone: 0x6a5c49 };
+  const w = o.w / 2, arched = path.length > 4, full = o.h, top = arched ? full - Math.min(w, .62) : full, wood = [0x2b2725, 0xd8d2c4, 0x3d4a44][Math.floor(o.dice * 91) % 3]!, look: Look = { skin: 'trim', tone: wood }, sign = top - (word < 0 ? .1 : .42), side: Look = { skin: 'inside', tone: 0x6a5c49 };
   if (closed(o)) { c.niche(f, path, .16, st.trim, leaf(METAL)); c.box(look, f, m - w, m + w, 0, .09, -.16, -.1); c.box(look, f, m - w, m + w, top - .3, top, -.16, -.03); for (const k of [-1, 1]) c.box(look, f, m + k * w - .05, m + k * w + .05, 0, top, -.16, -.08); return; }
   if (arched) { c.face(leaf(ROOM), f, rect(m - w, m + w, top, full), [], -.13); pane(c, f, m - w, m + w, top, full, -.1, o.dice * 2.1); for (const k of [-1, 0, 1]) c.box(look, f, m + k * w * .5 - .02, m + k * w * .5 + .02, top, full, -.12, -.06); }
   const deep = .75, back = -deep, split = m + w * (o.dice * 13 % 1 < .5 ? .36 : -.36), left = split < m, [d0, d1] = left ? [m - w, split] : [split, m + w], [g0, g1] = left ? [split, m + w] : [m - w, split]; c.reveal(st.trim, f, path.slice(1).concat([path[0]!]), 0, -.14, false, true);
@@ -67,7 +67,7 @@ const shop = (c: Clay, f: Frame, o: Opening, st: Style, m: number, path: Spot[],
   const y0 = .02; c.face(leaf(GOODS, 0xa89a88), f, rect(m - w, m + w, y0, sign), [], back); c.reveal(side, f, rect(m - w, m + w, y0, sign), -.14, back); for (const y of [.62, 1.12, 1.6]) if (y < sign - .3) { c.box({ skin: 'inside', tone: 0x6d5236 }, f, g0 + .06, g1 - .06, y - .03, y, back, back + .42); for (let s = g0 + .2, k = 0; s < g1 - .15; k++) { const n = mix(st.seed + k * 31, Math.round(o.dice * 1e4) + Math.round(y * 9)); ware(c, f, s, y, back + .24, n, WARES[Math.floor(n * 997) % WARES.length]!); s += .2 + n * .16; } }
   // La carpintería: zócalo, montantes, rótulo y tirador.
   c.box(look, f, g0, g1, 0, .5, -.14, -.05); c.box(look, f, g0 + .1, g1 - .1, .12, .4, -.05, -.03); for (const s of [m - w, m + w - .07, split - .035]) c.box(look, f, s, s + .07, 0, sign, -.14, -.04); c.box(look, f, m - w, m + w, sign - .07, sign, -.14, -.03); c.box(look, f, d0 + .07, d1 - .07, 0, .22, -.13, -.07); const grip = left ? d1 - .14 : d0 + .12; c.box({ skin: 'trim', tone: 0xb08d4a }, f, grip, grip + .025, .95, 1.4, -.07, -.03);
-  pane(c, f, g0, g1, .5, sign, -.09, o.dice); pane(c, f, d0, d1, .22, sign, -.1, o.dice * 1.3); c.box(look, f, m - w, m + w, sign, top, -.14, .02); { const h = .17, long = Math.min(w - .05, h * 4.2); c.face(leaf(SIGNS[word]!), f, rect(m - long, m + long, sign + .04, sign + .04 + h * 2), [], .024); }
+  pane(c, f, g0, g1, .5, sign, -.09, o.dice); pane(c, f, d0, d1, .22, sign, -.1, o.dice * 1.3); c.box(look, f, m - w, m + w, sign, top, -.14, .02); if (word < 0) return; { const h = .17, long = Math.min(w - .05, h * 4.2); c.face(leaf(SIGNS[word]!), f, rect(m - long, m + long, sign + .04, sign + .04 + h * 2), [], .024); }
   // El toldo recogido: un rollo de lona dentro de lo que puede sobresalir.
   const a = put(f, m - w - .05, 0, 0), b = put(f, m + w + .05, 0, 0), y = full + .16; if (!arched && !open && o.dice * 29 % 1 < .6) c.belt({ skin: 'trim', tone: [0x8c3b2f, 0x3f5f4a, 0xd9cba8][Math.floor(o.dice * 53) % 3]! }, [[a[0], a[2]], [b[0], b[2]]], [f.out], Array.from({ length: 8 }, (_, k): Spot => { const t = -Math.PI / 2 + k * Math.PI / 7; return [Math.max(0, .02 + Math.cos(t) * .075), y + Math.sin(t) * .09]; }), false);
 };
@@ -87,14 +87,33 @@ const fill = (c: Clay, f: Frame, o: Opening, st: Style, m: number, path: Spot[],
 /** Un local con la persiana echada: no lleva rótulo. */
 const closed = (o: Opening): boolean => Math.floor(o.dice * 3) === 2;
 /** Lo que pone en cada rótulo, en el orden en que los dibuja `makeLeaves`. */
-export const WORDS = ['Forn de pa', 'Llibres', 'Flors', 'Café', 'Ceràmica', 'Antiguitats', 'Orxateria', 'Ventalls'] as const;
+export const WORDS = ['Forn de pa', 'Llibres', 'Flors', 'Café', 'Ceràmica', 'Antiguitats', 'Orxateria', 'Ventalls', 'Bar', 'Tapes', 'Arrosseria', 'Records', 'Sabateria', 'Joieria', 'Sedes', 'Perfumeria'] as const;
+/** Los que dan de comer o de beber, y pueden tener terraza. */
+export const FOOD = ['Orxateria', 'Café', 'Forn de pa', 'Bar', 'Tapes', 'Arrosseria'].map(w => WORDS.indexOf(w as typeof WORDS[number]));
+/** Si un local tiene una terraza delante. */
+const servedBy = (d: Place) => { const tables = d.props.filter(p => p.kind === 'table'); return (o: Pick<Opening, 'at' | 'out'>): boolean => tables.some(t => { const x = t.at[0] - o.at[0], z = t.at[1] - o.at[1]; return x * o.out[0] + z * o.out[1] > 0 && Math.hypot(x, z) < 6.5; }); };
+const known = new WeakMap<Place, Map<Opening, Stall>>();
+/** Los locales de los edificios del modelo, como un hueco más. El que tiene terraza delante no puede estar cerrado. */
+export const stalls = (d: Place): Map<Opening, Stall> => {
+  const had = known.get(d); if (had) return had; const served = servedBy(d), out = new Map((d.stalls ?? []).map((s): [Opening, Stall] => { const dice = mix(seedOf({ rings: [[s.at]] }), 11), o: Opening = { kind: 'shop', s: 0, y: 0, w: s.w, h: s.h, at: s.at, out: s.out, owner: -1, dice, near: true }; if (closed(o) && (served(o) || mix(seedOf({ rings: [[s.at]] }), 12) < .5)) o.dice -= 1 / 3; return [o, s]; })); known.set(d, out); return out;
+};
 /** Qué vende cada local. Los que tienen una terraza delante dan de comer o de beber; una orxateria sin terraza no tendría sentido. Dos iguales no van seguidos si se puede evitar. */
 export const signs = (d: Place): Map<Opening, number> => {
-  const out = new Map<Opening, number>(), tables = d.props.filter(p => p.kind === 'table'), shops = facades(d).filter(o => o.kind === 'shop' && o.near && !closed(o)), served = (o: Opening): boolean => tables.some(t => { const x = t.at[0] - o.at[0], z = t.at[1] - o.at[1]; return x * o.out[0] + z * o.out[1] > 0 && Math.hypot(x, z) < 6.5; });
+  const out = new Map<Opening, number>(), served = servedBy(d), shops = [...facades(d).filter(o => o.kind === 'shop' && o.near), ...stalls(d).keys()].filter(o => !closed(o));
   for (const [list, food] of [[shops.filter(served), true], [shops.filter(o => !served(o)), false]] as const) for (const o of list) {
-    const pool = food ? [6, 3, 0] : [1, 2, 4, 5, 7, 0, 3], own = Math.floor(o.dice * 701) % 8, order = pool.includes(own) ? [own, ...pool] : pool, used = [...out].filter(([q]) => Math.hypot(q.at[0] - o.at[0], q.at[1] - o.at[1]) < 14).map(([, k]) => k); out.set(o, order.find(k => !used.includes(k)) ?? order[0]!);
+    const pool = food ? FOOD : [1, 2, 4, 5, 7, 0, 3, 11, 12, 13, 14, 15], own = Math.floor(o.dice * 701) % WORDS.length, order = pool.includes(own) ? [own, ...pool] : pool, used = [...out].filter(([q]) => Math.hypot(q.at[0] - o.at[0], q.at[1] - o.at[1]) < 14).map(([, k]) => k); out.set(o, order.find(k => !used.includes(k)) ?? order[0]!);
   }
   return out;
+};
+
+/** Las tiendas de los locales del modelo, dentro del hueco que les deja `scripts/blender/plaza.py`, y su rótulo por fuera. */
+export const booths = (d: Place, size = 50): Front[] => {
+  const words = signs(d), clays = new Map<string, Clay>(); for (const [o, { sign }] of stalls(d)) {
+    const key = o.at.map(v => Math.floor(v / size)).join(), c = clays.get(key) ?? makeClay(), f: Frame = { at: o.at, out: o.out }, w = o.w / 2, st = { seed: seedOf({ rings: [[o.at]] }), trim: { skin: 'trim', tone: 0x4a4038 } } as Style, word = words.get(o); clays.set(key, c); shop(c, f, o, st, 0, rect(-w, w, 0, o.h), true, -1); if (word === undefined) continue;
+    // Del dibujo del rótulo se toma solo la franja de las letras, para que quepan grandes en un faldón estrecho.
+    const thin = sign.h < .4, cut = thin ? .6 : 1, h = sign.h * (thin ? .94 : .8), long = Math.min(w - .1, h * 4 / cut / 2), y = sign.y + (sign.h - h) / 2; c.face(leaf(part(SIGNS[word]!, 0, (1 - cut) / 2, 1, cut)), f, rect(-long, long, y, y + h), [], sign.d);
+  }
+  return [...clays].map(([key, c]) => ({ name: `locales ${key}`, faces: c.build() }));
 };
 
 /** Los lados que forman una misma pared recta, de punta a punta. */
