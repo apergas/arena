@@ -3,6 +3,7 @@ import { mkdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { chromium } from 'playwright';
+import { enter, start } from './start.ts';
 
 const dir = process.argv[2] ?? 'dist/capturas';
 mkdirSync(dir, { recursive: true });
@@ -50,14 +51,107 @@ try {
   const page = await browser.newPage({ viewport: { width: 1600, height: 900 } });
   page.on('pageerror', e => fail(e.message));
   page.on('console', m => {
-    if (m.type() === 'error' || m.type() === 'warning') fail(m.text());
+    // El fallo que se provoca a propósito también sale en la consola, y la música que aún no puede sonar.
+    if (
+      (m.type() === 'error' || m.type() === 'warning') &&
+      !/No se ha podido cargar|AudioContext was not allowed/.test(m.text())
+    )
+      fail(m.text());
   });
   const opened = Date.now();
-  await page.goto(url);
-  await page.waitForSelector('#play:enabled', { timeout: 20000 });
-  const ready = (Date.now() - opened) / 1000;
+  await page.goto(url, { waitUntil: 'commit' });
+  /** Lo más alto que suena en el menú en los próximos milisegundos. */
+  const lobby = (ms: number) =>
+    page.evaluate(
+      ms =>
+        new Promise<number>(ok => {
+          const { lobby } = window as unknown as { lobby: { meter(): number } };
+          let top = 0;
+          const id = setInterval(() => (top = Math.max(top, lobby.meter())), 15);
+          setTimeout(() => {
+            clearInterval(id);
+            ok(top);
+          }, ms);
+        }),
+      ms,
+    );
+  // Al abrir solo está la entrada; con cualquier tecla salen el menú y la música.
+  await page.waitForSelector('#enter');
+  if (await page.isVisible('#menu')) fail('el menú sale antes de pulsar');
+  await page.screenshot({ path: join(dir, 'entrada.png') });
+  await page.keyboard.press('Escape');
+  if (!(await page.isVisible('#enter'))) fail('Esc pasa la entrada, y no deja sonar nada');
+  await page.keyboard.press('Enter');
+  if ((await page.isVisible('#enter')) || !(await page.isVisible('#play')) || (await page.isVisible('#load')))
+    fail('la entrada no lleva al menú');
+  // La portada responde enseguida, con todas sus opciones.
+  await page.click('[data-page=options]');
+  if (!(await page.isVisible('#options'))) fail('la portada no responde');
+  const greeted = (Date.now() - opened) / 1000;
+  if (greeted > 1) fail(`la portada tarda ${greeted.toFixed(1)} s`);
+  await page.click('[value=valencia]');
+  if (!(await page.isVisible('.cover[data-map=valencia].on'))) fail('no cambia la imagen de la portada');
+  await page.click('[value=hall]');
+  await page.click('#options .back');
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: join(dir, 'portada.png') });
+  await page.waitForTimeout(2000);
+  const music = await lobby(1000);
+  // Sin música quedan los botones.
+  await page.click('[data-page=options]');
+  await page.click('[data-page=tuning]');
+  await page.locator('#music').fill('0');
+  await page.waitForTimeout(300);
+  const none = await lobby(300),
+    pressing = lobby(300);
+  await page.click('#tuning .back');
+  const clack = await pressing;
+  if (!(music > 0.02 && music < 0.4 && none < 1e-4 && clack > 0.05 && clack < 0.8))
+    fail(`en el menú, música a ${music.toFixed(3)}, sin ella ${none.toFixed(4)} y un botón a ${clack.toFixed(3)}`);
+  await page.click('[data-page=tuning]');
+  await page.locator('#music').fill('60');
+  await page.click('#tuning .back');
+  await page.click('#options .back');
+  // A mitad de carga se puede volver al menú, y luego cargar otra vez.
+  await page.click('#play');
+  await page.keyboard.press('Escape');
+  await page.click('#play');
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(1500);
+  if (await page.evaluate(() => document.body.matches('.playing, .loading, .begun')))
+    fail('no se vuelve al menú a mitad de carga');
+  // Si falta un recurso se dice, y al volver a intentarlo se puede jugar.
+  await page.reload();
+  await enter(page);
+  await page.evaluate(() => {
+    const lost = document.getElementById('props.glb')!;
+    lost.id = 'perdido';
+  });
+  await page.click('#play');
+  await page.waitForSelector('#load.bad', { timeout: 20000 });
+  if (!(await page.textContent('#what'))?.includes('props.glb')) fail('no se dice qué ha fallado');
+  await page.screenshot({ path: join(dir, 'fallo.png') });
+  await page.click('#load .home');
+  await page.evaluate(() => {
+    document.getElementById('perdido')!.id = 'props.glb';
+    // Como si la carga hubiera durado tanto que el navegador pide otra pulsación.
+    const screen = document.querySelector('canvas')!,
+      real = screen.requestPointerLock.bind(screen);
+    screen.requestPointerLock = async () => {
+      screen.requestPointerLock = real;
+      throw new DOMException('', 'NotAllowedError');
+    };
+  });
+  await page.click('#play');
+  await page.waitForSelector('#load.ready', { timeout: 20000 });
+  await page.screenshot({ path: join(dir, 'pulsa-para-empezar.png') });
+  await page.click('#load .go');
+  await page.waitForFunction(() => document.body.classList.contains('playing'), null, { timeout: 5000 });
+  // Y desde cero, que es como se mide la espera.
+  await page.evaluate(() => document.exitPointerLock());
+  await page.reload();
+  const ready = await start(page);
   if (ready > 5) fail(`tarda ${ready.toFixed(1)} s en poder jugarse`);
-  await page.waitForTimeout(600);
   const see = () =>
     page.evaluate(() => {
       const g = (window as unknown as { arena: Hook }).arena,
@@ -124,12 +218,10 @@ try {
     );
   const shown = (q: string) => page.locator(q).isVisible();
   const shot = (name: string) => page.screenshot({ path: join(dir, `${name}.png`) });
-  await page.click('#play');
-  await page.waitForTimeout(300);
-  if (!(await page.evaluate(() => document.body.classList.contains('playing')))) fail('no empieza al pulsar Jugar');
-  await page.waitForTimeout(400);
   if ((await page.textContent('#count')) !== '3') fail('no sale la cuenta atrás');
   await shot('salida');
+  await page.waitForTimeout(700);
+  if (await lobby(300)) fail('la música del menú sigue al jugar');
   await calm();
   await go([-20, 0, 14.9], -Math.PI / 2);
   await page.keyboard.down('KeyW');
@@ -587,7 +679,6 @@ try {
   const mute = await hear(300);
   if (mute > 1e-6) fail(`a cero suena a ${mute}`);
   await page.reload();
-  await page.waitForSelector('#play:enabled');
   if ((await page.inputValue('#volume')) !== '0') fail('el volumen no se guarda');
   console.log(
     `ambiente ${calmly.toFixed(3)} · disparos ${bangs.map(v => v.toFixed(2)).join(', ')} · ${voices} a la vez como mucho · a cero ${mute.toFixed(3)}`,

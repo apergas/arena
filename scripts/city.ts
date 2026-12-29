@@ -3,6 +3,7 @@ import { mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { chromium } from 'playwright';
+import { enter, start } from './start.ts';
 import { levelAt } from '../sim/place.ts';
 import type { Place } from '../sim/place.ts';
 
@@ -39,28 +40,39 @@ try {
   const page = await browser.newPage({ viewport: { width: 1600, height: 900 } });
   page.on('pageerror', e => fail(e.message));
   page.on('console', m => {
-    if (m.type() === 'error' || m.type() === 'warning') fail(m.text());
+    // La música del menú intenta sonar al abrir, y el navegador avisa de que aún no puede.
+    if ((m.type() === 'error' || m.type() === 'warning') && !m.text().includes('AudioContext was not allowed'))
+      fail(m.text());
   });
   const url = pathToFileURL(join(import.meta.dirname, '../dist/arena.html')).href;
   await page.goto(url);
-  await page.waitForSelector('#play:enabled', { timeout: 20000 });
+  // Primero la nave: así se prueba también el cambio de mapa, con lo común ya leído.
+  await enter(page);
   await page.click('[data-page=options]');
-  const before = Date.now();
+  await page.click('[value=hall]');
+  await page.click('#options .back');
+  await start(page);
+  await page.evaluate(() => document.exitPointerLock());
+  await page.waitForTimeout(1400);
+  await page.click('#leave');
+  await page.click('[data-page=options]');
   await page.click('[value=valencia]');
-  await page.evaluate(() => new Promise<void>(ok => requestAnimationFrame(() => requestAnimationFrame(() => ok()))));
-  const swap = (Date.now() - before) / 1000;
+  if (!(await page.textContent('#menu'))?.includes('OpenStreetMap contributors')) fail('faltan los créditos');
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: join(dir, 'valencia-menu.png') });
+  await page.click('#options .back');
+  const starting = start(page);
+  await page.waitForTimeout(700);
+  await page.screenshot({ path: join(dir, 'valencia-cargando.png') });
+  const swap = await starting;
   if ((await page.evaluate(() => (window as unknown as { arena: Hook }).arena.world.name)) !== 'valencia')
     fail('no se cambia de mapa');
-  if (!(await page.textContent('#menu'))?.includes('OpenStreetMap contributors')) fail('faltan los créditos');
-  await page.screenshot({ path: join(dir, 'valencia-menu.png') });
   // Al recargar se recuerda, y se puede jugar en menos de cinco segundos.
-  const opened = Date.now();
+  await page.evaluate(() => document.exitPointerLock());
   await page.reload();
-  await page.waitForSelector('#play:enabled');
-  const ready = (Date.now() - opened) / 1000;
-  if (ready > 5) fail(`tarda ${ready.toFixed(1)} s`);
   if (!(await page.isChecked('[value=valencia]'))) fail('no se recuerda el mapa');
-  await page.click('#play');
+  const ready = await start(page);
+  if (ready > 5) fail(`tarda ${ready.toFixed(1)} s`);
   await page.waitForTimeout(3600);
   await page.screenshot({ path: join(dir, 'valencia-salida.png') });
   const calm = () =>
