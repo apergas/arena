@@ -1,6 +1,6 @@
 # Cambios
 
-## Sin publicar
+## 1.2.0 (2026-12-29)
 
 - **Entrada** al abrir: «Pulsa cualquier tecla», y salen el menú y su música a la vez.
 - **Portada al instante**: una imagen de cada mapa, con el menú a la izquierda, que responde desde el primer momento.
