@@ -176,7 +176,7 @@ node scripts/matches.ts hard 24 valencia
 - [x] **Paso 4: limpieza.** Fuera el código y los recursos que ya no se usan: monumentos sustituidos, suelo antiguo y jardín anterior.
 - [x] **Paso 5: documentos.** `README.md`, `CHANGELOG.md`, `assets/LICENCIAS.md` con el origen de `plaza.glb` y su crédito a OpenStreetMap, y el índice de planes.
 - [x] **Parada: el usuario lo prueba.** Pide rehacer la calle del Micalet: es la tarea 5, y va antes de publicar.
-- [ ] **Paso 6: publicar** la 1.0.0 como dice el `README.md` y comprobar la web.
+- [x] **Paso 6: publicar** la 1.0.0 como dice el `README.md` y comprobar la web.
 
 **Al hacerla:**
 
@@ -196,7 +196,7 @@ El usuario entrega `Ampliacion_Basilica_Micalet.zip`, porque el costado de la ca
 - [x] **Paso 2: zona de juego.** `annex` pasa a ser una lista: l'Almoina y, por el sur, la calle del Micalet hasta la plaza de la Reina.
 - [x] **Paso 3: suelo y muebles.** Pavimento, farolas, bolardos y naranjos del modelo, y las diecinueve piezas del seto donde estaban en la 0.9.3.
 - [x] **Paso 4: pruebas, partidas, velocidad y capturas.**
-- [ ] **Parada: el usuario da el visto bueno**, y después, el paso 6 de la tarea 4.
+- [x] **Parada: el usuario da el visto bueno**, y después, el paso 6 de la tarea 4.
 
 **Al hacerla:**
 
