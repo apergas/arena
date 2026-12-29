@@ -97,7 +97,7 @@ node scripts/matches.ts hard 24 valencia
 ```
 
 - [x] **Paso 11:** commit `[ARENA-F10-T1]: Lay out the square from the user's models`.
-- [ ] **Parada: el usuario lo prueba.** Se mira el recorrido, los peldaños y el tamaño, no el aspecto.
+- [x] **Parada: el usuario lo prueba.** Se mira el recorrido, los peldaños y el tamaño, no el aspecto.
 
 **Al hacerla:**
 
@@ -114,7 +114,7 @@ node scripts/matches.ts hard 24 valencia
 
 **Ficheros:** `scripts/blender/plaza.py`, `view/plaza.ts`, `view/city.ts`, `view/front.ts`, `view/landmarks.ts`; pruebas en `tests/plaza.test.ts` y `tests/front.test.ts`.
 
-- [ ] **Paso 1: materiales.** `plaza.py` reparte los 117 materiales del modelo entre los del juego y guarda el tono de cada uno en los vértices:
+- [x] **Paso 1: materiales.** `plaza.py` reparte los 117 materiales del modelo entre los del juego y guarda el tono de cada uno en los vértices:
 
 | En el juego | Del modelo |
 |---|---|
@@ -127,13 +127,22 @@ node scripts/matches.ts hard 24 valencia
 | Cristal (`glass`) | Cristal, Vidrio, Lucernario |
 
   Cada imagen se mide en metros, como en `cover`, para que la piedra tenga el mismo tamaño en todas partes.
-- [ ] **Paso 2: unir por zona y material**, y guardar una versión ligera de cada zona para las sombras y para lo que queda a más de 60 m.
-- [ ] **Paso 3: monumentos.** Basílica con su trasera, puerta de los Apóstoles, galería y pasadizo. Cimborrio y Micalet, en su sitio, sobre la nave y la cabecera que ya dibuja `landmarks.ts`. El Palau sigue siendo el nuestro.
-- [ ] **Paso 4: tiendas.** `plaza.py` apunta dónde está cada escaparate del modelo. `front.ts` pone ahí su interior, su género y su rótulo, con `signs`. Prueba: con terraza, orxateria, café u horno; sin terraza, nunca orxateria.
-- [ ] **Paso 5: costuras.** Las casas conservadas que tocan una nueva toman su color. Prueba: un rayo cada 25 cm a lo largo de cada fachada de la calle, a 1, 5 y 10 m de alto, siempre da en algo dibujado antes que en el cielo si ahí hay muro.
-- [ ] **Paso 6: comparar.** Capturas desde los sitios de `city.ts` junto a las de la 0.9.3 y a las vistas del archivo. Se repasa hasta que mejoren.
-- [ ] **Paso 7:** velocidad y carga; commit `[ARENA-F10-T2]: Dress the buildings of the square`.
+- [x] **Paso 2: unir por zona y material**, y guardar una versión ligera de cada zona para las sombras y para lo que queda a más de 60 m.
+- [x] **Paso 3: monumentos.** Basílica con su trasera, puerta de los Apóstoles, galería y pasadizo. Cimborrio y Micalet, en su sitio, sobre la nave y la cabecera que ya dibuja `landmarks.ts`. El Palau sigue siendo el nuestro.
+- [x] **Paso 4: tiendas.** `plaza.py` apunta dónde está cada escaparate del modelo. `front.ts` pone ahí su interior, su género y su rótulo, con `signs`. Prueba: con terraza, orxateria, café u horno; sin terraza, nunca orxateria.
+- [x] **Paso 5: costuras.** Las casas conservadas que tocan una nueva toman su color. Prueba: un rayo cada 25 cm a lo largo de cada fachada de la calle, a 1, 5 y 10 m de alto, siempre da en algo dibujado antes que en el cielo si ahí hay muro.
+- [x] **Paso 6: comparar.** Capturas desde los sitios de `city.ts` junto a las de la 0.9.3 y a las vistas del archivo. Se repasa hasta que mejoren.
+- [x] **Paso 7:** velocidad y carga; commit `[ARENA-F10-T2]: Dress the buildings of the square`.
 - [ ] **Parada: el usuario lo prueba.**
+
+**Al hacerla:**
+
+- La trasera de la basílica venía dentro de otra pieza y se quedaba fuera: `plaza.py` reparte ahora esas fachadas al edificio que tienen pegado, y la basílica ya no tiene paredes ciegas. Han cambiado los contornos que chocan, así que se rehicieron `shells.json` y `valencia.json`.
+- No hay versión ligera para lo lejano ni para las sombras: con todo dibujado va a 60 imágenes por segundo, y habría sido peso sin ganancia.
+- Los 76 locales tienen interior. Los escaparates con terraza nunca están cerrados y son de comer o beber.
+- El color de las casas conservadas va en `paint`, aparte de `tone`, porque `tone` cambia también sus balcones, y con ellos los choques.
+- La carga se fue a 5,5 s. La gastaba `merge`, en `sim/blocks.ts`, que repetía parejas ya descartadas; sin repetirlas da los mismos bloques en la cuarta parte del tiempo.
+- Siguen lisos los muros que el modelo trae lisos: el cuerpo claro junto al Vestuari y las medianeras altas.
 
 ### Tarea 3: suelo, jardines y muebles
 

@@ -10,6 +10,10 @@ import { RUN, TICK, blocked, makeBody, move } from '../sim/move.ts';
 import { makeNav, nearest, survey } from '../sim/nav.ts';
 import { levelAt, makePlace } from '../sim/place.ts';
 import type { Place } from '../sim/place.ts';
+import { edgesOf } from '../sim/facade.ts';
+import type { Solid } from '../sim/place.ts';
+import { FOOD, booths, front, fronted, signs, stalls } from '../view/front.ts';
+import { raise } from '../view/landmarks.ts';
 import { makeProbe } from '../view/relief.ts';
 
 const at = (file: string): string => join(import.meta.dirname, '../assets', file), real = JSON.parse(readFileSync(at('valencia.json'), 'utf8')) as Place, arena = makePlace(real), shells = real.shells ?? [];
@@ -17,6 +21,9 @@ interface Gltf { meshes: { name: string; primitives: { attributes: { POSITION: n
 const file = readFileSync(at('plaza.glb')), size = file.readUInt32LE(12), glb = JSON.parse(file.subarray(20, 20 + size).toString()) as Gltf, bin = file.subarray(28 + size);
 /** Los triángulos de una zona, tal y como se dibujan. */
 const shape = (k: number): BufferGeometry => { const { attributes, indices } = glb.meshes[k]!.primitives[0]!, p = glb.bufferViews[glb.accessors[attributes.POSITION]!.bufferView]!.byteOffset ?? 0, q = glb.bufferViews[glb.accessors[indices]!.bufferView]!.byteOffset ?? 0, n = glb.accessors[indices]!.count, out = new Float32Array(n * 3); for (let i = 0; i < n; i++) { const v = bin.readUInt32LE(q + i * 4); for (let c = 0; c < 3; c++) out[i * 3 + c] = bin.readFloatLE(p + v * 12 + c * 4); } return new BufferGeometry().setAttribute('position', new BufferAttribute(out, 3)); };
+
+/** Las tiendas de los locales, con sus cristales. */
+const shops = booths(real).flatMap(l => [...l.faces.values()]);
 
 test('a la plaza se baja y se sube corriendo, sin frenarse ni saltar', () => {
   for (const [from, yaw] of [[[-8, .001, 24], 0], [[-34, .001, -10], -Math.PI / 2], [[18, .001, -10], Math.PI / 2]] as [Vec, number][]) {
@@ -39,7 +46,7 @@ test('ningún edificio del modelo cierra una calle', () => {
 
 test('a la altura de una persona, nada del modelo sobresale 10 cm de lo que choca, ni se choca con el aire', () => {
   // Contra las paredes a las que se puede llegar. Lo que se ve puede estar más adentro, en el hueco de una puerta o de un escaparate.
-  const probe = makeProbe(glb.meshes.flatMap((m, k) => ['square', 'micalet', 'cimborrio'].includes(m.name) ? [] : [shape(k)]), 2), nav = makeNav(arena), bad: string[] = [], out = new Map<string, number>(); let seen = 0;
+  const probe = makeProbe([...glb.meshes.flatMap((m, k) => /^(square|micalet|cimborrio)_/.test(m.name) ? [] : [shape(k)]), ...shops], 2), nav = makeNav(arena), bad: string[] = [], out = new Map<string, number>(); let seen = 0;
   for (const s of shells) if (s.low === 0 && !s.walk) for (const r of s.rings) r.forEach((a, i) => {
     const b = r[(i + 1) % r.length]!, long = Math.hypot(b[0] - a[0], b[1] - a[1]); if (long < .3) return; const n = [(b[1] - a[1]) / long, -(b[0] - a[0]) / long] as const, parts = Math.max(1, Math.floor(long / .5));
     for (let k = 0; k < parts; k++) for (const y of [1, 1.7]) {
@@ -57,4 +64,28 @@ test("a l'Almoina se sube por la rampa sin saltar, se pisa el agua y se sale", (
 
 test('cada cosa está sobre su suelo', () => {
   for (const p of [...real.spawns, ...real.items]) assert.ok(Math.abs(p.at[1] - levelAt(real, p.at[0], p.at[2])) < .011, p.at.join()); assert.equal(levelAt(real, -8, -5), -.45); assert.equal(levelAt(real, -8, 24), 0);
+});
+
+test('cada malla dice de qué es y trae color y dibujo', () => {
+  const known = ['ashlar', 'plaster', 'stucco', 'brick', 'tile', 'glaze', 'slab', 'wood', 'iron', 'glass', 'pool', 'paint', 'floor'];
+  for (const m of glb.meshes) { assert.ok(known.includes(m.name.split('_').at(-1)!), m.name); for (const a of ['NORMAL', 'COLOR_0', 'TEXCOORD_0']) assert.ok(a in m.primitives[0]!.attributes, `${m.name} sin ${a}`); } assert.ok(glb.meshes.length < 110, String(glb.meshes.length));
+});
+
+test('los locales del modelo tienen interior, rótulo y nada que los tape', () => {
+  const list = [...stalls(real)], words = signs(real), probe = makeProbe([...glb.meshes.map((_, k) => shape(k)), ...shops], 2), bad: string[] = []; let shut = 0; assert.ok(list.length > 60, String(list.length));
+  for (const [o, { sign }] of list) {
+    const word = words.get(o); if (word === undefined) shut++; else assert.ok(!real.props.some(p => p.kind === 'table' && (p.at[0] - o.at[0]) * o.out[0] + (p.at[1] - o.at[1]) * o.out[1] > 0 && Math.hypot(p.at[0] - o.at[0], p.at[1] - o.at[1]) < 6.5) || FOOD.includes(word), `local ${word} con terraza en ${o.at}`);
+    // Por la luna, a la altura de los ojos, lo primero que se ve está dentro del hueco. Y delante del rótulo no hay nada.
+    const see = (y: number, d: number, far: number): number => (probe([o.at[0] + o.out[0] * (d + far), y, o.at[1] + o.out[1] * (d + far)], [-o.out[0], 0, -o.out[1]], 0, far + 2)?.t ?? 99) - far; const pane = see(1.75, 0, .5), board = see(sign.y + sign.h / 2, sign.d, .3); if (pane < -.06 || pane > .2 || word !== undefined && Math.abs(board) > .02) bad.push(`${o.at}: ${pane.toFixed(2)}, ${board.toFixed(2)}`);
+  }
+  assert.equal(bad.length, 0, bad.join(' | ')); assert.ok(shut > 4 && shut < list.length / 3, `${shut} cerrados`);
+});
+
+test('donde se choca con una fachada se ve una fachada, también en las juntas con las casas', () => {
+  const probe = makeProbe([...glb.meshes.map((_, k) => shape(k)), ...shops, ...[...front(real), ...raise(real)].flatMap(l => [...l.faces.values()])], 2), bad: string[] = []; let seen = 0;
+  for (const s of [...shells.filter(s => s.low === 0 && !s.walk && Math.max(...s.rings[0]!.map(p => Math.max(Math.abs(p[1]), p[0]))) < 90), ...real.solids.filter(fronted)]) for (const e of edgesOf(s as Solid)) if (e.long > .5) for (let k = .125; k < e.long; k += .25) for (const y of [1, 5, 10]) {
+    const x = e.a[0] + (e.b[0] - e.a[0]) * k / e.long, z = e.a[1] + (e.b[1] - e.a[1]) * k / e.long, o: Vec = [x + e.out[0], y, z + e.out[1]]; if (Math.max(Math.abs(x), Math.abs(z)) > 76 || around(arena.blocks!, o[0], o[2]).some(q => q.low < y && q.high > y && covers(q, o[0], o[2], .05))) continue;
+    const w = wall(o, [-e.out[0], 0, -e.out[1]], arena.boxes, 1.2, arena.blocks).t; if (w >= 1.2) continue; seen++; if (!probe(o, [-e.out[0], 0, -e.out[1]], 0, w + 3)) bad.push(`${x.toFixed(1)},${y},${z.toFixed(1)}`);
+  }
+  assert.ok(seen > 5000, String(seen)); assert.ok(bad.length < seen * .002, `${bad.length} de ${seen}: ${bad.filter((_, i) => i % Math.ceil(bad.length / 20) === 0).join(' ')}`);
 });

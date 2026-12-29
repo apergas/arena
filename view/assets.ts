@@ -37,6 +37,10 @@ import planksNormal from '../assets/map/planks_normal.jpg';
 import planksArm from '../assets/map/planks_arm.jpg';
 import day from '../assets/day.hdr';
 import dome from '../assets/day.jpg';
+import brickMap from '../assets/map/brick_map.jpg';
+import brickNormal from '../assets/map/brick_normal.jpg';
+import timberMap from '../assets/map/timber_map.jpg';
+import timberNormal from '../assets/map/timber_normal.jpg';
 import ashlarMap from '../assets/map/ashlar_map.jpg';
 import ashlarNormal from '../assets/map/ashlar_normal.jpg';
 import graniteMap from '../assets/map/granite_map.jpg';
@@ -71,7 +75,7 @@ import type { Noise } from './takes.ts';
 /** Color, relieve y, en una sola imagen, sombra, brillo y metal. */
 export interface Sheets { map: T.Texture; normal: T.Texture; arm: T.Texture }
 /** Lo de la ciudad no lleva la tercera imagen: su brillo es uno para toda la pared. */
-export type Stone = 'ashlar' | 'granite' | 'marble' | 'stucco' | 'tile';
+export type Stone = 'ashlar' | 'brick' | 'granite' | 'marble' | 'stucco' | 'tile' | 'timber';
 export interface Kit { /** El mobiliario de la calle y las plantas, del usuario, ya aligerados. */ street: GLTF; plants: GLTF; /** La fuente del Turia, del usuario, ya aligerada. */ fountain: GLTF; /** Los edificios de la plaza y su pavimento, del usuario. */ plaza: GLTF; /** El día en Valencia: la luz que da el cielo y lo que se ve de él. */ day: T.DataTexture; dome: T.Texture; /** Los tres personajes, con un solo esqueleto y las animaciones. */ squad: GLTF; hands: GLTF; /** Las armas largas y los brazos que las sujetan. */ guns: GLTF; sky: T.DataTexture; items: GLTF; /** Cajas, contenedores, plataformas, focos y rejillas. */ props: GLTF; maps: Record<Skin, Sheets> & Record<Stone, Omit<Sheets, 'arm'>>; /** Luz rebotada, ya calculada. */ light: T.Texture; sounds: Sounds }
 export const bytes = (d: Uint8Array<ArrayBuffer>): ArrayBuffer => d.buffer.slice(d.byteOffset, d.byteOffset + d.byteLength);
 const model = (d: Uint8Array<ArrayBuffer>): Promise<GLTF> => new GLTFLoader().parseAsync(bytes(d), '');
@@ -89,7 +93,7 @@ const SHEETS: Record<Skin, [Uint8Array<ArrayBuffer>, Uint8Array<ArrayBuffer>, Ui
   container: [containerMap, containerNormal, containerArm],
   planks: [planksMap, planksNormal, planksArm],
 };
-const STONES: Record<Stone, [Uint8Array<ArrayBuffer>, Uint8Array<ArrayBuffer>]> = { ashlar: [ashlarMap, ashlarNormal], granite: [graniteMap, graniteNormal], marble: [marbleMap, marbleNormal], stucco: [stuccoMap, stuccoNormal], tile: [tileMap, tileNormal] };
+const STONES: Record<Stone, [Uint8Array<ArrayBuffer>, Uint8Array<ArrayBuffer>]> = { ashlar: [ashlarMap, ashlarNormal], brick: [brickMap, brickNormal], timber: [timberMap, timberNormal], granite: [graniteMap, graniteNormal], marble: [marbleMap, marbleNormal], stucco: [stuccoMap, stuccoNormal], tile: [tileMap, tileNormal] };
 const sheets = async (): Promise<Kit['maps']> => Object.fromEntries(await Promise.all(Object.entries({ ...SHEETS, ...STONES }).map(async ([n, [map, normal, arm]]) => [n, { map: await picture(map!, true), normal: await picture(normal!, false), ...(arm && { arm: await picture(arm, false) }) }]))) as Kit['maps'];
 
 const NOISES: Record<Noise, Uint8Array<ArrayBuffer>> = { shot, smg, shotgun, concrete, metal, wood, step_concrete: stepConcrete, step_metal: stepMetal, step_wood: stepWood, land, casing, hurt, die };

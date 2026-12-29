@@ -7,7 +7,7 @@ import type { ItemKind } from '../sim/items.ts';
 import type { Vec } from '../sim/map.ts';
 import { makeNav, nearest, survey } from '../sim/nav.ts';
 import { AWNING, FOUNTAIN, PROP, levelAt, makePlace, plot } from '../sim/place.ts';
-import type { Mark, Piece, Place, Prop, Solid } from '../sim/place.ts';
+import type { Mark, Piece, Place, Prop, Solid, Stall } from '../sim/place.ts';
 import { grow, like, makeGrid, mix, paint, shrink, split, trace } from './outline.ts';
 import type { Shells } from './shells.ts';
 import { GROUND, edgesOf, facades, seedOf } from '../sim/facade.ts';
@@ -16,7 +16,7 @@ type Ring = [number, number][];
 interface Geo { lat: number; lon: number }
 export interface Element { type: 'node' | 'way' | 'relation'; id: number; lat?: number; lon?: number; tags?: Record<string, string>; geometry?: Geo[]; members?: { type: string; role: string; geometry?: Geo[] }[] }
 /** `half`: medio lado de la zona de juego. `far`: hasta dónde se dibuja más allá. */
-export interface Plan { name: string; centre: Geo; half: number; far: number; seed: number; date: string; /** El jardín diseñado aparte, y dónde va: sustituye a lo que haya dentro del contorno que lo encierra. */ garden?: { at: [number, number]; yaw: number; pieces: Piece[] }; /** Los edificios de la plaza hechos aparte, con lo que chocan: sustituyen a los del mapa. */ plaza?: Shells }
+export interface Plan { name: string; centre: Geo; half: number; far: number; seed: number; date: string; /** El jardín diseñado aparte, y dónde va: sustituye a lo que haya dentro del contorno que lo encierra. */ garden?: { at: [number, number]; yaw: number; pieces: Piece[] }; /** Los edificios de la plaza hechos aparte, con lo que chocan: sustituyen a los del mapa. */ plaza?: Shells & { stalls?: Stall[]; /** La planta y el color de cada edificio. */ walls?: { ring: Ring; tone: number }[] } }
 /** Entre la fuente del Turia y la puerta de los Apóstoles. */
 const VALENCIA = { name: 'Valencia', centre: { lat: 39.476275, lon: -.375195 }, half: 75, far: 100, seed: 42 };
 /** El que une la basílica con la catedral por encima de la calle. */
@@ -157,6 +157,9 @@ export const convert = (all: Element[], plan: Plan): Place => {
   }
   carve(solids); if (plan.plaza) evict(solids, plan.plaza); const { plaza } = plan, annex = plaza && ANNEX, shells = plaza?.shells.filter(s => touches(s.rings[0]!, half + far)), pit = plaza && { rings: plaza.pit, deep: .45 };
   /** Los edificios del modelo, como cuerpos del mapa: para apartar de ellos lo que se pone en la calle y para saber dónde no hace falta valla. */
+  // Una casa pegada a un edificio nuevo, o lo que queda de ella detrás, toma su color.
+  const reach = ([x, z]: [number, number], r: Ring): number => Math.min(...r.map((a, i) => { const b = r[(i + 1) % r.length]!, u = b[0] - a[0], v = b[1] - a[1], k = Math.max(0, Math.min(1, ((x - a[0]) * u + (z - a[1]) * v) / (u * u + v * v || 1))); return Math.hypot(x - a[0] - u * k, z - a[1] - v * k); }));
+  for (const s of solids) if (s.play && s.kind === 'house' && !s.plain && s.high > 2.6) { const near = (plaza?.walls ?? []).map(w => ({ tone: w.tone, far: Math.min(...s.rings[0]!.map(p => inside(w.ring, ...p) ? 0 : reach(p, w.ring)), ...w.ring.map(p => reach(p, s.rings[0]!))) })).sort((a, b) => a.far - b.far)[0]; if (near && near.far < .6) s.paint = near.tone; }
   const built = plaza ? [...plaza.shells.filter(s => s.low === 0).map((s): Solid => ({ ...s, play: touches(s.rings[0]!, half + 1), plain: true })), ...plaza.prints.map((p): Solid => ({ rings: p.rings, low: 0, high: p.high, kind: 'stone', walk: false, play: touches(p.rings[0]!, annex!.x[1] + 1), plain: true, mark: 'basilica' }))] : [];
   for (const e of list) {
     const t = e.tags; if (!t) continue;
@@ -202,7 +205,7 @@ export const convert = (all: Element[], plan: Plan): Place => {
   for (const [axis, sign] of [[0, -1], [0, 1], [1, -1], [1, 1]] as const) close(axis, sign * (half - .15), -half, half, axis === 0 && sign > 0 ? annex?.z : undefined);
   if (annex) { const { x: [a, b], z: [c, e] } = annex; close(1, c, a - .5, b); close(1, e, a - .5, b); close(0, b - .15, c, e); }
   if (pit) for (const s of solids) if (s.mark === 'basin' || s.mark === 'plinth') { s.low = -pit.deep; s.high = cm(s.high - pit.deep); }
-  return { name: plan.name, centre, half, date: plan.date, credit: '© OpenStreetMap contributors, ODbL 1.0', guessed, solids, poles, props: [...dress(plan, [...solids, ...built], poles, benches, bars, garden, pit?.rings), ...girls], ...(garden && { garden, hedges }), areas, spawns: [], items: [], ...(plaza && { shells: shells!, pit: pit!, annex: annex! }) };
+  return { name: plan.name, centre, half, date: plan.date, credit: '© OpenStreetMap contributors, ODbL 1.0', guessed, solids, poles, props: [...dress(plan, [...solids, ...built], poles, benches, bars, garden, pit?.rings), ...girls], ...(garden && { garden, hedges }), areas, spawns: [], items: [], ...(plaza && { shells: shells!, stalls: (plaza.stalls ?? []).filter(s => Math.abs(s.at[0]) < annex!.x[1] && Math.abs(s.at[1]) < half + 1), pit: pit!, annex: annex! }) };
 };
 
 /** Los suelos llanos donde se pone algo: el centro de la plaza, la calle y la terraza de l'Almoina. */
@@ -232,7 +235,7 @@ if (import.meta.main) {
     if (!r.ok) throw new Error(`Overpass responde ${r.status}: no se ha cambiado nada`); const text = await r.text(); JSON.parse(text); mkdirSync(dir, { recursive: true }); writeFileSync(file, text);
   }
   const data = JSON.parse(readFileSync(file, 'utf8')) as { osm3s: { timestamp_osm_base: string }; elements: Element[] };
-  const { place, reach } = furnish(convert(data.elements, { ...VALENCIA, garden: { ...GARDEN, pieces: layout(join(root, 'assets/source/street/JardinGeneralitat.glb')) }, plaza: JSON.parse(readFileSync(join(root, 'assets/source/virgen/shells.json'), 'utf8')) as Shells, date: data.osm3s.timestamp_osm_base.slice(0, 10) })), arena = makePlace(place), out = join(root, 'assets/valencia.json');
+  const { place, reach } = furnish(convert(data.elements, { ...VALENCIA, garden: { ...GARDEN, pieces: layout(join(root, 'assets/source/street/JardinGeneralitat.glb')) }, plaza: { ...JSON.parse(readFileSync(join(root, 'assets/source/virgen/shells.json'), 'utf8')) as Shells, ...JSON.parse(readFileSync(join(root, 'assets/source/virgen/stalls.json'), 'utf8')) as Pick<NonNullable<Plan['plaza']>, 'stalls' | 'walls'> }, date: data.osm3s.timestamp_osm_base.slice(0, 10) })), arena = makePlace(place), out = join(root, 'assets/valencia.json');
   writeFileSync(out, JSON.stringify(place) + '\n');
   for (const e of data.elements) if (e.tags?.tunnel || e.tags?.bridge) { const g = e.geometry?.[0]; if (g && Math.abs(g.lat - c.lat) * 110950 < VALENCIA.half && Math.abs(g.lon - c.lon) * 85900 < VALENCIA.half) console.log('se deja fuera', e.id, e.tags.tunnel ? 'un paso cubierto' : 'un puente'); }
   console.log(`${place.solids.length} cuerpos, ${place.solids.filter(s => s.play).length} en juego y ${arena.blocks!.length} bloques; ${place.guessed} edificios sin altura conocida; se llega al ${(reach * 100).toFixed(1)} % de los puntos; ${(readFileSync(out).length / 1e3).toFixed(0)} kB`);
