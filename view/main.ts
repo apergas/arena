@@ -70,6 +70,11 @@ const renew = (): void => { match = start(); game = match.game; me = game.fighte
 const set = (on: boolean): void => { playing = on; release(); document.body.classList.toggle('playing', on); if (on) { begun(true); wake(); } else if (match.phase !== 'end') hush(); };
 for (const r of document.querySelectorAll<HTMLInputElement>('[name=level]')) { r.checked = r.value === level; r.addEventListener('change', () => { level = r.value as Level; renew(); try { localStorage.setItem('arena.level', level); } catch { /* se juega igual */ } }); }
 for (const r of document.querySelectorAll<HTMLInputElement>('[name=map]')) { r.checked = r.value === world.name; r.addEventListener('change', () => { world.fight.reset(); world = enter(r.value as MapName); listen(); renew(); try { localStorage.setItem('arena.map', world.name); } catch { /* se juega igual */ } }); }
+/** Las páginas del menú: solo se ve una. Al volver, el foco va al botón por el que se entró. */
+const pages = [...document.querySelectorAll<HTMLElement>('#menu section')];
+const turn = (to: string): void => { const from = pages.find(p => !p.hidden)!.id; for (const p of pages) p.hidden = p.id !== to; ($(`#${to}`).querySelector<HTMLElement>(`[data-page=${from}]:not(.back)`) ?? $(`#${to} h1`)).focus(); };
+for (const b of document.querySelectorAll<HTMLButtonElement>('[data-page]')) b.addEventListener('click', () => turn(b.dataset.page!));
+addEventListener('keydown', e => { if (e.code === 'Escape' && !playing) pages.find(p => !p.hidden)!.querySelector<HTMLButtonElement>('.back')?.click(); });
 /** Los botones tardan un segundo en servir: quien acaba disparando no debe pulsarlos sin querer. */
 const finish = (): void => { board.end(match); document.body.classList.add('over'); const buttons = document.querySelectorAll<HTMLButtonElement>('#end button'); buttons.forEach(b => { b.disabled = true; }); setTimeout(() => buttons.forEach(b => { b.disabled = false; }), 1000); document.exitPointerLock(); };
 
@@ -81,7 +86,7 @@ const grab = async (): Promise<void> => {
 };
 $('#play').addEventListener('click', () => void grab());
 $('#leave').addEventListener('click', renew);
-$('#change').addEventListener('click', renew);
+$('#change').addEventListener('click', () => { renew(); turn('options'); });
 $('#other').addEventListener('click', () => { renew(); void grab(); });
 document.addEventListener('pointerlockchange', () => set(document.pointerLockElement === canvas));
 addEventListener('blur', release);

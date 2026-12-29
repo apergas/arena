@@ -9,7 +9,7 @@ let bad = 0; const fail = (what: string): void => { bad++; console.log('MAL', wh
 try {
   const page = await browser.newPage({ viewport: { width: 1600, height: 900 } }); page.on('pageerror', e => fail(e.message));
   await page.goto(pathToFileURL(join(import.meta.dirname, '../dist/arena.html')).href); await page.waitForSelector('#play:enabled', { timeout: 20000 });
-  if (process.argv[2] === 'valencia') await page.click('text=Valencia >> nth=0'); await page.click('text=Difícil'); await page.click('#play');
+  await page.click('[data-page=options]'); if (process.argv[2] === 'valencia') await page.click('[value=valencia]'); await page.click('text=Difícil'); await page.click('#options .back'); await page.click('#play');
   const seen = await page.evaluate(() => new Promise<{ times: number[]; kills: number; over: boolean }>(ok => {
     const g = (window as unknown as { arena: Hook }).arena, times: number[] = [], start = performance.now();
     // El sitio del jugador lo lleva un bot, y la vista gira con él.

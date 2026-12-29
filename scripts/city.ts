@@ -16,7 +16,7 @@ const browser = await chromium.launch({ channel: 'chromium', args: ['--use-angle
 try {
   const page = await browser.newPage({ viewport: { width: 1600, height: 900 } }); page.on('pageerror', e => fail(e.message)); page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') fail(m.text()); });
   const url = pathToFileURL(join(import.meta.dirname, '../dist/arena.html')).href; await page.goto(url); await page.waitForSelector('#play:enabled', { timeout: 20000 });
-  const before = Date.now(); await page.click('text=Valencia >> nth=0'); await page.evaluate(() => new Promise<void>(ok => requestAnimationFrame(() => requestAnimationFrame(() => ok())))); const swap = (Date.now() - before) / 1000;
+  await page.click('[data-page=options]'); const before = Date.now(); await page.click('[value=valencia]'); await page.evaluate(() => new Promise<void>(ok => requestAnimationFrame(() => requestAnimationFrame(() => ok())))); const swap = (Date.now() - before) / 1000;
   if (await page.evaluate(() => (window as unknown as { arena: Hook }).arena.world.name) !== 'valencia') fail('no se cambia de mapa'); if (!(await page.textContent('#menu'))?.includes('OpenStreetMap contributors')) fail('faltan los créditos'); await page.screenshot({ path: join(dir, 'valencia-menu.png') });
   // Al recargar se recuerda, y se puede jugar en menos de cinco segundos.
   const opened = Date.now(); await page.reload(); await page.waitForSelector('#play:enabled'); const ready = (Date.now() - opened) / 1000; if (ready > 5) fail(`tarda ${ready.toFixed(1)} s`); if (!await page.isChecked('[value=valencia]')) fail('no se recuerda el mapa');
