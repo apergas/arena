@@ -202,9 +202,10 @@ El usuario entrega `Ampliacion_Basilica_Micalet.zip`, porque el costado de la ca
 
 - La pared blanca que tapaba el sitio del seto era una valla de OpenStreetMap que se quedó al rehacer la plaza.
 - Los escalones de los portales chocan a su altura y se pisan. Los poyos de los lados chocan enteros: quien se subía se quedaba encajado. Sin eso, 132 partidas en las tres dificultades y ningún atasco.
-- El mapa es más grande, y con cuatro jugadores se tarda más en ver a otro desde que se aparece: 7,2 segundos en difícil, 9 en normal y 11,6 en fácil; antes eran 5,2, 6,3 y 8,3.
+- El mapa es más grande, y con cuatro jugadores se tarda más en ver a otro desde que se aparece: 6,6 segundos en difícil, 8,3 en normal y 10,7 en fácil; antes eran 5,2, 6,3 y 8,3.
 - La cámara de las sombras se ajusta a la zona de juego, para que no pierdan detalle al crecer el mapa.
 - `shells.ts` guarda los cortes de cada zona y solo repite los que cambian.
 - La plaza de la Reina es la del modelo, que no coincide con OpenStreetMap: en el mapa real, una manzana de casas ocupa el lado oeste, y la plaza sigue hacia el sur donde el modelo pone una fila de fachadas.
-- Quedan sin fachada, por falta de referencia, la espalda de las casas del carrer dels Bordadors y la de la Casa Vestuari, y cerradas con valla de obra las salidas de la plaza de la Reina.
-- Va a 60 imágenes por segundo, la más lenta de 17 ms, y se puede jugar en 4,5 segundos. El fichero pesa 184,7 MB.
+- El patio de detrás del carrer dels Bordadors, del que no hay fotos, se cierra con una casa en su boca, porque no llevaba a ninguna parte. La espalda de la Casa Vestuari, lisa en el modelo, lleva la fachada de su lado oeste. Las dos cosas son inventadas. Las salidas de la plaza de la Reina siguen con valla de obra.
+- El azar de cada hueco (`dice`, en `sim/facade.ts`) sale ahora solo de su casa: antes, quitar una ventana cambiaba tiendas y toldos en el resto de la ciudad.
+- Va a 60 imágenes por segundo, la más lenta de 17 ms, y se puede jugar en unos 4,3 segundos; una carga suelta, justo después de otras pruebas pesadas, tardó 5,5. El fichero pesa 184,8 MB.

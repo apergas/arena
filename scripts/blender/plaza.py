@@ -37,6 +37,8 @@ ALL = {
     'Casas_Micalet': 'houses_1', 'Sant_Calze': 'houses_2', 'Bordadors': 'houses_3', 'Llegada_Reina': 'reina_1', 'Portada_Reina': 'reina_2',
 }
 WHOLE = {'Catedral_Cimborrio': 'cimborrio', 'Micalet': 'micalet', 'Pasadizo': 'cathedral', 'Catedral_Arcadas': 'cathedral'}
+# La esquina suroeste de la Casa Vestuari, donde empieza su espalda, y hasta dónde llega en el lado oeste el hueco que se copia.
+BACK = dict(foot=(-64.73, 42.06), bay=34.6)
 # La nave del modelo es más corta que la de verdad: se queda la del mapa.
 SKIP = {'Nave_Catedral'}
 
@@ -72,6 +74,18 @@ for name, keep in KEEP.items():
             south, end = (mid[:, 2] > 24.5) & (mid[:, 0] > -56), (mid[:, 0] > -69) & (mid[:, 0] < -64) & (mid[:, 2] > 28.5) & (mid[:, 2] < 43)
             for zone, on in (('west', south), ('vestuari', end)):
                 add(zone, *(a[on] for a in (t, n, c, uv, mat)))
+            # La espalda de la Casa Vestuari, que en el modelo es un muro liso, da al carrer de Sant Calze: lleva la misma fachada que su lado oeste, girada.
+            # De ese muro solo se ve el primer hueco; el resto queda detrás de la casa de al lado, y ahí van solo las piezas corridas.
+            q, m, e, f, g = (a[end] for a in (t, n, c, uv, mat))
+            label = pieces(q)
+            flat, lab3 = q.reshape(-1, 3), np.repeat(label, 3)
+            lo, hi = np.full((label.max() + 1, 3), 1e9), np.full((label.max() + 1, 3), -1e9)
+            np.minimum.at(lo, lab3, flat)
+            np.maximum.at(hi, lab3, flat)
+            on = ((hi[:, 2] - lo[:, 2] > 5) | (hi[:, 2] < BACK['bay']) | (lo[:, 1] > 17.5))[label]
+            foot = np.array(BACK['foot'])
+            q = np.stack([foot[0] + q[:, :, 2] - 30.99, q[:, :, 1], foot[1] - 64.49 - q[:, :, 0]], 2)
+            add('vestuari', *(a[on] for a in (q, np.stack([m[:, :, 2], m[:, :, 1], -m[:, :, 0]], 2), e, f, g)))
             continue
         t, n, c, uv, mat = (a[mine] for a in (t, n, c, uv, mat))
         if node in WHOLE:
@@ -121,6 +135,11 @@ for name, keep in KEEP.items():
                 add(z, *(a[on] for a in (t, n, c, uv, mat)))
         # En l'Almoina, lo que no levanta metro y medio es la terraza: suelo, rampa, peldaños, pretiles y la lámina de agua. Las farolas van aparte.
         low = gone = np.zeros(count, bool)
+        if node == 'Sant_Calze':
+            # El segundo hueco de la casa que topa con la Casa Vestuari queda dentro de ella, y asomaban las puntas de sus balcones.
+            from_end = mids - (-64.52, 34.85)
+            along, off = from_end @ (.5193, .8546), np.abs(from_end @ (.8546, -.5193))
+            gone = (along > 5.9) & (along < 8.95) & (off < 1.2) & ((hi - lo).max(1) < 3)
         if name == '19_Almoina':
             # Fuera el pretil que separa el rellano de la rampa del resto de la terraza: por ahí se pasa.
             gone = np.hypot(*(mids - (60.95, -4.8)).T) < .1
