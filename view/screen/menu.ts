@@ -1,11 +1,11 @@
 /** El menú: sus páginas, lo que se elige en ellas y lo que se recuerda de una vez para otra. */
-import { SKILL } from '../sim/bot.ts';
-import type { Level } from '../sim/bot.ts';
-import { MAPS } from '../sim/maps.ts';
-import type { MapName } from '../sim/maps.ts';
-import { rulesOf } from '../sim/match.ts';
-import { MODES } from '../sim/modes.ts';
-import type { ModeName } from '../sim/modes.ts';
+import { SKILL } from '../../sim/bot.ts';
+import type { Level } from '../../sim/bot.ts';
+import { MAPS } from '../../sim/maps.ts';
+import type { MapName } from '../../sim/maps.ts';
+import { rulesOf } from '../../sim/match.ts';
+import { MODES } from '../../sim/modes.ts';
+import type { ModeName } from '../../sim/modes.ts';
 import { $ } from './dom.ts';
 
 export interface Options { sens: number; fov: number; volume: number }

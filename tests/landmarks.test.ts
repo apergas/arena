@@ -8,8 +8,8 @@ import type { Vec } from '../sim/map.ts';
 import { blocked } from '../sim/move.ts';
 import { makePlace } from '../sim/place.ts';
 import type { Place } from '../sim/place.ts';
-import { makeSettle, raise } from '../view/landmarks.ts';
-import { arch, makeClay, makeProbe, rect } from '../view/relief.ts';
+import { makeSettle, raise } from '../view/valencia/landmarks.ts';
+import { arch, makeClay, makeProbe, rect } from '../view/valencia/relief.ts';
 
 const real = JSON.parse(readFileSync(join(import.meta.dirname, '../assets/valencia.json'), 'utf8')) as Place, arena = makePlace(real), all = raise(real), probe = makeProbe(all.flatMap(l => [...l.faces.values()]));
 /** Sitios libres de la plaza y las calles, desde donde se mira a la redonda. */

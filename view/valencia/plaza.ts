@@ -1,8 +1,8 @@
 /** La plaza que ha hecho el usuario: sus edificios y su pavimento, ya colocados por `scripts/blender/plaza.py`, una malla por zona y material. El color de cada pared va en sus puntos; aquí se le ponen la piedra, el ladrillo o la teja del juego. */
 import * as T from 'three';
-import type { Vec } from '../sim/map.ts';
-import type { Place } from '../sim/place.ts';
-import type { Kit } from './assets.ts';
+import type { Vec } from '../../sim/map.ts';
+import type { Place } from '../../sim/place.ts';
+import type { Kit } from '../assets.ts';
 import { makeProbe } from './relief.ts';
 
 /** `settle`: dónde se ve un tiro; nada, si ahí no se ve nada, y `undefined`, si no es de estos edificios. */

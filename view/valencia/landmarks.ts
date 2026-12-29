@@ -1,8 +1,8 @@
 /** Los monumentos que no trae el modelo de la plaza (el Palau) y las vallas del borde, levantados sobre su planta real. Las medidas en alto van a ojo por las fotos, salvo las que se citan en docs/plans. Sin pantalla: se prueba en tests/. */
 import type * as T from 'three';
-import { edgesOf } from '../sim/facade.ts';
-import type { Vec } from '../sim/map.ts';
-import type { Mark, Place, Solid } from '../sim/place.ts';
+import { edgesOf } from '../../sim/facade.ts';
+import type { Vec } from '../../sim/map.ts';
+import type { Mark, Place, Solid } from '../../sim/place.ts';
 import { CARVED, arch, cornice, frameOf, hoop, inset, makeClay, makeProbe, put, rect } from './relief.ts';
 import type { Clay, Frame, Look, Skin, Spot } from './relief.ts';
 import { fronted } from './front.ts';

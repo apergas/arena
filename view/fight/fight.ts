@@ -1,18 +1,18 @@
 /** Lo que se ve de la pelea: reparte los avisos entre los rivales, los brazos y los efectos. */
 import * as T from 'three';
-import { facing } from '../sim/game.ts';
-import type { Fighter, Happening } from '../sim/game.ts';
-import type { Arena, Vec } from '../sim/map.ts';
-import type { Weapon } from '../sim/weapons.ts';
+import { facing } from '../../sim/game.ts';
+import type { Fighter, Happening } from '../../sim/game.ts';
+import type { Arena, Vec } from '../../sim/map.ts';
+import type { Weapon } from '../../sim/weapons.ts';
 import { LOOK } from './armoury.ts';
-import type { Kit } from './assets.ts';
+import type { Kit } from '../assets.ts';
 import { makeEffects } from './effects.ts';
 import { makeHands } from './hands.ts';
 import { LOOKS, makeSoldier } from './soldier.ts';
 import type { Soldier } from './soldier.ts';
-import { sound } from './sound.ts';
-import { settle as smooth } from './round.ts';
-import { stopShot, surfaceAt } from './surface.ts';
+import { sound } from '../sound/sound.ts';
+import { settle as smooth } from '../hall/round.ts';
+import { stopShot, surfaceAt } from '../surface.ts';
 
 /** `sunAt` dice cuánto sol da en un punto, de 0 a 1. `settle` lleva la marca de un tiro a la superficie que se ve, o dice que allí no hay ninguna. */
 export const makeFight = (scene: T.Scene, camera: T.PerspectiveCamera, kit: Kit, arena: Arena, sunAt: (p: Vec) => number, settle?: (from: Vec, p: Vec, normal: Vec) => { at: Vec; normal: Vec } | null) => {

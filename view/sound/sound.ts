@@ -1,8 +1,8 @@
 /** Lo que se oye. Las grabaciones salen de su sitio en la nave; los avisos de la partida se hacen con código. */
-import type { Vec } from '../sim/map.ts';
-import type { Weapon } from '../sim/weapons.ts';
-import { LOOK } from './armoury.ts';
-import type { Surface } from './surface.ts';
+import type { Vec } from '../../sim/map.ts';
+import type { Weapon } from '../../sim/weapons.ts';
+import { LOOK } from '../fight/armoury.ts';
+import type { Surface } from '../surface.ts';
 import { makePicker } from './takes.ts';
 import type { Noise } from './takes.ts';
 

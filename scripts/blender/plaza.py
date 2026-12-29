@@ -1,6 +1,6 @@
 """Coloca los modelos de la plaza que ha hecho el usuario en las coordenadas del juego, quita lo que no se usa y deja dos ficheros:
 `plaza.glb`, lo que se dibuja, una malla por zona y material, y `placed.glb`, los edificios enteros, de los que `scripts/shells.ts` saca los contornos con los que se choca.
-Además, `stalls.json`, los locales, que dibuja `view/front.ts`, el color de cada edificio y las imágenes de ladrillo y de madera de `assets/map`, con su relieve.
+Además, `stalls.json`, los locales, que dibuja `view/valencia/front.ts`, el color de cada edificio y las imágenes de ladrillo y de madera de `assets/map`, con su relieve.
 No usa Blender: solo numpy y Pillow.
 python3 -P scripts/blender/plaza.py assets/source/virgen assets/plaza.glb"""
 import json

@@ -1,9 +1,9 @@
 /** Piezas para levantar fachadas de piedra: paredes con huecos, arcos, molduras, columnas y torrecillas. Sin pantalla: se prueba en tests/. */
 import * as T from 'three';
-import { edgesOf } from '../sim/facade.ts';
-import type { Edge } from '../sim/facade.ts';
-import type { Vec } from '../sim/map.ts';
-import type { Solid } from '../sim/place.ts';
+import { edgesOf } from '../../sim/facade.ts';
+import type { Edge } from '../../sim/facade.ts';
+import type { Vec } from '../../sim/map.ts';
+import type { Solid } from '../../sim/place.ts';
 
 export type Spot = [number, number];
 /** Una pared: un punto de su pie y hacia dónde mira. `s` crece hacia la derecha de quien la mira, y `d` es lo que sobresale. */

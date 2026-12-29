@@ -4,9 +4,9 @@ import type { Arena, Vec } from '../sim/map.ts';
 import { VALENCIA } from '../sim/maps.ts';
 import type { MapName } from '../sim/maps.ts';
 import type { Kit } from './assets.ts';
-import { makeCity } from './city.ts';
-import { makeScene } from './scene.ts';
-import type { Spot } from './sound.ts';
+import { makeCity } from './valencia/city.ts';
+import { makeScene } from './hall/scene.ts';
+import type { Spot } from './sound/sound.ts';
 
 export interface Drawn {
   scene: T.Scene; frame(time: number, camera: T.Camera): void;

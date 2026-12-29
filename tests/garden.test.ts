@@ -9,7 +9,7 @@ import { BODY, TICK, blocked, makeBody, move } from '../sim/move.ts';
 import { makeNav, nearest, reach, survey } from '../sim/nav.ts';
 import { AWNING, SHADE, makePlace, plot, tablesOf } from '../sim/place.ts';
 import type { Place } from '../sim/place.ts';
-import { levelAt, matrixOf } from '../view/herd.ts';
+import { levelAt, matrixOf } from '../view/valencia/herd.ts';
 import { Vector3 } from 'three';
 
 const real = JSON.parse(readFileSync(join(import.meta.dirname, '../assets/valencia.json'), 'utf8')) as Place, arena = makePlace(real), yard = real.yard!, guards = real.guards!, of = (model: string) => yard.filter(p => p.model === model), nav = makeNav(arena);

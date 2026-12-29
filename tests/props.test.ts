@@ -5,10 +5,10 @@ import { join } from 'node:path';
 import * as T from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { makeArena } from '../sim/map.ts';
-import { makeAtlas } from '../view/atlas.ts';
-import { makeDressing, makeShell } from '../view/dressing.ts';
-import { fitCrate, fitDress, partsOf } from '../view/props.ts';
-import { shellMeshes } from '../view/shell.ts';
+import { makeAtlas } from '../view/hall/atlas.ts';
+import { makeDressing, makeShell } from '../view/hall/dressing.ts';
+import { fitCrate, fitDress, partsOf } from '../view/hall/props.ts';
+import { shellMeshes } from '../view/hall/shell.ts';
 
 const read = async (name: string): Promise<T.Group> => { const b = readFileSync(join(import.meta.dirname, `../assets/${name}.glb`)); return (await new GLTFLoader().parseAsync(b.buffer.slice(b.byteOffset, b.byteOffset + b.length) as ArrayBuffer, '')).scene; };
 const props = await read('props'), items = await read('items'), arena = makeArena();

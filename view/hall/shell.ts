@@ -2,10 +2,10 @@
 import * as T from 'three';
 import { clad, fitCrate } from './props.ts';
 import { roundOf, roundShape } from './round.ts';
-import type { Arena } from '../sim/map.ts';
+import type { Arena } from '../../sim/map.ts';
 import { makeAtlas } from './atlas.ts';
 import type { Shell, Skin } from './dressing.ts';
-import { ROOF } from './surface.ts';
+import { ROOF } from '../surface.ts';
 
 export const LIGHT_SIZE = 2048;
 /** Metros que cubre cada textura. */

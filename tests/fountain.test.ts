@@ -8,8 +8,8 @@ import type { Vec } from '../sim/map.ts';
 import { TICK, blocked, makeBody, move } from '../sim/move.ts';
 import { FOUNTAIN, levelAt, makePlace } from '../sim/place.ts';
 import type { Place } from '../sim/place.ts';
-import { markOn, middleOf } from '../view/fountain.ts';
-import { makeProbe } from '../view/relief.ts';
+import { markOn, middleOf } from '../view/valencia/fountain.ts';
+import { makeProbe } from '../view/valencia/relief.ts';
 
 const at = (file: string): string => join(import.meta.dirname, '../assets', file), real = JSON.parse(readFileSync(at('valencia.json'), 'utf8')) as Place, arena = makePlace(real), [cx, cz] = middleOf(real)!, /** El suelo de la plaza, hundido. */ low = levelAt(real, cx, cz);
 interface Gltf { nodes: { name: string; mesh?: number }[]; meshes: { primitives: { attributes: { POSITION: number }; indices: number }[] }[]; accessors: { bufferView: number; byteOffset?: number; count: number; componentType: number }[]; bufferViews: { byteOffset?: number }[] }

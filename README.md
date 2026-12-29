@@ -52,7 +52,7 @@ node scripts/matches.ts normal   # detrás, partidas, mapa y modo: veinte partid
 El menú, el marcador, los bots y las pruebas recorren estas listas. Si falta algo, lo dicen los tipos o `tests/lists.test.ts`.
 
 - **Modo:** una entrada en `LIST`, en `sim/modes.ts`. Obligatorio: título, texto y por qué se puntúa. Opcional: tiempo y puntos, arma con la que se aparece, qué objetos hay, si se vuelve tras caer, qué pasa con cada baja y cuándo acaba. Con dos o más, el menú enseña los botones para elegir. Aún no hay equipos ni zonas: un modo que los use necesita además reglas nuevas en `game.ts` y en `bot.ts`.
-- **Arma:** sus números y cómo la usan los bots, en `LIST` (`sim/weapons.ts`); cómo se ve y suena, en `LOOK` (`view/armoury.ts`); su modelo, en `guns.glb` (`scripts/blender/`), con los nodos que dice `Look`; y dónde aparece, en `makeItems` (`sim/items.ts`) para la nave y en `scripts/place.ts` para Valencia. Puede usar un sonido que ya haya; uno nuevo se apunta en `view/takes.ts` y en `NOISES` (`view/assets.ts`).
+- **Arma:** sus números y cómo la usan los bots, en `LIST` (`sim/weapons.ts`); cómo se ve y suena, en `LOOK` (`view/fight/armoury.ts`); su modelo, en `guns.glb` (`scripts/blender/`), con los nodos que dice `Look`; y dónde aparece, en `makeItems` (`sim/items.ts`) para la nave y en `scripts/place.ts` para Valencia. Puede usar un sonido que ya haya; uno nuevo se apunta en `view/sound/takes.ts` y en `NOISES` (`view/assets.ts`).
 - **Mapa:** su nombre y sus cajas, apariciones y objetos, en `LIST` (`sim/maps.ts`), y cómo se dibuja, en `DRAW` (`view/maps.ts`).
 
 Identificadores en inglés; pantalla y documentos en español.

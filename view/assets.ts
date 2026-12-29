@@ -76,10 +76,10 @@ import stepConcrete from '../assets/sound/step_concrete.wav';
 import stepMetal from '../assets/sound/step_metal.wav';
 import stepWood from '../assets/sound/step_wood.wav';
 import wood from '../assets/sound/wood.wav';
-import type { Skin } from './dressing.ts';
-import type { Sounds } from './sound.ts';
-import { TAKES } from './takes.ts';
-import type { Noise } from './takes.ts';
+import type { Skin } from './hall/dressing.ts';
+import type { Sounds } from './sound/sound.ts';
+import { TAKES } from './sound/takes.ts';
+import type { Noise } from './sound/takes.ts';
 
 /** Color, relieve y, en una sola imagen, sombra, brillo y metal. */
 export interface Sheets { map: T.Texture; normal: T.Texture; arm: T.Texture }

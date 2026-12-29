@@ -1,11 +1,11 @@
 /** Lo que hay en la calle. Los balcones se hacen con código; naranjos, setos, bancos, verjas, terrazas sueltas y contenedores son los modelos del usuario. */
 import * as T from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { BALCONY } from '../sim/facade.ts';
-import type { Opening } from '../sim/facade.ts';
-import { AWNING, SHADE, levelAt } from '../sim/place.ts';
-import type { Place, Prop } from '../sim/place.ts';
-import type { Kit } from './assets.ts';
+import { BALCONY } from '../../sim/facade.ts';
+import type { Opening } from '../../sim/facade.ts';
+import { AWNING, SHADE, levelAt } from '../../sim/place.ts';
+import type { Place, Prop } from '../../sim/place.ts';
+import type { Kit } from '../assets.ts';
 import { herd } from './herd.ts';
 import type { Stand, Step } from './herd.ts';
 

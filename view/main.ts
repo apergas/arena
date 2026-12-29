@@ -11,15 +11,15 @@ import { makeMatch, play } from '../sim/match.ts';
 import { BODY, TICK, makeBody } from '../sim/move.ts';
 import { isGun } from '../sim/weapons.ts';
 import { loadKit } from './assets.ts';
-import { makeBoard } from './board.ts';
-import { makeControls } from './controls.ts';
-import { $ } from './dom.ts';
-import { makeFight } from './fight.ts';
-import { makeHud } from './hud.ts';
-import { makeShelf } from './items.ts';
+import { makeBoard } from './screen/board.ts';
+import { makeControls } from './screen/controls.ts';
+import { $ } from './screen/dom.ts';
+import { makeFight } from './fight/fight.ts';
+import { makeHud } from './screen/hud.ts';
+import { makeShelf } from './fight/items.ts';
 import { DRAW } from './maps.ts';
-import { makeMenu } from './menu.ts';
-import { fill, hush, sound, wake } from './sound.ts';
+import { makeMenu } from './screen/menu.ts';
+import { fill, hush, sound, wake } from './sound/sound.ts';
 import { surfaceAt } from './surface.ts';
 
 /** Hasta que no está todo cargado no se puede jugar. */

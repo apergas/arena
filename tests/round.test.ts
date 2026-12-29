@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import * as T from 'three';
 import { makeArena } from '../sim/map.ts';
 import type { Vec } from '../sim/map.ts';
-import { roundOf, roundShape, settle } from '../view/round.ts';
+import { roundOf, roundShape, settle } from '../view/hall/round.ts';
 
 const arena = makeArena(), round = arena.boxes.flatMap(b => { const kind = roundOf(b, arena); return kind ? [{ b, kind }] : []; });
 test('hay pilares, bidones y cofres, y ninguno se sale de su caja', () => {

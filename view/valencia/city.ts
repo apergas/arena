@@ -1,13 +1,13 @@
 /** Dibuja un sitio real: suelo, casas, tejados, cielo y sol. */
 import * as T from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { edgesOf, facades, mix, seedOf } from '../sim/facade.ts';
-import type { Edge, Opening } from '../sim/facade.ts';
-import { wall } from '../sim/game.ts';
-import type { Arena, Vec } from '../sim/map.ts';
-import type { Place, Solid } from '../sim/place.ts';
-import { patches } from '../sim/place.ts';
-import type { Kit } from './assets.ts';
+import { edgesOf, facades, mix, seedOf } from '../../sim/facade.ts';
+import type { Edge, Opening } from '../../sim/facade.ts';
+import { wall } from '../../sim/game.ts';
+import type { Arena, Vec } from '../../sim/map.ts';
+import type { Place, Solid } from '../../sim/place.ts';
+import { patches } from '../../sim/place.ts';
+import type { Kit } from '../assets.ts';
 import { makeSettle, fences, raise } from './landmarks.ts';
 import { LEAF, booths, front, fronted, toneOf } from './front.ts';
 import { makeCarved, makeGround, makeLeaves } from './pictures.ts';

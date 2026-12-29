@@ -4,8 +4,8 @@ import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync
 import { tmpdir } from 'node:os';
 import { basename, extname, join, resolve } from 'node:path';
 import { chromium } from 'playwright';
-import { TAKES } from '../view/takes.ts';
-import type { Noise } from '../view/takes.ts';
+import { TAKES } from '../view/sound/takes.ts';
+import type { Noise } from '../view/sound/takes.ts';
 
 const source = resolve(process.argv[2] ?? 'assets/source'), out = resolve(process.argv[3] ?? 'assets/sound'), HZ = 44100;
 mkdirSync(out, { recursive: true });

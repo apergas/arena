@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { STRIDE, TOP_PACE, gait } from '../view/gait.ts';
+import { STRIDE, TOP_PACE, gait } from '../view/fight/gait.ts';
 
 const near = (a: number, b: number, e = 1e-6): void => assert.ok(Math.abs(a - b) < e, `${a} no es ${b}`);
 /** Lo que avanza el pie apoyado por segundo con esa mezcla. */

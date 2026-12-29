@@ -1,4 +1,4 @@
-# Botiquín y chaleco. Metros, z hacia arriba, centrados en el origen. view/items.ts pone el color de cada parte.
+# Botiquín y chaleco. Metros, z hacia arriba, centrados en el origen. view/fight/items.ts pone el color de cada parte.
 units("m")
 
 # Maletín rígido: dos medias cáscaras, junta, cantoneras, asa, cierres y la cruz en relieve por los dos lados.

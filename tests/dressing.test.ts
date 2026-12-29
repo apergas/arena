@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { makeArena } from '../sim/map.ts';
-import { makeDressing } from '../view/dressing.ts';
+import { makeDressing } from '../view/hall/dressing.ts';
 
 const arena = makeArena(), all = makeDressing(arena), OUT = .1 + 1e-6;
 test('ningún adorno sobresale más de 10 cm, salvo por encima de las paredes', () => {

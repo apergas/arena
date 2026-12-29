@@ -1,9 +1,9 @@
 /** Lo que salta con cada tiro y cada caída: humo, polvo, chispas, astillas, casquillos, cartuchos y agujeros. */
 import * as T from 'three';
-import { around, covers, exit } from '../sim/blocks.ts';
-import type { Block, Box, Vec } from '../sim/map.ts';
+import { around, covers, exit } from '../../sim/blocks.ts';
+import type { Block, Box, Vec } from '../../sim/map.ts';
 import { flame } from './hands.ts';
-import type { Surface } from './surface.ts';
+import type { Surface } from '../surface.ts';
 
 export interface Effects {
   muzzle(at: T.Vector3, dir: T.Vector3, mine: boolean): void; trace(from: T.Vector3, to: T.Vector3): void;

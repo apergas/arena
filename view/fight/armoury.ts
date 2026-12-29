@@ -1,7 +1,7 @@
 /** Cómo se ve, se mueve y suena cada arma. Lo que hace está en `WEAPONS`, en `sim/weapons.ts`. */
 import * as T from 'three';
-import type { Weapon } from '../sim/weapons.ts';
-import type { Noise } from './takes.ts';
+import type { Weapon } from '../../sim/weapons.ts';
+import type { Noise } from '../sound/takes.ts';
 
 const { max, sin, PI } = Math;
 export interface Look {
