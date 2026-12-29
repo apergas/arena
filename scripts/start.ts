@@ -1,8 +1,13 @@
 /** Lo que comparten los recorridos: pulsar Jugar en la portada y esperar a que el mapa esté cargado y el ratón cogido. */
 import type { Page } from 'playwright';
 
+/** Pasa la entrada, si está. */
+export const enter = async (page: Page): Promise<void> => {
+  if (await page.isVisible('#enter')) await page.click('#enter');
+};
 /** Da los segundos que ha tardado en poder jugarse. */
 export const start = async (page: Page): Promise<number> => {
+  await enter(page);
   const from = Date.now();
   await page.click('#play');
   await page.waitForFunction(

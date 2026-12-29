@@ -3,7 +3,7 @@ import { mkdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { chromium } from 'playwright';
-import { start } from './start.ts';
+import { enter, start } from './start.ts';
 
 const dir = process.argv[2] ?? 'dist/capturas';
 mkdirSync(dir, { recursive: true });
@@ -75,6 +75,15 @@ try {
         }),
       ms,
     );
+  // Al abrir solo está la entrada; con cualquier tecla salen el menú y la música.
+  await page.waitForSelector('#enter');
+  if (await page.isVisible('#menu')) fail('el menú sale antes de pulsar');
+  await page.screenshot({ path: join(dir, 'entrada.png') });
+  await page.keyboard.press('Escape');
+  if (!(await page.isVisible('#enter'))) fail('Esc pasa la entrada, y no deja sonar nada');
+  await page.keyboard.press('Enter');
+  if ((await page.isVisible('#enter')) || !(await page.isVisible('#play')) || (await page.isVisible('#load')))
+    fail('la entrada no lleva al menú');
   // La portada responde enseguida, con todas sus opciones.
   await page.click('[data-page=options]');
   if (!(await page.isVisible('#options'))) fail('la portada no responde');
@@ -113,6 +122,7 @@ try {
     fail('no se vuelve al menú a mitad de carga');
   // Si falta un recurso se dice, y al volver a intentarlo se puede jugar.
   await page.reload();
+  await enter(page);
   await page.evaluate(() => {
     const lost = document.getElementById('props.glb')!;
     lost.id = 'perdido';

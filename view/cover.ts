@@ -101,3 +101,15 @@ $('#load .home').addEventListener('click', home);
 addEventListener('keydown', e => {
   if (e.code === 'Escape' && document.body.classList.contains('loading')) home();
 });
+/** La entrada. El navegador no deja sonar nada hasta que se pulsa: así el menú y su música llegan a la vez. */
+const enter = $('#enter');
+enter.addEventListener('click', () => {
+  document.body.classList.remove('intro');
+  $('#play').focus({ focusVisible: false } as FocusOptions);
+});
+addEventListener('keydown', e => {
+  // Esc no le vale al navegador como pulsación, y las combinaciones, como la de recargar, son suyas.
+  if (!document.body.classList.contains('intro') || e.metaKey || e.ctrlKey || e.altKey || e.code === 'Escape') return;
+  e.preventDefault();
+  enter.click();
+});
