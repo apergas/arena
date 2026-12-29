@@ -1,84 +1,114 @@
 <!doctype html>
 <html lang="es">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width">
-<title>Arena</title>
-<style>/*CSS*/</style>
-</head>
-<body>
-<canvas id="screen"></canvas>
-<div id="cross"></div>
-<div id="speed"><b>0</b> km/h<i><u></u></i></div>
-<div id="mark"></div>
-<div id="from"></div>
-<div id="blood"></div>
-<div id="health"><b>100</b> vida<span></span></div>
-<div id="arms"><b>∞</b> <span>pistola</span><small></small></div>
-<div id="offer" role="status"></div>
-<div id="top"><div id="clock"></div><div id="score"></div></div>
-<div id="count"></div>
-<div id="take" role="status"></div>
-<div id="table"></div>
-<div id="feed" role="log"></div>
-<div id="dead"><b>Te han eliminado</b><span>Vuelves enseguida</span></div>
-<div id="end">
-  <main>
-    <h1 id="result"></h1>
-    <div id="final"></div>
-    <p id="aim"></p>
-    <button id="other">Otra partida</button>
-    <button id="change" class="plain">Cambiar mapa o dificultad</button>
-  </main>
-</div>
-<div id="menu">
-  <main>
-    <section id="home">
-      <h1 tabindex="-1">Arena</h1>
-      <button id="play" disabled>Cargando…</button>
-      <button id="leave" class="plain">Dejar esta partida</button>
-      <button class="plain" data-page="options">Opciones</button>
-      <p id="note" role="status"></p>
-      <p id="version"><!--VERSION--></p>
-    </section>
-    <section id="options" hidden>
-      <h1 tabindex="-1">Opciones</h1>
-      <button class="plain" data-page="controls">Controles</button>
-      <button class="plain" data-page="tuning">Otras opciones</button>
-      <fieldset id="map"><legend>Mapa</legend></fieldset>
-      <fieldset><legend>Dificultad de los bots <small>(se cambia entre partidas)</small></legend>
-        <label><input type="radio" name="level" value="easy">Fácil</label><label><input type="radio" name="level" value="normal">Normal</label><label><input type="radio" name="level" value="hard">Difícil</label><label><input type="radio" name="level" value="none">Sin bots</label>
-      </fieldset>
-      <fieldset id="mode"><legend>Modo de juego</legend>
-        <p id="goal"></p>
-      </fieldset>
-      <button class="back" data-page="home">Volver</button>
-      <p id="credit">Mapa de Valencia: datos de <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>, con licencia ODbL.</p>
-    </section>
-    <section id="controls" hidden>
-      <h1 tabindex="-1">Controles</h1>
-      <dl>
-        <dt>W A S D</dt><dd>Moverse</dd>
-        <dt>Ratón</dt><dd>Mirar</dd>
-        <dt>Clic</dt><dd>Disparar. Pulsando varias veces vas más rápido que manteniendo</dd>
-        <dt>Espacio</dt><dd>Saltar. Mantenlo pulsado para encadenar saltos y coger velocidad</dd>
-        <dt>Control o C</dt><dd>Agacharte, mientras lo mantienes: vas más despacio y las cajas bajas te cubren</dd>
-        <dt>Q o rueda</dt><dd>Alternar entre la pistola y la otra arma</dd>
-        <dt>E</dt><dd>Cambiar tu arma por la que tienes a los pies</dd>
-        <dt>Tab</dt><dd>Clasificación, mientras lo mantienes</dd>
-        <dt>Esc</dt><dd>Pausa</dd>
-      </dl>
-      <button class="back" data-page="options">Volver</button>
-    </section>
-    <section id="tuning" hidden>
-      <h1 tabindex="-1">Otras opciones</h1>
-      <label>Sensibilidad del ratón <output></output><input id="sens" type="range" min="0.2" max="12" step="0.1"></label>
-      <label>Campo de visión <output></output><input id="fov" type="range" min="80" max="120" step="1"></label>
-      <label>Volumen <output></output><input id="volume" type="range" min="0" max="100" step="1"></label>
-      <button class="back" data-page="options">Volver</button>
-    </section>
-  </main>
-</div>
-<script type="module">/*JS*/</script>
-</body>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>Arena</title>
+    <style>
+      /*CSS*/
+    </style>
+  </head>
+  <body>
+    <canvas id="screen"></canvas>
+    <div id="cross"></div>
+    <div id="speed">
+      <b>0</b> km/h<i><u></u></i>
+    </div>
+    <div id="mark"></div>
+    <div id="from"></div>
+    <div id="blood"></div>
+    <div id="health"><b>100</b> vida<span></span></div>
+    <div id="arms"><b>∞</b> <span>pistola</span><small></small></div>
+    <div id="offer" role="status"></div>
+    <div id="top">
+      <div id="clock"></div>
+      <div id="score"></div>
+    </div>
+    <div id="count"></div>
+    <div id="take" role="status"></div>
+    <div id="table"></div>
+    <div id="feed" role="log"></div>
+    <div id="dead"><b>Te han eliminado</b><span>Vuelves enseguida</span></div>
+    <div id="end">
+      <main>
+        <h1 id="result"></h1>
+        <div id="final"></div>
+        <p id="aim"></p>
+        <button id="other">Otra partida</button>
+        <button id="change" class="plain">Cambiar mapa o dificultad</button>
+      </main>
+    </div>
+    <div id="menu">
+      <main>
+        <section id="home">
+          <h1 tabindex="-1">Arena</h1>
+          <button id="play" disabled>Cargando…</button>
+          <button id="leave" class="plain">Dejar esta partida</button>
+          <button class="plain" data-page="options">Opciones</button>
+          <p id="note" role="status"></p>
+          <p id="version"><!--VERSION--></p>
+        </section>
+        <section id="options" hidden>
+          <h1 tabindex="-1">Opciones</h1>
+          <button class="plain" data-page="controls">Controles</button>
+          <button class="plain" data-page="tuning">Otras opciones</button>
+          <fieldset id="map"><legend>Mapa</legend></fieldset>
+          <fieldset>
+            <legend>Dificultad de los bots <small>(se cambia entre partidas)</small></legend>
+            <label><input type="radio" name="level" value="easy" />Fácil</label
+            ><label><input type="radio" name="level" value="normal" />Normal</label
+            ><label><input type="radio" name="level" value="hard" />Difícil</label
+            ><label><input type="radio" name="level" value="none" />Sin bots</label>
+          </fieldset>
+          <fieldset id="mode">
+            <legend>Modo de juego</legend>
+            <p id="goal"></p>
+          </fieldset>
+          <button class="back" data-page="home">Volver</button>
+          <p id="credit">
+            Mapa de Valencia: datos de
+            <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener"
+              >© OpenStreetMap contributors</a
+            >, con licencia ODbL.
+          </p>
+        </section>
+        <section id="controls" hidden>
+          <h1 tabindex="-1">Controles</h1>
+          <dl>
+            <dt>W A S D</dt>
+            <dd>Moverse</dd>
+            <dt>Ratón</dt>
+            <dd>Mirar</dd>
+            <dt>Clic</dt>
+            <dd>Disparar. Pulsando varias veces vas más rápido que manteniendo</dd>
+            <dt>Espacio</dt>
+            <dd>Saltar. Mantenlo pulsado para encadenar saltos y coger velocidad</dd>
+            <dt>Control o C</dt>
+            <dd>Agacharte, mientras lo mantienes: vas más despacio y las cajas bajas te cubren</dd>
+            <dt>Q o rueda</dt>
+            <dd>Alternar entre la pistola y la otra arma</dd>
+            <dt>E</dt>
+            <dd>Cambiar tu arma por la que tienes a los pies</dd>
+            <dt>Tab</dt>
+            <dd>Clasificación, mientras lo mantienes</dd>
+            <dt>Esc</dt>
+            <dd>Pausa</dd>
+          </dl>
+          <button class="back" data-page="options">Volver</button>
+        </section>
+        <section id="tuning" hidden>
+          <h1 tabindex="-1">Otras opciones</h1>
+          <label
+            >Sensibilidad del ratón <output></output><input id="sens" type="range" min="0.2" max="12" step="0.1"
+          /></label>
+          <label>Campo de visión <output></output><input id="fov" type="range" min="80" max="120" step="1" /></label>
+          <label>Volumen <output></output><input id="volume" type="range" min="0" max="100" step="1" /></label>
+          <button class="back" data-page="options">Volver</button>
+        </section>
+      </main>
+    </div>
+    <script type="module">
+      /*JS*/
+    </script>
+  </body>
 </html>

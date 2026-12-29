@@ -7,7 +7,11 @@ import { makePlace } from '../sim/place.ts';
 import type { Place } from '../sim/place.ts';
 
 // Se lee `valencia.json` sin pasar por `sim/maps.ts`, que ya necesita el fichero que se hace aquí.
-const root = join(import.meta.dirname, '../assets'), place = JSON.parse(readFileSync(join(root, 'valencia.json'), 'utf8')) as Place;
-const nav = makeNav(makePlace(place)), text = JSON.stringify(pack(nav));
+const root = join(import.meta.dirname, '../assets'),
+  place = JSON.parse(readFileSync(join(root, 'valencia.json'), 'utf8')) as Place;
+const nav = makeNav(makePlace(place)),
+  text = JSON.stringify(pack(nav));
 writeFileSync(join(root, 'paths.json'), `${text}\n`);
-console.log(`${nav.at.length} puntos, ${nav.links.flat().length} pasos, ${Math.round(text.length / 1024)} KB. Falta poner su huella en assets/LICENCIAS.md`);
+console.log(
+  `${nav.at.length} puntos, ${nav.links.flat().length} pasos, ${Math.round(text.length / 1024)} KB. Falta poner su huella en assets/LICENCIAS.md`,
+);

@@ -5,5 +5,14 @@ import { SKYLIGHTS, SUN, makeDressing, makeShell } from '../view/hall/dressing.t
 import { LIGHT_SIZE, shellMeshes } from '../view/hall/shell.ts';
 import { ROOF } from '../view/surface.ts';
 
-const arena = makeArena(), meshes = shellMeshes(arena, makeShell(arena)).map(({ skin, shape }) => ({ skin, at: [...shape.attributes.position!.array], uv: [...shape.attributes.uv1!.array], index: [...shape.index!.array] }));
-writeFileSync(process.argv[2]!, JSON.stringify({ size: LIGHT_SIZE, sun: SUN, roof: ROOF, skylights: SKYLIGHTS, meshes, dress: makeDressing(arena) }));
+const arena = makeArena(),
+  meshes = shellMeshes(arena, makeShell(arena)).map(({ skin, shape }) => ({
+    skin,
+    at: [...shape.attributes.position!.array],
+    uv: [...shape.attributes.uv1!.array],
+    index: [...shape.index!.array],
+  }));
+writeFileSync(
+  process.argv[2]!,
+  JSON.stringify({ size: LIGHT_SIZE, sun: SUN, roof: ROOF, skylights: SKYLIGHTS, meshes, dress: makeDressing(arena) }),
+);
