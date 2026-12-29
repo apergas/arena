@@ -5,6 +5,8 @@ Los originales se descargan en `assets/source/`, que no se guarda en git. Aquí 
 | Fichero | Hecho con | Autor | Licencia | Descargado | Huella |
 |---|---|---|---|---|---|
 | `squad.glb` | Tres personajes hechos por el usuario con otra IA, y esqueleto y movimientos de [Soldier](https://grab3d.com/models/characters/soldier/) y [Universal Animation Library, versión Standard](https://quaternius.itch.io/universal-animation-library), con `scripts/blender/squad.py` | Usuario, Grab3D y Quaternius | Propio y CC0 1.0 | 2026-12-28 | 553840613711364a |
+| `cover/hall.webp` | Imagen de la portada, hecha con el propio juego, con `scripts/covers.ts` | Proyecto Arena | Propio | 2026-12-29 | a0284f39cf4e9f85 |
+| `cover/valencia.webp` | Imagen de la portada, hecha con el propio juego, desde el mapa de Valencia, con `scripts/covers.ts` | Proyecto Arena | Propio (mapa: © OpenStreetMap contributors, ODbL) | 2026-12-29 | e6f2a3eb6db09af5 |
 | `street.glb` | Contenedores, terraza, bancos, pilares y verja, modelados por el usuario, con `scripts/blender/street.py` | Usuario | Propio | 2026-12-28 | f6696532f1db976a |
 | `plants.glb` | Naranjos, limonero, seto y rosal, modelados por el usuario, con `scripts/blender/plants.py` | Usuario | Propio | 2026-12-28 | 8778aa1cc9169d44 |
 | `hands.glb` | Pistola propia y brazos del mismo [Soldier](https://grab3d.com/models/characters/soldier/), con `scripts/blender/hands.py` | Proyecto Arena y Grab3D | Propio y CC0 1.0 | 2026-12-27 | ae1c82932336d2fc |

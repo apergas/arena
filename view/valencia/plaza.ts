@@ -2,7 +2,7 @@
 import * as T from 'three';
 import type { Vec } from '../../sim/map.ts';
 import type { Place } from '../../sim/place.ts';
-import type { Kit } from '../assets.ts';
+import type { CityKit } from '../assets.ts';
 import { makeProbe } from './relief.ts';
 
 /** `settle`: dónde se ve un tiro; nada, si ahí no se ve nada, y `undefined`, si no es de estos edificios. */
@@ -90,13 +90,13 @@ const MEAN = {
   losas: [0.51, 0.441, 0.32],
 } as const;
 export type Cover = (
-  s: Kit['maps']['ashlar'],
+  s: CityKit['maps']['ashlar'],
   metres: number,
   rough: number,
   relief: number,
   aged?: boolean,
 ) => T.MeshStandardMaterial;
-export const looks = (maps: Kit['maps'], cover: Cover, sky: T.Texture): Record<Stuff, T.Material> => {
+export const looks = (maps: CityKit['maps'], cover: Cover, sky: T.Texture): Record<Stuff, T.Material> => {
   const of = (
       name: keyof typeof MEAN,
       metres: number,

@@ -1,6 +1,5 @@
 /** El menú: sus páginas, lo que se elige en ellas y lo que se recuerda de una vez para otra. */
 import { SKILL } from '../../sim/bot.ts';
-import { MAPS } from '../../sim/maps.ts';
 import type { MapName } from '../../sim/maps.ts';
 import { rulesOf } from '../../sim/match.ts';
 import type { Rivals } from '../../sim/match.ts';
@@ -57,11 +56,18 @@ const SHOWN: Record<keyof Options, (v: number) => string> = {
   volume: v => `${v} %`,
 };
 
+/** Los que hay en el menú con ese nombre. Los mapas los pone `scripts/build.ts`: así el menú no carga con sus datos. */
+const radios = (name: string): HTMLInputElement[] => [...document.querySelectorAll<HTMLInputElement>(`[name=${name}]`)];
+
 /** `tune`: ha cambiado una barra. `choose`: otro mapa, otra dificultad u otro modo. `renew`: partida nueva, sin empezarla. */
 export const makeMenu = (on: { tune(): void; choose(): void; renew(): void; play(): void }): Menu => {
   const options: Options = { sens: saved('sens', 3.5), fov: saved('fov', 100), volume: saved('volume', 80) };
   let level = savedOne<Rivals>('level', { ...SKILL, none: null }, 'normal'),
-    map = savedOne<MapName>('map', MAPS, 'hall'),
+    map = savedOne<MapName>(
+      'map',
+      Object.fromEntries(radios('map').map(r => [r.value, r])) as Record<MapName, unknown>,
+      'hall',
+    ),
     mode = savedOne<ModeName>('mode', MODES, 'deathmatch');
 
   for (const k of ['sens', 'fov', 'volume'] as const) {
@@ -81,10 +87,11 @@ export const makeMenu = (on: { tune(): void; choose(): void; renew(): void; play
   }
   /** Una fila de botones redondos, de los que se elige uno. */
   const pick = (name: string, now: string, set: (value: string) => void): void => {
-    for (const r of document.querySelectorAll<HTMLInputElement>(`[name=${name}]`)) {
+    for (const r of radios(name)) {
       r.checked = r.value === now;
       r.addEventListener('change', () => {
         set(r.value);
+        tell();
         on.choose();
         save(name, r.value);
       });
@@ -105,14 +112,18 @@ export const makeMenu = (on: { tune(): void; choose(): void; renew(): void; play
     );
   const tell = (): void => {
     $('#goal').textContent = MODES[mode].text(rulesOf(MODES[mode]));
+    // Lo elegido, a la vista sin entrar en las opciones.
+    const title = (name: string, value: string): string =>
+      radios(name)
+        .find(r => r.value === value)!
+        .parentElement!.textContent.trim();
+    $('#pick').textContent = [title('map', map), MODES[mode].title, title('level', level)].join(' · ');
   };
   // Con un solo modo no hay nada que elegir: basta con lo que se lee.
-  offer('map', MAPS);
   if (Object.keys(MODES).length > 1) {
     offer('mode', MODES);
     $('#change').textContent = 'Cambiar mapa, dificultad o modo';
   }
-  tell();
   pick('level', level, v => {
     level = v as Rivals;
   });
@@ -121,8 +132,8 @@ export const makeMenu = (on: { tune(): void; choose(): void; renew(): void; play
   });
   pick('mode', mode, v => {
     mode = v as ModeName;
-    tell();
   });
+  tell();
 
   /** Las páginas: solo se ve una. Al volver, el foco va al botón por el que se entró. */
   const pages = [...document.querySelectorAll<HTMLElement>('#menu section')],
@@ -135,7 +146,8 @@ export const makeMenu = (on: { tune(): void; choose(): void; renew(): void; play
   for (const b of document.querySelectorAll<HTMLButtonElement>('[data-page]'))
     b.addEventListener('click', () => turn(b.dataset.page!));
   addEventListener('keydown', e => {
-    if (e.code === 'Escape' && !document.body.classList.contains('playing'))
+    const { classList } = document.body;
+    if (e.code === 'Escape' && !classList.contains('playing') && !classList.contains('loading'))
       open().querySelector<HTMLButtonElement>('.back')?.click();
   });
 
@@ -163,6 +175,7 @@ export const makeMenu = (on: { tune(): void; choose(): void; renew(): void; play
     },
     begun: yes => {
       document.body.classList.toggle('begun', yes);
+      if (yes) document.body.classList.remove('loading');
       if (!yes) document.body.classList.remove('over');
       document.querySelectorAll('fieldset').forEach(f => {
         f.disabled = yes;

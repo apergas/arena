@@ -1,20 +1,20 @@
 declare module '*.glb' {
-  const data: Uint8Array<ArrayBuffer>;
-  export default data;
+  const block: import('./blocks.ts').Block;
+  export default block;
 }
 declare module '*.jpg' {
-  const data: Uint8Array<ArrayBuffer>;
-  export default data;
+  const block: import('./blocks.ts').Block;
+  export default block;
 }
 declare module '*.hdr' {
-  const data: Uint8Array<ArrayBuffer>;
-  export default data;
+  const block: import('./blocks.ts').Block;
+  export default block;
 }
 declare module '*.wav' {
-  const data: Uint8Array<ArrayBuffer>;
-  export default data;
+  const block: import('./blocks.ts').Block;
+  export default block;
 }
 declare module '*.ogg' {
-  const data: Uint8Array<ArrayBuffer>;
-  export default data;
+  const block: import('./blocks.ts').Block;
+  export default block;
 }

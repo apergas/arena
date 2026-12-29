@@ -2,7 +2,7 @@
 import * as T from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Arena, Vec } from '../../sim/map.ts';
-import type { Kit } from '../assets.ts';
+import type { HallKit } from '../assets.ts';
 import { fitDress, partsOf } from './props.ts';
 import { SKYLIGHTS, SUN, makeDressing, makeShell } from './dressing.ts';
 import type { Dress, Skin } from './dressing.ts';
@@ -25,7 +25,7 @@ const FEEL: Record<Skin, { metal: number; rough: number; bump: number }> = {
 };
 
 /** Piel del mapa: la luz fija viene en la textura, y las manchas grandes, de aquí, para que no se note la repetición. */
-const makeSkin = (kit: Kit, name: Skin): T.MeshStandardMaterial => {
+const makeSkin = (kit: HallKit, name: Skin): T.MeshStandardMaterial => {
   const { map, arm } = kit.maps[name],
     boxy = name === 'container' || name === 'planks',
     /** Los pliegues del contenedor ya son malla: en su relieve solo quedan arañazos. */ normal =
@@ -206,7 +206,7 @@ const shapes = ({ min: [x0, y0, z0], max: [x1, y1, z1], skin }: Dress): T.Buffer
 
 export const makeScene = (
   arena: Arena,
-  kit: Kit,
+  kit: HallKit,
 ): { scene: T.Scene; frame: (time: number) => void; sunAt: (p: Vec) => number } => {
   const scene = new T.Scene();
   scene.background = new T.Color(0x9fb0c0);
