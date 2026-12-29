@@ -24,7 +24,7 @@ html, body { height: 100%; overflow: hidden; background: #aebccb; color: #f3f6fa
 #table { position: fixed; left: 50%; top: 50%; translate: -50% -50%; width: min(440px, 90vw); padding: 14px 20px; background: #101824e6; border-radius: 10px; visibility: hidden; } body.tab #table { visibility: visible; }
 table { width: 100%; border-collapse: collapse; font-size: 18px; font-variant-numeric: tabular-nums; } th { font-size: 13px; color: #a9b8c9; } :is(th, td) { padding: 6px 8px; text-align: right; } :is(th, td):nth-child(2) { width: 60%; text-align: left; font-weight: 700; } tr.me { background: #ffffff14; }
 #end { position: fixed; inset: 0; display: none; place-items: center; background: #101824a6; overflow: auto; } body.over #end { display: grid; } body.over #menu { display: none; }
-#aim { margin: 14px 0; color: #c5d0dd; } #goal { color: #c5d0dd; }
+#aim { margin: 14px 0; color: #c5d0dd; } #goal { color: #c5d0dd; flex-basis: 100%; }
 button.plain { margin-top: 10px; background: #2a3a50; color: #f3f6fa; } button.plain:hover { background: #35485f; } button:disabled { opacity: .55; cursor: default; }
 #leave { display: none; } body.begun #leave { display: block; } fieldset:disabled { opacity: .5; } small { color: #a9b8c9; }
 #feed { position: fixed; top: 20px; right: 24px; text-align: right; text-shadow: 0 1px 3px #000c; }
