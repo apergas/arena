@@ -1,7 +1,7 @@
 /** Une el menú, los controles, las reglas y el dibujo, y lleva el reloj del juego. */
 import * as T from 'three';
 import type { Vec } from '../sim/map.ts';
-import { MAPS } from '../sim/maps.ts';
+import { MAPS, navOf } from '../sim/maps.ts';
 import type { MapName } from '../sim/maps.ts';
 import { MODES } from '../sim/modes.ts';
 import { dropOf } from '../sim/game.ts';
@@ -9,18 +9,17 @@ import type { Fighter, Happening } from '../sim/game.ts';
 import { GIVES, makeItems, offer } from '../sim/items.ts';
 import { makeMatch, play } from '../sim/match.ts';
 import { BODY, TICK, makeBody } from '../sim/move.ts';
-import { makeNav } from '../sim/nav.ts';
 import { isGun } from '../sim/weapons.ts';
 import { loadKit } from './assets.ts';
-import { makeBoard } from './board.ts';
-import { makeControls } from './controls.ts';
-import { $ } from './dom.ts';
-import { makeFight } from './fight.ts';
-import { makeHud } from './hud.ts';
-import { makeShelf } from './items.ts';
+import { makeBoard } from './screen/board.ts';
+import { makeControls } from './screen/controls.ts';
+import { $ } from './screen/dom.ts';
+import { makeFight } from './fight/fight.ts';
+import { makeHud } from './screen/hud.ts';
+import { makeShelf } from './fight/items.ts';
 import { DRAW } from './maps.ts';
-import { makeMenu } from './menu.ts';
-import { fill, hush, sound, wake } from './sound.ts';
+import { makeMenu } from './screen/menu.ts';
+import { fill, hush, sound, wake } from './sound/sound.ts';
 import { surfaceAt } from './surface.ts';
 import { makeTarget } from './target.ts';
 
@@ -46,7 +45,7 @@ addEventListener('resize', resize); tune();
 const makeWorld = (name: MapName) => {
   const arena = MAPS[name].make(), { scene, frame, sunAt, settle, spot } = DRAW[name](arena, kit);
   if (name === 'hall') scene.add(makeTarget(arena.half));
-  return { name, arena, scene, frame, spot, nav: makeNav(arena), fight: makeFight(scene, camera, kit, arena, sunAt, settle), shelf: makeShelf(scene, makeItems(arena.items), kit) };
+  return { name, arena, scene, frame, spot, nav: navOf(name, arena), fight: makeFight(scene, camera, kit, arena, sunAt, settle), shelf: makeShelf(scene, makeItems(arena.items), kit) };
 };
 const worlds = new Map<MapName, ReturnType<typeof makeWorld>>(), enter = (name: MapName) => { let w = worlds.get(name); if (!w) worlds.set(name, w = makeWorld(name)); return w; };
 let world = enter(menu.map);

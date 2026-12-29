@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { makeArena } from '../sim/map.ts';
-import { makeAtlas } from '../view/atlas.ts';
+import { makeAtlas } from '../view/hall/atlas.ts';
 
 const { boxes } = makeArena(), SIZE = 2048, all = makeAtlas(boxes, SIZE);
 test('cada cara tiene su trozo, dentro y con dos píxeles de margen', () => {

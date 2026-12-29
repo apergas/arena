@@ -15,7 +15,7 @@ import { TICK } from '../sim/move.ts';
 import { makeNav, nearest, survey } from '../sim/nav.ts';
 import { WEAPONS, isGun, makeArms } from '../sim/weapons.ts';
 import type { Gun, Weapon } from '../sim/weapons.ts';
-import { LOOK } from '../view/armoury.ts';
+import { LOOK } from '../view/fight/armoury.ts';
 
 const weapons = Object.keys(WEAPONS) as Weapon[], guns = weapons.filter(isGun), hall = makeArena(), nav = makeNav(hall);
 /** Los nombres de los nodos de un `.glb`: van en su primer trozo, en JSON. */

@@ -1,10 +1,10 @@
 /** Dibuja botiquines, armadura y armas: flotan y giran, y dejan la base cuando faltan. */
 import * as T from 'three';
-import type { Aid, Item, ItemKind } from '../sim/items.ts';
-import { isGun } from '../sim/weapons.ts';
-import type { Kit } from './assets.ts';
+import type { Aid, Item, ItemKind } from '../../sim/items.ts';
+import { isGun } from '../../sim/weapons.ts';
+import type { Kit } from '../assets.ts';
 import { gunOf } from './hands.ts';
-import { partsOf } from './props.ts';
+import { partsOf } from '../hall/props.ts';
 
 const SIZE: Record<Aid, number> = { small: 1.05, big: 1.68, armour: 1.35 }, GLOW: Record<Aid, number> = { small: 0xff8a7a, big: 0xff4b3a, armour: 0x58a6ff }, /** El de todas las armas. */ GOLD = 0xffc53d;
 /** Color, brillo y metal de cada parte de `items.glb`. */

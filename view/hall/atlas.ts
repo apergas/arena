@@ -1,5 +1,5 @@
 /** Reparte las caras de las cajas en la textura de luz: a cada una, un trozo propio. */
-import type { Vec } from '../sim/map.ts';
+import type { Vec } from '../../sim/map.ts';
 
 /** Fracciones de 0 a 1. Caras en el orden de `BoxGeometry`: +x, -x, +y, -y, +z, -z. */
 export interface Patch { box: number; face: 0 | 1 | 2 | 3 | 4 | 5; u: number; v: number; w: number; h: number }

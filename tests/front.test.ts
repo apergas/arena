@@ -9,9 +9,9 @@ import type { Vec } from '../sim/map.ts';
 import { blocked } from '../sim/move.ts';
 import { makePlace, tablesOf } from '../sim/place.ts';
 import type { Place, Solid } from '../sim/place.ts';
-import { FOOD, WORDS, front, fronted, signs } from '../view/front.ts';
-import { makeSettle } from '../view/landmarks.ts';
-import { makeProbe } from '../view/relief.ts';
+import { FOOD, WORDS, front, fronted, signs } from '../view/valencia/front.ts';
+import { makeSettle } from '../view/valencia/landmarks.ts';
+import { makeProbe } from '../view/valencia/relief.ts';
 
 const real = JSON.parse(readFileSync(join(import.meta.dirname, '../assets/valencia.json'), 'utf8')) as Place, arena = makePlace(real), all = front(real), solid = all.flatMap(l => [...l.faces].filter(([skin]) => skin !== 'glass').map(([, g]) => g)), probe = makeProbe(solid);
 const spots: Vec[] = []; for (let x = -70; x <= 70; x += 7) for (let z = -70; z <= 70; z += 7) if (!blocked([x, .01, z], arena.boxes, arena.blocks)) spots.push([x, 0, z]);

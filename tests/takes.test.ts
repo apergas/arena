@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { makePicker } from '../view/takes.ts';
+import { makePicker } from '../view/sound/takes.ts';
 
 test('no repite la misma toma seguida, usa todas y no mezcla sonidos', () => {
   let s = 1; const pick = makePicker(() => (s = s * 16807 % 2147483647) / 2147483647), seen = new Set<number>(); let last = -1;

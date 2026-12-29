@@ -1,6 +1,6 @@
 /** Dibujos hechos con código al cargar: puertas, ventanas, hojas y el tinte del suelo. No pesan nada en el fichero. */
 import * as T from 'three';
-import type { Place } from '../sim/place.ts';
+import type { Place } from '../../sim/place.ts';
 import { WORDS } from './front.ts';
 import { CARVED } from './relief.ts';
 

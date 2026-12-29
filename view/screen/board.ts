@@ -1,6 +1,6 @@
 /** Reloj, marcador, clasificación y final. */
-import { accuracy, ranking } from '../sim/match.ts';
-import type { Match } from '../sim/match.ts';
+import { accuracy, ranking } from '../../sim/match.ts';
+import type { Match } from '../../sim/match.ts';
 import { $ } from './dom.ts';
 
 export const COLORS = ['#6db3f5', '#ff8a4f', '#bd8cff', '#4fd08d'];

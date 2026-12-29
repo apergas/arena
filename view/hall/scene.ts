@@ -1,14 +1,14 @@
 /** Dibuja la nave: la piel de cada caja, los adornos, las plataformas y la luz. */
 import * as T from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import type { Arena, Vec } from '../sim/map.ts';
-import type { Kit } from './assets.ts';
+import type { Arena, Vec } from '../../sim/map.ts';
+import type { Kit } from '../assets.ts';
 import { fitDress, partsOf } from './props.ts';
 import { SKYLIGHTS, SUN, makeDressing, makeShell } from './dressing.ts';
 import type { Dress, Skin } from './dressing.ts';
 import { shellMeshes } from './shell.ts';
 import { PILLAR, column } from './round.ts';
-import { ROOF } from './surface.ts';
+import { ROOF } from '../surface.ts';
 
 /** Fuerza del sol y luz que representa el blanco de `light.jpg`: iguales que en scripts/blender/light.py. */
 const SUNLIGHT = 5, WHITE = 2;

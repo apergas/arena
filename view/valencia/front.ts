@@ -1,10 +1,10 @@
 /** Las casas de la zona de juego, con relieve: huecos hundidos en la pared, marcos, cristales, escaparates con género y molduras. Sin pantalla: se prueba en tests/. */
 import type * as T from 'three';
-import { GROUND, edgesOf, facades, floorsOf, mix, seedOf } from '../sim/facade.ts';
-import type { Edge, Opening } from '../sim/facade.ts';
-import type { Vec } from '../sim/map.ts';
-import { tablesOf } from '../sim/place.ts';
-import type { Place, Solid, Stall } from '../sim/place.ts';
+import { GROUND, edgesOf, facades, floorsOf, mix, seedOf } from '../../sim/facade.ts';
+import type { Edge, Opening } from '../../sim/facade.ts';
+import type { Vec } from '../../sim/map.ts';
+import { tablesOf } from '../../sim/place.ts';
+import type { Place, Solid, Stall } from '../../sim/place.ts';
 import { arch, cornice, frameOf, hoop, makeClay, put, rect } from './relief.ts';
 import type { Clay, Frame, Look, Skin, Spot } from './relief.ts';
 

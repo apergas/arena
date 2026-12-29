@@ -12,9 +12,9 @@ import { levelAt, makePlace, tablesOf } from '../sim/place.ts';
 import type { Place } from '../sim/place.ts';
 import { edgesOf } from '../sim/facade.ts';
 import type { Solid } from '../sim/place.ts';
-import { FOOD, booths, front, fronted, signs, stalls } from '../view/front.ts';
-import { raise } from '../view/landmarks.ts';
-import { makeProbe } from '../view/relief.ts';
+import { FOOD, booths, front, fronted, signs, stalls } from '../view/valencia/front.ts';
+import { raise } from '../view/valencia/landmarks.ts';
+import { makeProbe } from '../view/valencia/relief.ts';
 
 const at = (file: string): string => join(import.meta.dirname, '../assets', file), real = JSON.parse(readFileSync(at('valencia.json'), 'utf8')) as Place, arena = makePlace(real), shells = real.shells ?? [];
 interface Gltf { meshes: { name: string; primitives: { attributes: { POSITION: number }; indices: number }[] }[]; accessors: { bufferView: number; count: number }[]; bufferViews: { byteOffset?: number; byteStride?: number }[] }

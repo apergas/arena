@@ -1,8 +1,8 @@
 /** La fuente del Turia: el modelo del usuario, ya aligerado (`scripts/blender/fountain.py`), con el agua en marcha. El agua que cae baja por su dibujo, las láminas ondean, la espuma hierve y cada chorro levanta ondas. */
 import * as T from 'three';
-import type { Vec } from '../sim/map.ts';
-import { FOUNTAIN, levelAt } from '../sim/place.ts';
-import type { Place } from '../sim/place.ts';
+import type { Vec } from '../../sim/map.ts';
+import { FOUNTAIN, levelAt } from '../../sim/place.ts';
+import type { Place } from '../../sim/place.ts';
 import { makeProbe } from './relief.ts';
 
 const BRONZE = ['Bronce', 'Cobre'], SOLID = [...BRONZE, 'Marmol', 'Vetas', 'Piedra'], WAVES = 3;

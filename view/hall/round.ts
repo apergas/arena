@@ -2,8 +2,8 @@
 import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import type { Arena, Box, Vec } from '../sim/map.ts';
-import { crateOf } from './surface.ts';
+import type { Arena, Box, Vec } from '../../sim/map.ts';
+import { crateOf } from '../surface.ts';
 
 type Block = { min: Vec; max: Vec };
 /** Radio de las esquinas de un pilar y de los cantos de un cofre: entre la caja y lo dibujado quedan menos de 10 cm, salvo en los picos del cofre. */

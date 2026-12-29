@@ -1,7 +1,7 @@
 /** Lo que viste el mapa sin contar para las reglas: piel de cada caja, techo, vigas, tubos, focos y cantos. */
-import { ROOF, crateOf } from './surface.ts';
+import { ROOF, crateOf } from '../surface.ts';
 import { roundOf } from './round.ts';
-import type { Arena, Box, Vec } from '../sim/map.ts';
+import type { Arena, Box, Vec } from '../../sim/map.ts';
 
 export type Skin = 'floor' | 'wall' | 'sheet' | 'plate' | 'paint' | 'container' | 'planks';
 export interface Shell { min: Vec; max: Vec; skin: Skin }

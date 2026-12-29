@@ -1,9 +1,9 @@
 /** Lo que se ve de uno mismo: los brazos y el arma. Se dibujan encima de lo demás, para no atravesar paredes. */
 import * as T from 'three';
-import { SWAP, eachWeapon } from '../sim/weapons.ts';
-import type { Arms, Weapon } from '../sim/weapons.ts';
+import { SWAP, eachWeapon } from '../../sim/weapons.ts';
+import type { Arms, Weapon } from '../../sim/weapons.ts';
 import { LOOK } from './armoury.ts';
-import type { Kit } from './assets.ts';
+import type { Kit } from '../assets.ts';
 
 export interface Hands {
   frame(dt: number, yaw: number, pitch: number, speed: number, ground: boolean, dip: number, lit: number): void;

@@ -1,6 +1,6 @@
 /** Teclado y ratón: hacia dónde mira el jugador y lo que quiere hacer en cada paso. */
-import type { Intent } from '../sim/game.ts';
-import { TICK } from '../sim/move.ts';
+import type { Intent } from '../../sim/game.ts';
+import { TICK } from '../../sim/move.ts';
 
 export interface Controls {
   readonly yaw: number; readonly pitch: number; /** Con el ratón cogido. */ readonly playing: boolean;

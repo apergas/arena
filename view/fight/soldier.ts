@@ -1,13 +1,13 @@
 /** Un soldado: las piernas siguen lo que se mueve y el torso, lo que apunta. */
 import * as T from 'three';
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
-import { BIG } from '../sim/game.ts';
-import type { Fighter } from '../sim/game.ts';
-import type { Vec } from '../sim/map.ts';
-import type { Kit } from './assets.ts';
+import { BIG } from '../../sim/game.ts';
+import type { Fighter } from '../../sim/game.ts';
+import type { Vec } from '../../sim/map.ts';
+import type { Kit } from '../assets.ts';
 import { gunOf, spotOf } from './hands.ts';
-import { eachWeapon } from '../sim/weapons.ts';
-import type { Weapon } from '../sim/weapons.ts';
+import { eachWeapon } from '../../sim/weapons.ts';
+import type { Weapon } from '../../sim/weapons.ts';
 import { gait } from './gait.ts';
 
 export interface Soldier {

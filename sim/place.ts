@@ -6,7 +6,7 @@ import type { Arena, Block, Kind, Spawn, Vec } from './map.ts';
 
 type Ring = [number, number][];
 /** Un cuerpo con su planta: contorno y patios. `play` dice si está en la zona de juego o solo se ve. */
-export interface Solid { rings: Ring[]; low: number; high: number; kind: Kind; walk: boolean; play: boolean; /** Un monumento: sin ventanas ni balcones de casa. */ plain?: true; /** El color de una casa que se ha visto en foto. Esas llevan balcón en todas las plantas. */ tone?: number; /** El color del edificio nuevo que tiene pegado. A diferencia de `tone`, no cambia sus balcones. */ paint?: number; /** En un edificio hecho de varias partes, el número que comparten todas: así salen del mismo color. */ home?: number; /** Qué parte de un monumento es: la dibuja `view/landmarks.ts`. */ mark?: Mark }
+export interface Solid { rings: Ring[]; low: number; high: number; kind: Kind; walk: boolean; play: boolean; /** Un monumento: sin ventanas ni balcones de casa. */ plain?: true; /** El color de una casa que se ha visto en foto. Esas llevan balcón en todas las plantas. */ tone?: number; /** El color del edificio nuevo que tiene pegado. A diferencia de `tone`, no cambia sus balcones. */ paint?: number; /** En un edificio hecho de varias partes, el número que comparten todas: así salen del mismo color. */ home?: number; /** Qué parte de un monumento es: la dibuja `view/valencia/landmarks.ts`. */ mark?: Mark }
 export type Mark = 'girola' | 'portal' | 'cimborrio' | 'turret' | 'micalet' | 'basilica' | 'drum' | 'dome' | 'lantern' | 'tower' | 'palace' | 'basin' | 'plinth';
 /** Un banco, una mesa con sus dos sillas y su sombrilla (las terrazas de la plaza van aparte, en `yard`), uno de los cuatro contenedores, un toldo o una de las ocho acequias de la fuente. `yaw` gira su lado largo; el frente mira hacia +z. `style`: mármol y trenzado, o teca. `wide`: lo que ocupa un toldo. */
 export interface Prop { kind: 'bench' | 'table' | 'organic' | 'plastic' | 'paper' | 'glass' | 'awning' | 'girl'; at: [number, number]; yaw: number; style?: 0 | 1; wide?: number }
@@ -17,7 +17,7 @@ export interface Guard { rings: Ring[]; low: number; high: number; kind: Kind; w
 /** Lo que choca de un modelo: su contorno entre dos alturas. */
 export interface Shell { zone: Zone; rings: Ring[]; low: number; high: number; kind: Kind; walk: boolean }
 export type Zone = 'cathedral' | 'cimborrio' | 'micalet' | 'basilica' | 'vestuari' | 'west' | 'north' | 'almoina' | 'garden' | 'choir' | 'street' | 'chapels' | 'houses' | 'reina';
-/** Un local de los edificios del modelo: el pie de su hueco y hacia dónde mira. `sign`: dónde va el rótulo, y cuánto sobresale: en la cartela o en el faldón del toldo. No choca con nada: lo dibuja `view/front.ts`. */
+/** Un local de los edificios del modelo: el pie de su hueco y hacia dónde mira. `sign`: dónde va el rótulo, y cuánto sobresale: en la cartela o en el faldón del toldo. No choca con nada: lo dibuja `view/valencia/front.ts`. */
 export interface Stall { at: [number, number]; out: [number, number]; w: number; h: number; sign: { d: number; y: number; h: number } }
 export interface Pole { at: [number, number]; kind: 'tree' }
 export interface Place {

@@ -1,10 +1,10 @@
 /** Lo que se ve encima del juego: velocidad, vida, arma, avisos y golpes. El reloj y la clasificación van en `board.ts`. */
-import type { Fighter } from '../sim/game.ts';
-import { GIVES } from '../sim/items.ts';
-import type { Item, ItemKind } from '../sim/items.ts';
-import { MAX } from '../sim/move.ts';
-import { WEAPONS, isGun } from '../sim/weapons.ts';
-import { LOOK } from './armoury.ts';
+import type { Fighter } from '../../sim/game.ts';
+import { GIVES } from '../../sim/items.ts';
+import type { Item, ItemKind } from '../../sim/items.ts';
+import { MAX } from '../../sim/move.ts';
+import { WEAPONS, isGun } from '../../sim/weapons.ts';
+import { LOOK } from '../fight/armoury.ts';
 import { $ } from './dom.ts';
 
 /** Un arma puede no gastarse, según el modo. */

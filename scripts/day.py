@@ -5,7 +5,7 @@ import numpy as np
 from PIL import Image
 
 SRC, OUT = sys.argv[1:]
-# Hacia dónde está el sol, igual que SUN en view/city.ts: x al este, z al sur.
+# Hacia dónde está el sol, igual que SUN en view/valencia/city.ts: x al este, z al sur.
 SUN = (-.545, .743, .388)
 
 raw = open(SRC, 'rb').read()
