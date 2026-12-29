@@ -37,7 +37,7 @@ export interface Yard { spots: Piece[]; guards: Guard[]; sand: Ring[]; road: Rin
 /** Dentro de este rectángulo, los árboles, los bancos, los setos y las vallas bajas son los del modelo: fuera los del mapa. `palau`: un punto de su jardín. */
 const YARD = { x: [-80, 57], z: [-56, 150], palau: [-55, -32] } as const;
 /** Lo que el modelo del usuario hace entero: de esto no queda nada, aunque asome. */
-const REPLACED: Mark[] = ['girola', 'portal', 'lintel', 'cimborrio', 'micalet', 'basilica', 'drum', 'dome', 'lantern'];
+const REPLACED: Mark[] = ['girola', 'portal', 'cimborrio', 'micalet', 'basilica', 'drum', 'dome', 'lantern'];
 /** Hasta dónde se amplía el juego: por el este, para que quepa entera l'Almoina, y por el sur, por la calle del Micalet hasta la plaza de la Reina. */
 const ANNEX: Patch[] = [{ x: [75, 88], z: [-9, 27.5] }, { x: [-75, -10], z: [75, 143] }];
 /** Delante de la última casa del carrer de Sant Calze, la del mapa sale tres metros más que la del modelo: se le quita ese trozo. */

@@ -84,7 +84,9 @@ try {
   if (!await shown('#end') || !(await page.textContent('#end'))?.includes('Has ganado')) fail('no sale el final'); await shot('final');
   await page.waitForTimeout(1100); await page.click('#other'); await page.waitForTimeout(500); if (!await page.evaluate(() => { const { arena: g } = window as unknown as { arena: Hook }; return document.body.classList.contains('playing') && g.match.phase === 'ready' && g.me.kills === 0; })) fail('«Otra partida» no empieza de cero');
   // Difícil: se deja la partida, se elige en el menú y un bot ataca.
-  await page.evaluate(() => document.exitPointerLock()); await page.waitForTimeout(1400); await page.click('#leave'); await page.click('text=Difícil'); await shot('menu'); await page.click('#play'); await page.waitForTimeout(3400); await shot('partida');
+  await page.evaluate(() => document.exitPointerLock()); await page.waitForTimeout(1400); await page.click('#leave'); await page.click('[data-page=options]'); await page.click('text=Difícil'); await shot('menu-opciones');
+  for (const [name, holds] of [['controls', 'dl'], ['tuning', '#sens']] as const) { await page.click(`[data-page=${name}]`); if (!await shown(holds) || await shown('#options')) fail(`no se abre la página ${name}`); await shot(`menu-${name}`); await page.keyboard.press('Escape'); if (!await shown('#options')) fail(`no se vuelve de ${name}`); }
+  await page.click('#options .back'); if (!await shown('#play') || await shown('#options')) fail('no se vuelve al menú'); await shot('menu'); await page.click('#play'); await page.waitForTimeout(3400); await shot('partida');
   await page.evaluate(() => { const g = (window as unknown as { arena: Hook }).arena, it = g.game.fighters[1]!; it.body.pos.splice(0, 3, 0, 3.01, -8); it.look = Math.PI; it.dead = 0; g.me.health = 100; g.me.dead = 0; });
   await go([0, 3.01, 4], 0, 0); let hurt = 0; for (let k = 0; k < 60 && !hurt; k++) { await page.waitForTimeout(100); if ((await see()).health < 100) { hurt = 1; await shot('herido'); } } if (!hurt) fail('el bot no acierta en seis segundos a quien se queda quieto');
   // Con los tres rivales a la vista.
@@ -97,7 +99,7 @@ try {
   console.log(`${busy.toFixed(0)} con los cuatro disparando`); if (busy < 55) fail('los disparos lo hacen ir lento'); if (voices > 24) fail(`${voices} sonidos a la vez`);
   await page.evaluate(() => document.exitPointerLock()); await page.waitForTimeout(200); if (await page.evaluate(() => document.body.classList.contains('playing'))) fail('no se pausa');
   // Con el volumen a cero no suena nada, y se recuerda al recargar.
-  await page.locator('#volume').fill('0'); await page.waitForTimeout(1300); await page.click('#play'); await page.waitForTimeout(500); await page.mouse.down(); await page.waitForTimeout(30); await page.mouse.up(); const mute = await hear(300); if (mute > 1e-6) fail(`a cero suena a ${mute}`);
+  await page.click('[data-page=options]'); await page.click('[data-page=tuning]'); await page.locator('#volume').fill('0'); await page.click('#tuning .back'); await page.click('#options .back'); await page.waitForTimeout(1300); await page.click('#play'); await page.waitForTimeout(500); await page.mouse.down(); await page.waitForTimeout(30); await page.mouse.up(); const mute = await hear(300); if (mute > 1e-6) fail(`a cero suena a ${mute}`);
   await page.reload(); await page.waitForSelector('#play:enabled'); if (await page.inputValue('#volume') !== '0') fail('el volumen no se guarda');
   console.log(`ambiente ${calmly.toFixed(3)} · disparos ${bangs.map(v => v.toFixed(2)).join(', ')} · ${voices} a la vez como mucho · a cero ${mute.toFixed(3)}`);
 } finally { await browser.close(); }
