@@ -1,27 +1,24 @@
 /** Une el menú, los controles, las reglas y el dibujo, y lleva el reloj del juego. */
 import * as T from 'three';
-import valencia from '../assets/valencia.json' with { type: 'json' };
-import { makeArena } from '../sim/map.ts';
 import type { Vec } from '../sim/map.ts';
+import { MAPS } from '../sim/maps.ts';
+import type { MapName } from '../sim/maps.ts';
+import { MODES } from '../sim/modes.ts';
 import type { Fighter, Happening } from '../sim/game.ts';
 import { GIVES, makeItems, offer } from '../sim/items.ts';
 import { makeMatch, play } from '../sim/match.ts';
 import { BODY, TICK, makeBody } from '../sim/move.ts';
 import { makeNav } from '../sim/nav.ts';
-import { makePlace } from '../sim/place.ts';
-import type { Place } from '../sim/place.ts';
 import { isGun } from '../sim/weapons.ts';
 import { loadKit } from './assets.ts';
 import { makeBoard } from './board.ts';
-import { makeCity } from './city.ts';
 import { makeControls } from './controls.ts';
 import { $ } from './dom.ts';
 import { makeFight } from './fight.ts';
 import { makeHud } from './hud.ts';
 import { makeShelf } from './items.ts';
+import { DRAW } from './maps.ts';
 import { makeMenu } from './menu.ts';
-import type { MapName } from './menu.ts';
-import { makeScene } from './scene.ts';
 import { fill, hush, sound, wake } from './sound.ts';
 import { surfaceAt } from './surface.ts';
 
@@ -45,14 +42,13 @@ addEventListener('resize', resize); tune();
 
 /** Cada mapa, con su escena y sus caminos. Se hace la primera vez que se elige. */
 const makeWorld = (name: MapName) => {
-  const place = valencia as unknown as Place, arena = name === 'hall' ? makeArena() : makePlace(place), { scene, frame, sunAt, settle } = name === 'hall' ? { ...makeScene(arena, kit), settle: undefined } : makeCity(place, arena, kit);
-  return { name, arena, scene, frame, nav: makeNav(arena), fight: makeFight(scene, camera, kit, arena, sunAt, settle), shelf: makeShelf(scene, makeItems(arena.items), kit) };
+  const arena = MAPS[name].make(), { scene, frame, sunAt, settle, spot } = DRAW[name](arena, kit);
+  return { name, arena, scene, frame, spot, nav: makeNav(arena), fight: makeFight(scene, camera, kit, arena, sunAt, settle), shelf: makeShelf(scene, makeItems(arena.items), kit) };
 };
 const worlds = new Map<MapName, ReturnType<typeof makeWorld>>(), enter = (name: MapName) => { let w = worlds.get(name); if (!w) worlds.set(name, w = makeWorld(name)); return w; };
 let world = enter(menu.map);
-const start = () => makeMatch(world.arena, world.nav, menu.level, (Math.random() * 2 ** 31) | 0);
-/** El fondo de cada sitio. En Valencia, el agua suena donde está la fuente. */
-const listen = (): void => { const w = (valencia as unknown as Place).areas.find(a => a.kind === 'water')?.rings[0]; sound.move(world.name === 'valencia' && w ? { water: [w.reduce((s, p) => s + p[0], 0) / w.length, 1, w.reduce((s, p) => s + p[1], 0) / w.length] } : null); }; listen();
+const start = () => makeMatch(world.arena, world.nav, menu.level, (Math.random() * 2 ** 31) | 0, 'Tú', MODES[menu.mode]);
+const listen = (): void => sound.move(world.spot); listen();
 let match = start(), game = match.game, me = game.fighters[0]!;
 let last = 0, debt = 0, eye = me.body.pos[1], dip = 0, time = 0, frames = 0; controls.face(me.look);
 /** Prepara una partida nueva, sin empezarla. */

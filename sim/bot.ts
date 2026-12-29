@@ -20,8 +20,6 @@ export const SKILL: Record<Level, { react: number; miss: number; pace: number; t
 const VIEW = 1.05, HEARING = 32, MEMORY = 6;
 /** Con menos vida que HUNGRY busca un botiquín si está a solas; con menos que WEAK, aunque esté peleando. */
 const HUNGRY = 60, WEAK = 35, FORGET = 10;
-/** La escopeta se empuña a menos de CLOSE metros y se guarda a más de WIDE. */
-const CLOSE = 8, WIDE = 10;
 
 export interface Mind { level: Level; path: Link[]; plan: number; /** Tiempo viendo sin parar al rival. */ seen: number; /** Dónde cree que está, y desde hace cuánto. */ last: Vec | null; age: number; off: [number, number]; aim: [number, number]; shift: number; side: number; swap: number; jump: number; rest: number; slow: number; /** Por qué lado sale cuando se engancha en la calle; 0, por el centro de su punto. */ dodge: -1 | 0 | 1; /** Lo que lleva con el paso actual. */ spent: number; /** Con quién pelea. */ foe: number | null; /** Objeto al que va; -1 si a ninguno. */ fetch: number; /** Objetos que encontró vacíos, y cuánto falta para volver a probar. */ gone: Map<number, number>; pick: number; /** Tiros que le quedan a la ráfaga. */ burst: number }
 export const makeMind = (level: Level): Mind => ({ level, path: [], plan: 0, seen: 0, last: null, age: 99, off: [0, 0], aim: [0, 0], shift: 0, side: 1, swap: 0, jump: 0, rest: 0, slow: 0, dodge: 0, spent: 0, foe: null, fetch: -1, gone: new Map(), pick: 0, burst: 0 });
@@ -60,15 +58,15 @@ export const think = (g: Game, me: Fighter): Intent => {
   if (me.health < (foe ? WEAK : HUNGRY) && m.pick <= 0 && (m.fetch < 0 || !heals(g.items[m.fetch]!.kind))) { const k = choose(g, me, heals); m.pick = .5; if (k >= 0) { m.fetch = k; m.path = []; } }
   const flee = foe !== null && me.health < WEAK && m.fetch >= 0;
 
-  // Qué empuña: la ametralladora siempre; la escopeta, de cerca. Entre las dos distancias sigue con lo que lleve.
-  const { arms } = me, held = arms.gun === 'shotgun' ? !foe ? arms.held : dist < CLOSE ? 'shotgun' : dist > WIDE ? 'pistol' : arms.held : arms.gun ?? 'pistol', swap = held !== arms.held && !arms.busy;
+  // Qué empuña: lo que haya cogido; si es de cerca, solo de cerca, y entre las dos distancias sigue con lo que lleve.
+  const { arms } = me, close = arms.gun && WEAPONS[arms.gun].bots.close, held = close ? !foe ? arms.held : dist < close[0] ? arms.gun! : dist > close[1] ? 'pistol' : arms.held : arms.gun ?? 'pistol', swap = held !== arms.held && !arms.busy;
 
   // Por dónde va: de lado mientras pelea; si no, a donde lo vio u oyó, o de ronda.
   let x = 0, z = 0, jump = m.jump > 0, pace = foe && !flee ? skill.fight : skill.run;
   if (foe && !flee) {
     m.path = []; m.plan = 0; m.swap -= TICK; m.slow = m.side && Math.hypot(me.body.vel[0], me.body.vel[2]) < 2.5 * pace ? m.slow + TICK : 0;
     if (m.swap <= 0 || m.slow > .25) { m.side = m.slow > .25 ? -m.side : random(g) < skill.still ? 0 : m.side ? random(g) < .7 ? -m.side : m.side : random(g) < .5 ? 1 : -1; m.swap = skill.swap * (.6 + random(g) * 1.2); m.slow = 0; if (random(g) < skill.hop) m.jump = .1; }
-    const dx = (foe.body.pos[0] - p[0]) / dist, dz = (foe.body.pos[2] - p[2]) / dist, short = arms.held === 'shotgun', near = dist > (short ? 5 : 14) ? .9 : dist < (short ? 2.5 : 6) ? -.8 : 0; x = -dz * m.side + dx * near; z = dx * m.side + dz * near;
+    const dx = (foe.body.pos[0] - p[0]) / dist, dz = (foe.body.pos[2] - p[2]) / dist, [least, most] = WEAPONS[arms.held].bots.stand, near = dist > most ? .9 : dist < least ? -.8 : 0; x = -dz * m.side + dx * near; z = dx * m.side + dz * near;
   } else {
     m.plan -= TICK;
     if (!m.path.length || m.plan <= 0) {
@@ -114,7 +112,7 @@ export const think = (g: Game, me: Fighter): Intent => {
   const lag = Math.hypot(wrap(look - me.look), pitch - me.pitch), top = skill.turn * TICK, ease = (d: number): number => Math.max(-top, Math.min(top, d * 14 * TICK));
   const turned = me.look + ease(wrap(look + (foe ? m.off[0] : 0) - me.look)), raised = me.pitch + ease(pitch + (foe ? m.off[1] : 0) - me.pitch);
   const fire = foe !== null && m.seen > skill.react && m.rest <= 0 && !swap && !arms.busy && arms.since >= WEAPONS[arms.last].tap && lag < .12 + skill.miss * 2;
-  // Con la ametralladora, ráfagas de 4 a 8; entre ellas espera lo que con la pistola entre tiros.
-  if (fire) { if (arms.held === 'smg') { if (m.burst <= 0) m.burst = 4 + Math.floor(random(g) * 5); m.burst--; } else m.burst = 0; m.rest = m.burst > 0 ? 0 : skill.pace * (.75 + random(g) * .6); }
+  // Con las de ráfaga, entre una y otra espera lo que con la pistola entre tiros.
+  if (fire) { const burst = WEAPONS[arms.held].bots.burst; if (burst) { if (m.burst <= 0) m.burst = burst[0] + Math.floor(random(g) * (burst[1] - burst[0] + 1)); m.burst--; } else m.burst = 0; m.rest = m.burst > 0 ? 0 : skill.pace * (.75 + random(g) * .6); }
   return { forward: x || z ? 1 : 0, side: 0, jump, pace, yaw: Math.atan2(-x, -z), look: wrap(turned), pitch: raised, hold: false, tap: fire, swap };
 };

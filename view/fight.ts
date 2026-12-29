@@ -3,6 +3,8 @@ import * as T from 'three';
 import { facing } from '../sim/game.ts';
 import type { Fighter, Happening } from '../sim/game.ts';
 import type { Arena, Vec } from '../sim/map.ts';
+import type { Weapon } from '../sim/weapons.ts';
+import { LOOK } from './armoury.ts';
 import type { Kit } from './assets.ts';
 import { makeEffects } from './effects.ts';
 import { makeHands } from './hands.ts';
@@ -18,8 +20,8 @@ export const makeFight = (scene: T.Scene, camera: T.PerspectiveCamera, kit: Kit,
   /** Dos cuerpos por rival: mientras uno sigue en el suelo, el otro ya ha vuelto. */
   const squad = new Map<number, { pair: [Soldier, Soldier]; on: 0 | 1; gone: [number, number]; fall: number }>();
   const crew = (id: number) => { let c = squad.get(id); if (!c) { const pair: [Soldier, Soldier] = [makeSoldier(kit, LOOKS[id % LOOKS.length]!), makeSoldier(kit, LOOKS[id % LOOKS.length]!)]; for (const s of pair) { s.root.visible = false; scene.add(s.root); } squad.set(id, c = { pair, on: 0, gone: [0, 0], fall: 0 }); } return c; };
-  /** Cartuchos por salir: la escopeta los echa al bombear, no al disparar. */
-  let hulls: { who: number; wait: number }[] = []; const PUMP = .35;
+  /** Cartuchos por salir: las que se bombean los echan entonces, no al disparar. */
+  let hulls: { who: number; weapon: Weapon; wait: number }[] = [];
   const a = new T.Vector3(), b = new T.Vector3(), dir = new T.Vector3(), side = new T.Vector3(), vel = new T.Vector3(); let sun = 1, look = 0;
 
   /** Hacia la derecha de quien dispara, y algo hacia arriba. Usa `dir` y `side`. */
@@ -44,7 +46,7 @@ export const makeFight = (scene: T.Scene, camera: T.PerspectiveCamera, kit: Kit,
         // De los perdigones, los tres primeros levantan polvo y suenan; los demás solo dejan marca.
         else if (normal) { const s = to[1] > arena.top ? 'metal' : surfaceAt(arena.boxes, to, arena.blocks), quiet = loud++ >= 3, spot = settle ? settle(from, to, normal) : smooth(arena, to, normal); if (!spot) continue; effects.impact(spot.at, spot.normal, s, quiet); if (!quiet) sound.impact(to, s); }
       }
-      if (weapon === 'shotgun') { hulls.push({ who, wait: PUMP }); return; }
+      const { pump } = LOOK[weapon]; if (pump) { hulls.push({ who, weapon, wait: pump.wait }); return; }
       if (mine) hands.eject(a); else crew(who).pair[crew(who).on].eject(a);
       effects.casing(a, toss(2.2), sound.casing, false);
     },
@@ -62,8 +64,8 @@ export const makeFight = (scene: T.Scene, camera: T.PerspectiveCamera, kit: Kit,
       if ((look += dt) > .06) { look = 0; const p = camera.position; sun = sunAt([p.x, p.y - .2, p.z]); }
       hands.show(!fighters[me]!.dead); hands.wield(fighters[me]!.arms); hands.frame(dt, yaw, pitch, speed, ground, dip, sun);
       for (const h of hulls) if ((h.wait -= dt) <= 0) {
-        // Si ha muerto o ha soltado la escopeta mientras tanto, no hay cartucho que echar.
-        const f = fighters[h.who]!; if (f.dead || f.arms.held !== 'shotgun') continue;
+        // Si ha muerto o ha soltado el arma mientras tanto, no hay cartucho que echar.
+        const f = fighters[h.who]!; if (f.dead || f.arms.held !== h.weapon) continue;
         dir.set(...facing(f.id === me ? yaw : f.look, 0)); side.crossVectors(dir, camera.up).normalize();
         if (f.id === me) hands.eject(a); else crew(f.id).pair[crew(f.id).on].eject(a); effects.casing(a, toss(.9), () => {}, true);
       }

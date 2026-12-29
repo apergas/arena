@@ -4,10 +4,11 @@ import { GIVES } from '../sim/items.ts';
 import type { Item, ItemKind } from '../sim/items.ts';
 import { MAX } from '../sim/move.ts';
 import { WEAPONS, isGun } from '../sim/weapons.ts';
-import type { Weapon } from '../sim/weapons.ts';
+import { LOOK } from './armoury.ts';
 import { $ } from './dom.ts';
 
-const NAMES: Record<Weapon, string> = { pistol: 'pistola', smg: 'ametralladora', shotgun: 'escopeta' };
+/** Un arma puede no gastarse, según el modo. */
+const count = (n: number): string => Number.isFinite(n) ? String(n) : '∞';
 const pulse = (el: HTMLElement, secs: number, top = 1): void => {
   el.getAnimations().forEach(a => a.cancel()); el.animate([{ opacity: top }, { opacity: 0 }], { duration: secs * 1000, easing: 'ease-in' });
 };
@@ -26,16 +27,16 @@ export interface Hud {
 
 export const makeHud = (): Hud => {
   const meter = $('#speed b'), bar = $('#speed u'), mark = $('#mark'), from = $('#from'), blood = $('#blood'), feed = $('#feed'), taken = $('#take');
-  const life = $('#health'), health = $('#health b'), vest = $('#health span'), ammo = $('#arms b'), gun = $('#arms span'), spare = $('#arms small'), ask = $('#offer');
+  const life = $('#health'), health = $('#health b'), vest = $('#health span'), ammo = $('#arms b'), gun = $('#arms span'), spare = $('#arms small'), ask = $('#offer'), wait = $('#dead span'), soon = wait.textContent!;
   return {
     frame: (me, speed, near) => {
       meter.textContent = String(Math.round(speed * 3.6)); bar.style.transform = `scaleX(${Math.min(1, speed / MAX)})`;
       health.textContent = String(me.health); vest.textContent = me.armour ? `${me.armour} armadura` : '';
-      life.classList.toggle('low', me.health <= 25); document.body.classList.toggle('dead', me.dead > 0);
+      life.classList.toggle('low', me.health <= 25); document.body.classList.toggle('dead', me.dead > 0); wait.textContent = me.dead === Infinity ? 'Ya no vuelves en esta partida' : soon;
       const { held, gun: other, ammo: left } = me.arms;
-      ammo.textContent = held === 'pistol' ? '∞' : String(left); gun.textContent = NAMES[held];
-      spare.textContent = other && held === 'pistol' ? `${NAMES[other]} ${left}` : '';
-      ask.textContent = near && isGun(near.kind) ? `E: cambiar por ${NAMES[near.kind]}` : '';
+      ammo.textContent = held === 'pistol' ? '∞' : count(left); gun.textContent = LOOK[held].name;
+      spare.textContent = other && held === 'pistol' ? `${LOOK[other].name} ${count(left)}` : '';
+      ask.textContent = near && isGun(near.kind) ? `E: cambiar por ${LOOK[near.kind].name}` : '';
     },
     hit: head => { mark.classList.toggle('head', head); pulse(mark, .22); },
     struck: side => { from.style.rotate = `${-side}rad`; pulse(from, .9); pulse(blood, .5); },
@@ -45,7 +46,7 @@ export const makeHud = (): Hud => {
       feed.append(line); setTimeout(() => line.remove(), 4000);
     },
     take: kind => {
-      if (isGun(kind)) taken.textContent = `+${WEAPONS[kind].load} balas de ${NAMES[kind]}`;
+      if (isGun(kind)) taken.textContent = `+${WEAPONS[kind].load} balas de ${LOOK[kind].name}`;
       else { const g = GIVES[kind]; taken.textContent = g.armour ? `+${g.armour} de armadura` : `+${g.health} de vida`; }
       pulse(taken, 1.3);
     },

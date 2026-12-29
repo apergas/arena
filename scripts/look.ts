@@ -11,7 +11,7 @@ const browser = await chromium.launch({ channel: 'chromium', args: ['--use-angle
 let bad = 0; const fail = (what: string): void => { bad++; console.log('MAL', what); };
 const weight = statSync(fileURLToPath(url)).size / 1e6;
 type Mob = { body: { pos: number[]; vel: number[] }; before: number[]; look: number; pitch: number; health: number; dead: number; kills: number; mind: unknown; arms: { gun: string | null; ammo: number; held: string; busy: number } };
-type Hook = { match: { phase: string; left: number; rules: { kills: number } }; game: { fighters: Mob[]; items: { kind: string; wait: number; at: number[] }[] }; me: Mob; yaw: number; frames: number; sound: { meter(): { peak: number; voices: number }; shot(at: number[] | null, weapon: string): void }; fight: { hands: { clearance(height: number): number }; shot(n: object, me: number): void }; look(at: number[], yaw: number, pitch: number): void };
+type Hook = { match: { phase: string; left: number; rules: { goal: number } }; game: { fighters: Mob[]; items: { kind: string; wait: number; at: number[] }[] }; me: Mob; yaw: number; frames: number; sound: { meter(): { peak: number; voices: number }; shot(at: number[] | null, weapon: string): void }; fight: { hands: { clearance(height: number): number }; shot(n: object, me: number): void }; look(at: number[], yaw: number, pitch: number): void };
 try {
   const page = await browser.newPage({ viewport: { width: 1600, height: 900 } });
   page.on('pageerror', e => fail(e.message)); page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') fail(m.text()); });
@@ -79,7 +79,7 @@ try {
   await page.evaluate(() => document.exitPointerLock()); await page.waitForTimeout(200); const clock = await page.evaluate(() => (window as unknown as { arena: Hook }).arena.match.left); await page.waitForTimeout(1200); if (clock !== await page.evaluate(() => (window as unknown as { arena: Hook }).arena.match.left)) fail('el reloj sigue en pausa');
   if (await page.isEnabled('[value=hard]')) fail('la dificultad se puede cambiar a mitad'); await shot('pausa'); await page.click('#play'); await page.waitForTimeout(300);
   // Final con una baja, y otra partida.
-  await page.evaluate(() => { const g = (window as unknown as { arena: Hook }).arena; g.match.rules.kills = 2; }); await go([0, 3.01, 4], 0, 0); await pin([0, 3.01, -1], Math.PI); await page.waitForTimeout(100);
+  await page.evaluate(() => { const g = (window as unknown as { arena: Hook }).arena; g.match.rules.goal = 2; }); await go([0, 3.01, 4], 0, 0); await pin([0, 3.01, -1], Math.PI); await page.waitForTimeout(100);
   for (let k = 0; k < 2; k++) { await page.mouse.down(); await page.waitForTimeout(40); await page.mouse.up(); await page.waitForTimeout(170); } await page.waitForTimeout(300);
   if (!await shown('#end') || !(await page.textContent('#end'))?.includes('Has ganado')) fail('no sale el final'); await shot('final');
   await page.waitForTimeout(1100); await page.click('#other'); await page.waitForTimeout(500); if (!await page.evaluate(() => { const { arena: g } = window as unknown as { arena: Hook }; return document.body.classList.contains('playing') && g.match.phase === 'ready' && g.me.kills === 0; })) fail('«Otra partida» no empieza de cero');
