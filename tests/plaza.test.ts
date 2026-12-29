@@ -8,7 +8,7 @@ import { wall } from '../sim/game.ts';
 import type { Vec } from '../sim/map.ts';
 import { RUN, TICK, blocked, makeBody, move } from '../sim/move.ts';
 import { makeNav, nearest, survey } from '../sim/nav.ts';
-import { levelAt, makePlace } from '../sim/place.ts';
+import { levelAt, makePlace, tablesOf } from '../sim/place.ts';
 import type { Place } from '../sim/place.ts';
 import { edgesOf } from '../sim/facade.ts';
 import type { Solid } from '../sim/place.ts';
@@ -62,19 +62,25 @@ test("a l'Almoina se sube por la rampa sin saltar, se pisa el agua y se sale", (
   const walk = { at: nav.at, links: nav.links.map(l => l.filter(k => !k.jump)) }, { cost } = survey(walk, near(-8, 0, 24)); for (const k of [top, pool, near(85, .57, 5)]) assert.ok(Number.isFinite(cost[k]!), `no se llega a ${nav.at[k]}`); assert.ok(Number.isFinite(survey(walk, pool).cost[near(-8, 0, 24)]!));
 });
 
+test("a l'Almoina también se sube andando por sus tres escaleras", () => {
+  for (const [x, z, yaw] of [[63, -10, Math.PI], [63, 28, 0], [52, -4, -Math.PI / 2]] as const) {
+    const b = makeBody([x, .001, z]); let up = false; for (let k = 0; k < 2 / TICK && !up; k++) { move(b, { forward: 1, side: 0, jump: false, yaw }, arena); up = b.ground && b.pos[1] > .55; } assert.ok(up, `por ${x},${z} se queda en ${b.pos}`);
+  }
+});
+
 test('cada cosa está sobre su suelo', () => {
   for (const p of [...real.spawns, ...real.items]) assert.ok(Math.abs(p.at[1] - levelAt(real, p.at[0], p.at[2])) < .011, p.at.join()); assert.equal(levelAt(real, -8, -5), -.45); assert.equal(levelAt(real, -8, 24), 0);
 });
 
 test('cada malla dice de qué es y trae color y dibujo', () => {
-  const known = ['ashlar', 'plaster', 'stucco', 'brick', 'tile', 'glaze', 'slab', 'wood', 'iron', 'glass', 'pool', 'paint', 'floor'];
+  const known = ['ashlar', 'plaster', 'stucco', 'brick', 'tile', 'glaze', 'slab', 'wood', 'iron', 'glass', 'pool', 'paint', 'floor', 'mosaic', 'pave'];
   for (const m of glb.meshes) { assert.ok(known.includes(m.name.split('_').at(-1)!), m.name); for (const a of ['NORMAL', 'COLOR_0', 'TEXCOORD_0']) assert.ok(a in m.primitives[0]!.attributes, `${m.name} sin ${a}`); } assert.ok(glb.meshes.length < 110, String(glb.meshes.length));
 });
 
 test('los locales del modelo tienen interior, rótulo y nada que los tape', () => {
   const list = [...stalls(real)], words = signs(real), probe = makeProbe([...glb.meshes.map((_, k) => shape(k)), ...shops], 2), bad: string[] = []; let shut = 0; assert.ok(list.length > 60, String(list.length));
   for (const [o, { sign }] of list) {
-    const word = words.get(o); if (word === undefined) shut++; else assert.ok(!real.props.some(p => p.kind === 'table' && (p.at[0] - o.at[0]) * o.out[0] + (p.at[1] - o.at[1]) * o.out[1] > 0 && Math.hypot(p.at[0] - o.at[0], p.at[1] - o.at[1]) < 6.5) || FOOD.includes(word), `local ${word} con terraza en ${o.at}`);
+    const word = words.get(o); if (word === undefined) shut++; else assert.ok(!tablesOf(real).some(p => (p[0] - o.at[0]) * o.out[0] + (p[1] - o.at[1]) * o.out[1] > 0 && Math.hypot(p[0] - o.at[0], p[1] - o.at[1]) < 6.5) || FOOD.includes(word), `local ${word} con terraza en ${o.at}`);
     // Por la luna, a la altura de los ojos, lo primero que se ve está dentro del hueco. Y delante del rótulo no hay nada.
     const see = (y: number, d: number, far: number): number => (probe([o.at[0] + o.out[0] * (d + far), y, o.at[1] + o.out[1] * (d + far)], [-o.out[0], 0, -o.out[1]], 0, far + 2)?.t ?? 99) - far; const pane = see(1.75, 0, .5), board = see(sign.y + sign.h / 2, sign.d, .3); if (pane < -.06 || pane > .2 || word !== undefined && Math.abs(board) > .02) bad.push(`${o.at}: ${pane.toFixed(2)}, ${board.toFixed(2)}`);
   }

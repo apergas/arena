@@ -56,13 +56,9 @@ export const makeGround = (d: Place, half: number): { tint: T.Texture; mask: T.T
   const N = 2048, k = N / (half * 2), dice = dicer(3), at = (v: number): number => (v + half) * k;
   const path = (g: CanvasRenderingContext2D, rings: [number, number][][]): void => { g.beginPath(); for (const r of rings) { r.forEach(([x, z], i) => { if (i) g.lineTo(at(x), at(z)); else g.moveTo(at(x), at(z)); }); g.closePath(); } };
   const t = canvas(N, N), m = canvas(N, N); t.fillStyle = 'rgb(128,127,125)'; t.fillRect(0, 0, N, N); m.fillStyle = '#000'; m.fillRect(0, 0, N, N);
-  const squares = d.areas.filter(a => a.kind === 'square'), water = d.areas.find(a => a.kind === 'water')?.rings[0] ?? [[0, 0]], fx = water.reduce((s, p) => s + p[0], 0) / water.length, fz = water.reduce((s, p) => s + p[1], 0) / water.length;
-  for (const a of squares) { path(m, a.rings); m.fillStyle = '#f00'; m.fill('evenodd'); path(t, a.rings); t.fillStyle = 'rgb(136,121,113)'; t.fill('evenodd'); }
-  // La plaza: paños rosados y grises entre franjas claras, en abanico alrededor de la fuente.
-  t.save(); t.beginPath(); for (const a of squares) for (const r of a.rings) { r.forEach(([x, z], i) => { if (i) t.lineTo(at(x), at(z)); else t.moveTo(at(x), at(z)); }); t.closePath(); } t.clip();
-  t.translate(at(fx), at(fz)); const rays = 16;
-  for (let j = 0; j < 7; j++) for (let i = 0; i < rays; i++) if ((i + j) % 2) { t.beginPath(); t.ellipse(0, 0, (11 + j * 7) * k, (9 + j * 7) * k, 0, i / rays * Math.PI * 2, (i + 1) / rays * Math.PI * 2); t.ellipse(0, 0, (18 + j * 7) * k, (16 + j * 7) * k, 0, (i + 1) / rays * Math.PI * 2, i / rays * Math.PI * 2, true); t.closePath(); t.fillStyle = 'rgba(92,88,92,.55)'; t.fill(); }
-  t.strokeStyle = 'rgb(168,160,146)'; t.lineWidth = .7 * k; for (let j = 0; j < 8; j++) { t.beginPath(); t.ellipse(0, 0, (11 + j * 7) * k, (9 + j * 7) * k, 0, 0, 7); t.stroke(); } for (let i = 0; i < rays; i++) { const a = i / rays * Math.PI * 2; t.beginPath(); t.moveTo(Math.cos(a) * 11 * k, Math.sin(a) * 9 * k); t.lineTo(Math.cos(a) * 60 * k, Math.sin(a) * 58 * k); t.stroke(); } t.restore();
+  for (const a of d.areas) if (a.kind === 'square') { path(m, a.rings); m.fillStyle = '#f00'; m.fill('evenodd'); path(t, a.rings); t.fillStyle = 'rgb(136,121,113)'; t.fill('evenodd'); }
+  // Con la plaza del modelo, todo lo que se pisa alrededor es de losa clara; el mármol de colores va en el hueco del centro.
+  if (d.pit) { m.fillStyle = '#f00'; m.fillRect(0, 0, N, N); t.fillStyle = 'rgb(137,134,128)'; t.fillRect(0, 0, N, N); }
   for (const a of d.areas) if (a.kind === 'garden') { path(m, a.rings); m.fillStyle = '#0f0'; m.fill('evenodd'); path(t, a.rings); t.fillStyle = 'rgb(150,126,92)'; t.fill('evenodd'); }
   // Manchas y desgaste, para que no se note que la piedra se repite.
   for (let i = 0; i < 700; i++) { const x = dice() * N, y = dice() * N, r = (.4 + dice() ** 3 * 9) * k, s = t.createRadialGradient(x, y, 0, x, y, r), v = dice() < .6 ? '20,16,12' : '255,250,240'; s.addColorStop(0, `rgba(${v},${.03 + dice() * .07})`); s.addColorStop(1, `rgba(${v},0)`); t.fillStyle = s; t.fillRect(x - r, y - r, r * 2, r * 2); }

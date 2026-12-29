@@ -3,6 +3,7 @@ import type * as T from 'three';
 import { GROUND, edgesOf, facades, floorsOf, mix, seedOf } from '../sim/facade.ts';
 import type { Edge, Opening } from '../sim/facade.ts';
 import type { Vec } from '../sim/map.ts';
+import { tablesOf } from '../sim/place.ts';
 import type { Place, Solid, Stall } from '../sim/place.ts';
 import { arch, cornice, frameOf, hoop, makeClay, put, rect } from './relief.ts';
 import type { Clay, Frame, Look, Skin, Spot } from './relief.ts';
@@ -91,7 +92,7 @@ export const WORDS = ['Forn de pa', 'Llibres', 'Flors', 'Café', 'Ceràmica', 'A
 /** Los que dan de comer o de beber, y pueden tener terraza. */
 export const FOOD = ['Orxateria', 'Café', 'Forn de pa', 'Bar', 'Tapes', 'Arrosseria'].map(w => WORDS.indexOf(w as typeof WORDS[number]));
 /** Si un local tiene una terraza delante. */
-const servedBy = (d: Place) => { const tables = d.props.filter(p => p.kind === 'table'); return (o: Pick<Opening, 'at' | 'out'>): boolean => tables.some(t => { const x = t.at[0] - o.at[0], z = t.at[1] - o.at[1]; return x * o.out[0] + z * o.out[1] > 0 && Math.hypot(x, z) < 6.5; }); };
+const servedBy = (d: Place) => { const tables = tablesOf(d); return (o: Pick<Opening, 'at' | 'out'>): boolean => tables.some(t => { const x = t[0] - o.at[0], z = t[1] - o.at[1]; return x * o.out[0] + z * o.out[1] > 0 && Math.hypot(x, z) < 6.5; }); };
 const known = new WeakMap<Place, Map<Opening, Stall>>();
 /** Los locales de los edificios del modelo, como un hueco más. El que tiene terraza delante no puede estar cerrado. */
 export const stalls = (d: Place): Map<Opening, Stall> => {

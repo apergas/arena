@@ -3,18 +3,17 @@
 Además, `stalls.json`, los locales, que dibuja `view/front.ts`, el color de cada edificio y las imágenes de ladrillo y de madera de `assets/map`, con su relieve.
 No usa Blender: solo numpy y Pillow.
 python3 -P scripts/blender/plaza.py assets/source/virgen assets/plaza.glb"""
-import io
 import json
 import os
-import struct
 import sys
 
 import numpy as np
 from PIL import Image
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from glb import OF, SCALE, away, level, load, pieces, read as read_all, ring, turn, write  # noqa: E402
+
 SRC, OUT = sys.argv[1:]
-# Del modelo al juego: x al este, y hacia arriba, z al sur. La calle queda a cota 0.
-SHIFT = np.array([-8.98, -.45, -8.29])
 # Centro real, en OpenStreetMap, de las dos torres que el modelo pone en otro sitio.
 REAL = {'Micalet': (-36.63, 105.735), 'Catedral_Cimborrio': (21.85, 56.11)}
 # Por debajo de esta altura el cimborrio queda dentro de la nave.
@@ -35,90 +34,10 @@ KEEP = {
 WHOLE = {'Catedral_Cimborrio': 'cimborrio', 'Micalet': 'micalet', 'Pasadizo': 'cathedral', 'Catedral_Arcadas': 'cathedral'}
 # La nave del modelo es más corta que la de verdad: se queda la del mapa.
 SKIP = {'Nave_Catedral'}
-# De qué es cada material del modelo. Los que no salen aquí van pintados, sin dibujo.
-SKIN = {
-    'ashlar': ['sillar', 'dorado', 'galeria'], 'slab': ['acera'], 'plaster': ['piedra', 'crema', 'Blanco'],
-    'stucco': ['estucado', 'Marfil', 'Arena', 'Albero', 'Salvia', 'Terracota', 'Gris', 'Azul ceniza'],
-    'brick': ['ladrillo'], 'tile': ['teja'], 'glaze': ['esmalte'], 'wood': ['madera', 'Contraventanas'],
-    'iron': ['hierro', 'Reja', 'Forja', 'Metal', 'Cobre'], 'glass': ['Cristal', 'Vidrio'], 'pool': ['Lucernario'],
-}
-OF = {m: k for k, l in SKIN.items() for m in l}
-# Cuánto mide en el modelo un metro de pared en su imagen. Los demás materiales no traen un dibujo que valga, y se miden aquí.
-SCALE = {'sillar': .175, 'dorado': .196, 'galeria': .185, 'acera': .175, 'piedra': 1 / 3, 'crema': .25, 'estucado': 1 / 6, 'ladrillo': .2083, 'teja': .25, 'esmalte': 1 / 6, 'madera': .5}
-DTYPE, SIZE = {5121: 'u1', 5123: '<u2', 5125: '<u4', 5126: '<f4'}, {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4}
-
-
-def linear(c):
-    return np.where(c <= .04045, c / 12.92, ((c + .055) / 1.055) ** 2.4)
 
 
 def read(name):
-    """Las mallas sin copias de una pieza: nombre, material, triángulos, normales, color medio y sitio en la imagen, en metros."""
-    b = open(os.path.join(SRC, 'Piezas', name + '.glb'), 'rb').read()
-    n, = struct.unpack('<I', b[12:16])
-    j, d = json.loads(b[20:20 + n]), b[28 + n:]
-
-    def get(i):
-        a = j['accessors'][i]
-        v, k = j['bufferViews'][a['bufferView']], SIZE[a['type']]
-        return np.frombuffer(d, DTYPE[a['componentType']], a['count'] * k, v.get('byteOffset', 0) + a.get('byteOffset', 0)).reshape(-1, k)
-
-    def tone(m):
-        look = m['pbrMetallicRoughness']
-        c, t = np.array(look.get('baseColorFactor', [1, 1, 1, 1])[:3], float), look.get('baseColorTexture')
-        if t:
-            v = j['bufferViews'][j['images'][j['textures'][t['index']]['source']]['bufferView']]
-            im = Image.open(io.BytesIO(d[v.get('byteOffset', 0):v.get('byteOffset', 0) + v['byteLength']])).convert('RGB').resize((64, 64), Image.BOX)
-            c = c * linear(np.asarray(im, float) / 255).mean((0, 1))
-        return c
-    for node in j['nodes']:
-        if 'mesh' in node and not any(k in node for k in ('translation', 'rotation', 'scale', 'matrix')):
-            for p in j['meshes'][node['mesh']]['primitives']:
-                m, ix = j['materials'][p['material']], get(p['indices']).ravel()
-                yield node['name'], m['name'], get(p['attributes']['POSITION'])[ix].reshape(-1, 3, 3) + SHIFT, get(p['attributes']['NORMAL'])[ix].reshape(-1, 3, 3), tone(m), get(p['attributes']['TEXCOORD_0'])[ix].reshape(-1, 3, 2) * (1, -1) / SCALE.get(m['name'], 1)
-
-
-def pieces(t):
-    """A qué trozo suelto pertenece cada triángulo."""
-    _, s = np.unique((t.reshape(-1, 3) * 1000).round().astype(int), axis=0, return_inverse=True)
-    s = s.ravel().reshape(-1, 3)
-    label = np.arange(s.max() + 1)
-    while True:
-        low, new = label[s].min(1), label.copy()
-        for c in range(3):
-            np.minimum.at(new, s[:, c], low)
-        new = new[new]
-        if (new == label).all():
-            return np.unique(label[s[:, 0]], return_inverse=True)[1]
-        label = new
-
-
-def turn(a, b):
-    return a[0] * b[1] - a[1] * b[0]
-
-
-def ring(p):
-    """El contorno convexo de unos puntos."""
-    p = np.unique(p.round(3), axis=0)
-    out = []
-    for q in (p, p[::-1]):
-        h = []
-        for v in q:
-            while len(h) > 1 and turn(h[-1] - h[-2], v - h[-2]) <= 0:
-                h.pop()
-            h.append(v)
-        out += h[:-1]
-    return np.array(out)
-
-
-def away(r, p):
-    """Distancia de cada punto a un contorno convexo: negativa por dentro."""
-    e = np.roll(r, -1, 0) - r
-    n = np.stack([e[:, 1], -e[:, 0]], 1) / np.hypot(*e.T)[:, None]
-    face = ((p[:, None] - r[None]) * n[None]).sum(2).max(1)
-    s = np.clip(((p[:, None] - r[None]) * e[None]).sum(2) / (e ** 2).sum(1)[None], 0, 1)
-    edge = np.hypot(*np.moveaxis(p[:, None] - r[None] - s[..., None] * e[None], 2, 0)).min(1)
-    return np.where(face < 0, face, edge)
+    return read_all(os.path.join(SRC, 'Piezas', name + '.glb'))
 
 
 zones, prisms, stood, walls = {}, [], [], []
@@ -207,40 +126,6 @@ for name in ('01_Pavimento', '02_Escalones_y_calles'):
         add('square', t, n, np.broadcast_to(tone, (len(t), 3)), uv, np.array([mat] * len(t)))
 
 
-def write(path, meshes, extra):
-    """Un `.glb` con sus mallas. `extra`: además de los puntos, normales, colores y dibujo."""
-    out, views, access, prims = b'', [], [], []
-
-    def put(a, kind, comp, target, norm=False, box=False):
-        nonlocal out
-        views.append(dict(buffer=0, byteOffset=len(out), byteLength=a.nbytes, target=target, **({'byteStride': a.strides[0]} if target == 34962 else {})))
-        access.append(dict(bufferView=len(views) - 1, componentType=comp, count=len(a), type=kind, **({'normalized': True} if norm else {}), **(dict(min=a.min(0).tolist(), max=a.max(0).tolist()) if box else {})))
-        out += a.tobytes() + b'\0' * (-a.nbytes % 4)
-        return len(access) - 1
-    for name, (p, n, c, uv) in meshes.items():
-        v = np.zeros(len(p), [('p', '<f4', 3), ('n', 'i1', 4), ('c', 'u1', 4), ('u', '<f4', 2)])
-        v['u'] = uv.round(4)
-        v['p'], v['n'][:, :3], v['c'][:, :3], v['c'][:, 3] = p, (n * 127).round(), (np.clip(c, 0, 1) * 255).round(), 255
-        u, ix = np.unique(v, return_inverse=True)
-        at = dict(POSITION=put(np.ascontiguousarray(u['p']), 'VEC3', 5126, 34962, box=True))
-        if extra:
-            at |= dict(NORMAL=put(np.ascontiguousarray(u['n']), 'VEC3', 5120, 34962, True), COLOR_0=put(np.ascontiguousarray(u['c']), 'VEC4', 5121, 34962, True), TEXCOORD_0=put(np.ascontiguousarray(u['u']), 'VEC2', 5126, 34962))
-        prims.append(dict(name=name, primitives=[dict(attributes=at, indices=put(ix.ravel().astype('<u4'), 'SCALAR', 5125, 34963))]))
-    j = json.dumps(dict(asset=dict(version='2.0', generator='plaza.py'), scene=0, scenes=[dict(nodes=list(range(len(prims))))], nodes=[dict(name=m['name'], mesh=i) for i, m in enumerate(prims)], meshes=prims, accessors=access, bufferViews=views, buffers=[dict(byteLength=len(out))])).encode()
-    j += b' ' * (-len(j) % 4)
-    with open(path, 'wb') as f:
-        f.write(struct.pack('<4sII', b'glTF', 2, 28 + len(j) + len(out)) + struct.pack('<I4s', len(j), b'JSON') + j + struct.pack('<I4s', len(out), b'BIN\0') + out)
-
-
-def level(t):
-    """El dibujo de cada cara, en metros: a lo largo de la pared y hacia arriba; en lo llano, este y norte."""
-    n = np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0])
-    n /= np.maximum(np.linalg.norm(n, axis=1), 1e-12)[:, None]
-    side = np.stack([n[:, 2], -n[:, 0]], 1) / np.maximum(np.hypot(n[:, 0], n[:, 2]), 1e-9)[:, None]
-    wall = np.stack([(t[:, :, [0, 2]] * side[:, None]).sum(2), t[:, :, 1]], 2)
-    return np.where((np.abs(n[:, 1]) > .8)[:, None, None], t[:, :, [0, 2]] * (1, -1), wall)
-
-
 def spin(a):
     return np.array([a[1], -a[0]])
 
@@ -320,13 +205,10 @@ def carve(parts, holes):
     return parts
 
 
-def relief(name, to, strength):
+def relief(piece, name, to, strength):
     """Una imagen del modelo, con el relieve que sugiere: lo claro sobresale."""
-    b = open(os.path.join(SRC, 'Piezas', '06_Balcones_poniente.glb'), 'rb').read()
-    n, = struct.unpack('<I', b[12:16])
-    j = json.loads(b[20:20 + n])
-    v = j['bufferViews'][next(i for i in j['images'] if i['name'] == name)['bufferView']]
-    im = Image.open(io.BytesIO(b[28 + n + v.get('byteOffset', 0):][:v['byteLength']])).convert('RGB')
+    j, _, picture = load(os.path.join(SRC, 'Piezas', piece + '.glb'))
+    im = picture(next(i for i in j['images'] if i['name'] == name))
     y = np.asarray(im, float) @ [.3, .59, .11] / 255
     g = np.stack([(np.roll(y, 1, 1) - np.roll(y, -1, 1)) * strength, (np.roll(y, -1, 0) - np.roll(y, 1, 0)) * strength, np.ones_like(y)], 2)
     im.save(os.path.join(os.path.dirname(OUT), 'map', to + '_map.jpg'), quality=88)
@@ -367,6 +249,7 @@ for zone, parts in zones.items():
     skin[(mat == 'piedra') & (area > 3) & (np.abs(mean[:, 1]) < .2)] = 'ashlar'
     e, f = (uv[:, 1] - uv[:, 0]).T, (uv[:, 2] - uv[:, 0]).T
     own = np.isin(mat, list(SCALE)) & (np.abs(turn(e, f)) > area * .3)
+    own_uv = uv
     uv = np.where(own[:, None, None], uv, level(t))
     # Cada luna queda un poco torcida, como las de verdad: así no reflejan todas lo mismo.
     pane = np.flatnonzero(skin == 'glass')
@@ -375,7 +258,12 @@ for zone, parts in zones.items():
         n[pane] += np.random.default_rng(7).uniform(-.03, .03, (label.max() + 1, 3))[label][:, None]
         n[pane] /= np.linalg.norm(n[pane], axis=2, keepdims=True)
     if zone == 'square':
+        # El dibujo de sus losas es el del modelo: el mosaico del centro y, en un solo tono que se tiñe, las cenefas y la estrella.
         skin[:] = 'floor'
+        skin[mat == 'plaza'] = 'mosaic'
+        skin[np.isin(mat, ['marfil', 'gris', 'rojo'])] = 'pave'
+        raw = np.isin(mat, ['plaza', 'marfil', 'gris', 'rojo'])
+        uv[raw] = own_uv[raw]
     t, n, c, uv, skin = carve([a[on] for a in (t, n, c, uv, skin)], here)
     for k in np.unique(skin):
         drawn[f'{zone}_{k}'] = t[skin == k].reshape(-1, 3), n[skin == k].reshape(-1, 3), np.repeat(c[skin == k], 3, 0), uv[skin == k].reshape(-1, 2)
@@ -385,6 +273,9 @@ write(os.path.join(SRC, 'placed.glb'), placed, False)
 write(OUT, drawn, True)
 with open(os.path.join(SRC, 'stalls.json'), 'w') as f:
     json.dump(dict(stalls=shops, walls=walls), f)
-relief('ladrillo', 'brick', 5)
-relief('madera', 'timber', 3)
+relief('06_Balcones_poniente', 'ladrillo', 'brick', 5)
+relief('06_Balcones_poniente', 'madera', 'timber', 3)
+relief('01_Pavimento', 'plaza', 'mosaic', 1.2)
+relief('01_Pavimento', 'marfil', 'pave', 1.2)
+relief('02_Escalones_y_calles', 'calle', 'setts', 4)
 print(f"{count} triángulos en {len(drawn)} mallas, {len(shops)} locales, {os.path.getsize(OUT) / 1e6:.1f} MB")

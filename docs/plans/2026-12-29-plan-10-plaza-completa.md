@@ -133,7 +133,7 @@ node scripts/matches.ts hard 24 valencia
 - [x] **Paso 5: costuras.** Las casas conservadas que tocan una nueva toman su color. Prueba: un rayo cada 25 cm a lo largo de cada fachada de la calle, a 1, 5 y 10 m de alto, siempre da en algo dibujado antes que en el cielo si ahí hay muro.
 - [x] **Paso 6: comparar.** Capturas desde los sitios de `city.ts` junto a las de la 0.9.3 y a las vistas del archivo. Se repasa hasta que mejoren.
 - [x] **Paso 7:** velocidad y carga; commit `[ARENA-F10-T2]: Dress the buildings of the square`.
-- [ ] **Parada: el usuario lo prueba.**
+- [x] **Parada: el usuario lo prueba.**
 
 **Al hacerla:**
 
@@ -148,16 +148,25 @@ node scripts/matches.ts hard 24 valencia
 
 **Ficheros:** `scripts/blender/plaza.py`, `scripts/blender/plants.py`, `assets/plants.glb`, `scripts/place.ts`, `sim/place.ts`, `view/plaza.ts`, `view/street.ts`, `view/pictures.ts`, `view/fountain.ts`, `tests/garden.test.ts`.
 
-- [ ] **Paso 1: pavimento.** Mármol con sus cenefas y su estrella, pulido como en las fotos, y los peldaños. El suelo general deja libre el hueco. Nada parpadea donde se juntan.
-- [ ] **Paso 2: plantas nuevas.** `plants.py` prepara pino, tres palmeras y las dos jardineras de madera, con tres detalles según la distancia. Naranjos, limoneros, setos y rosales son los que ya hay.
-- [ ] **Paso 3: jardín del Palau** según el plano del modelo: nueve parterres, verja, pilares, bancos y pino. Sustituye al anterior. Pruebas: se entra andando por sus puertas, por la verja no se pasa pero se ve y se dispara, y nadie queda encerrado.
-- [ ] **Paso 4: Escolanía**, con verja baja, bancos y fuente de piedra. Sustituye a los setos de junto a la catedral.
-- [ ] **Paso 5: l'Almoina.** Terraza con rampa y escaleras, jardineras y lámina de agua. Prueba: se sube andando por la rampa y por la escalera, y del agua se sale.
-- [ ] **Paso 6: acceso norte.** Calzada curva, dieciséis palmeras, aparcabicis, señales y bolardos. Los maceteros sirven de cobertura.
-- [ ] **Paso 7: farolas, papeleras y terrazas** del modelo, en su sitio. Los contenedores siguen lejos de puertas, ventanas y monumentos, con su prueba de siempre.
-- [ ] **Paso 8: surtidores.** Los dos de los lados de la fuente, con el agua en marcha y sin parar a nadie.
-- [ ] **Paso 9:** regenerar el mapa, 24 partidas por dificultad, capturas y velocidad; commit `[ARENA-F10-T3]: Furnish the square and its gardens`.
+- [x] **Paso 1: pavimento.** Mármol con sus cenefas y su estrella, pulido como en las fotos, y los peldaños. El suelo general deja libre el hueco. Nada parpadea donde se juntan.
+- [x] **Paso 2: plantas nuevas.** `plants.py` prepara pino, tres palmeras y las dos jardineras de madera, con tres detalles según la distancia. Naranjos, limoneros, setos y rosales son los que ya hay.
+- [x] **Paso 3: jardín del Palau** según el plano del modelo: nueve parterres, verja, pilares, bancos y pino. Sustituye al anterior. Pruebas: se entra andando por sus puertas, por la verja no se pasa pero se ve y se dispara, y nadie queda encerrado.
+- [x] **Paso 4: Escolanía**, con verja baja, bancos y fuente de piedra. Sustituye a los setos de junto a la catedral.
+- [x] **Paso 5: l'Almoina.** Terraza con rampa y escaleras, jardineras y lámina de agua. Prueba: se sube andando por la rampa y por la escalera, y del agua se sale.
+- [x] **Paso 6: acceso norte.** Calzada curva, dieciséis palmeras, aparcabicis, señales y bolardos. Los maceteros sirven de cobertura.
+- [x] **Paso 7: farolas, papeleras y terrazas** del modelo, en su sitio. Los contenedores siguen lejos de puertas, ventanas y monumentos, con su prueba de siempre.
+- [x] **Paso 8: surtidores.** Los dos de los lados de la fuente, con el agua en marcha y sin parar a nadie.
+- [x] **Paso 9:** regenerar el mapa, 24 partidas por dificultad, capturas y velocidad; commit `[ARENA-F10-T3]: Furnish the square and its gardens`.
 - [ ] **Parada: el usuario lo prueba.**
+
+**Al hacerla:**
+
+- Las plantas y los muebles no salen de `plants.py` con Blender, sino de `scripts/blender/yard.py`, que solo necesita Python y tarda poco más de un segundo. Escribe `yard.glb` (19,3 MB) y `yard.json`, con el sitio de cada pieza y lo que choca. Lo que comparte con `plaza.py` está en `scripts/blender/glb.py`.
+- El jardín del Palau tiene dos puertas, una al norte y otra al sur. Hay una prueba para las tres escaleras de l'Almoina, además de la de la rampa.
+- El suelo de alrededor del hueco es de losa clara, como en el modelo; el abanico de colores de antes se ha quitado. Las hojas de las palmeras se oscurecen, porque con el sol del juego salían demasiado claras.
+- Las sillas chocan como cilindros: con las esquinas se enganchaban los bots.
+- El jardín es más estrecho que los puntos de paso de los bots, cada metro y medio. Donde uno cae en un seto o en una verja se prueba ahora medio metro al lado, y un bot enganchado sale a veces de lado. Con eso queda un atasco en 184 partidas, en difícil, en una esquina de x 41, z −39. Las partidas de la nave no cambian.
+- Va a 60 imágenes por segundo, la más lenta de 17 ms, y se puede jugar en 3,2 segundos. El fichero pesa 138 MB.
 
 ### Tarea 4: versión 1.0.0
 

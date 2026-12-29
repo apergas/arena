@@ -12,8 +12,9 @@ import { LEAF, booths, front, fronted, toneOf } from './front.ts';
 import { makeCarved, makeGround, makeLeaves } from './pictures.ts';
 import type { Skin } from './relief.ts';
 import { makeFountain } from './fountain.ts';
-import { makePlaza } from './plaza.ts';
+import { looks, makePlaza } from './plaza.ts';
 import { makeStreet, paint } from './street.ts';
+import { makeYard } from './yard.ts';
 
 /** Valencia a mediados de abril, hacia las cinco menos cuarto de la tarde: el sol a 48 grados, al suroeste. Con y hacia arriba y el norte hacia -z. Igual que en scripts/day.py. */
 const SUN = new T.Vector3(-.545, .743, .388).normalize(), HAZE = 0xb9c8d8;
@@ -80,7 +81,7 @@ export const makeCity = (d: Place, arena: Arena, kit: Kit): { scene: T.Scene; fr
     // El cristal deja ver lo de detrás y devuelve el cielo.
     glass: new T.MeshStandardMaterial({ color: 0x8fa6b3, metalness: .95, roughness: .05, transparent: true, opacity: .3, depthWrite: false, envMap: kit.day, envMapIntensity: .6 }) };
   const fronts = front(d), shops = booths(d), hall = museum(d, decks); for (const l of [...landmarks, ...fronts, ...shops, hall]) for (const [skin, g] of l.faces) { const m = still(g, clays[skin], skin !== 'glass' && skin !== 'inside'); m.name = l.name; if (skin === 'glass') m.receiveShadow = false; }
-  const fountain = makeFountain(scene, d, kit.fountain.scene, stucco.normal, kit.day), settle = makeSettle(d, [...landmarks, hall], fronts), plaza = makePlaza(d, kit.plaza.scene, kit, cover, shops.flatMap(l => [...l.faces].filter(([skin]) => skin !== 'glass').map(([, g]) => g)), still);
+  const stuffs = looks(kit.maps, cover, kit.day), yard = makeYard(scene, d, kit.yard.scene, stuffs, still), fountain = makeFountain(scene, d, kit.fountain.scene, yard.jets, stucco.normal, kit.day), settle = makeSettle(d, [...landmarks, hall], fronts), plaza = makePlaza(d, kit.plaza.scene, stuffs, shops.flatMap(l => [...l.faces].filter(([skin]) => skin !== 'glass').map(([, g]) => g)), still);
 
   // Un solo suelo con tres piedras: así no parpadea nada donde se juntan.
   const ground = makeGround(d, REACH), floor = new T.MeshStandardMaterial({ map: granite.map, normalMap: granite.normal, roughness: .8 });
@@ -94,10 +95,10 @@ export const makeCity = (d: Place, arena: Arena, kit: Kit): { scene: T.Scene; fr
   };
   // Con el centro hundido, al suelo de la calle se le abre su hueco.
   still(cap([[[-350, -350], [350, -350], [350, 350], [-350, 350]], ...(d.pit ? [d.pit.rings[0]!] : [])], 0, 0xffffff), floor, false);
-  const near = makeStreet(scene, d, openings, kit);
+  const near = [makeStreet(scene, d, openings, kit), yard.step];
 
   scene.add(new T.HemisphereLight(0xe6e2da, 0xc9ad84, .8));
   const sun = new T.DirectionalLight(0xffe9c4, 3.3), R = d.half * 1.42; sun.position.copy(SUN).multiplyScalar(190); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -.0004; sun.shadow.normalBias = .05; Object.assign(sun.shadow.camera, { left: -R, right: R, top: R, bottom: -R, near: 20, far: 360 }); scene.add(sun);
-  const to = SUN.toArray() as Vec, sunAt = (p: Vec): number => wall(p, to, [], 150, arena.blocks).t < 150 ? 0 : 1;
-  return { scene, sunAt, settle: (from, p, normal) => { const spot = fountain.settle(from, p); if (spot !== undefined) return spot; const seen = plaza.settle(from, p); return seen === undefined ? settle(from, p, normal) : seen; }, frame: (time, camera) => { near(camera); fountain.frame(time); } };
+  const view = new T.Frustum(), both = new T.Matrix4(), to = SUN.toArray() as Vec, sunAt = (p: Vec): number => wall(p, to, [], 150, arena.blocks).t < 150 ? 0 : 1;
+  return { scene, sunAt, settle: (from, p, normal) => { const spot = fountain.settle(from, p); if (spot !== undefined) return spot; const seen = plaza.settle(from, p); return seen === undefined ? settle(from, p, normal) : seen; }, frame: (time, camera) => { camera.updateMatrixWorld(); view.setFromProjectionMatrix(both.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); for (const step of near) step(camera.position, view); fountain.frame(time); } };
 };

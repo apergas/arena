@@ -23,8 +23,8 @@ const HUNGRY = 60, WEAK = 35, FORGET = 10;
 /** La escopeta se empuña a menos de CLOSE metros y se guarda a más de WIDE. */
 const CLOSE = 8, WIDE = 10;
 
-export interface Mind { level: Level; path: Link[]; plan: number; /** Tiempo viendo sin parar al rival. */ seen: number; /** Dónde cree que está, y desde hace cuánto. */ last: Vec | null; age: number; off: [number, number]; aim: [number, number]; shift: number; side: number; swap: number; jump: number; rest: number; slow: number; /** Lo que lleva con el paso actual. */ spent: number; /** Con quién pelea. */ foe: number | null; /** Objeto al que va; -1 si a ninguno. */ fetch: number; /** Objetos que encontró vacíos, y cuánto falta para volver a probar. */ gone: Map<number, number>; pick: number; /** Tiros que le quedan a la ráfaga. */ burst: number }
-export const makeMind = (level: Level): Mind => ({ level, path: [], plan: 0, seen: 0, last: null, age: 99, off: [0, 0], aim: [0, 0], shift: 0, side: 1, swap: 0, jump: 0, rest: 0, slow: 0, spent: 0, foe: null, fetch: -1, gone: new Map(), pick: 0, burst: 0 });
+export interface Mind { level: Level; path: Link[]; plan: number; /** Tiempo viendo sin parar al rival. */ seen: number; /** Dónde cree que está, y desde hace cuánto. */ last: Vec | null; age: number; off: [number, number]; aim: [number, number]; shift: number; side: number; swap: number; jump: number; rest: number; slow: number; /** Por qué lado sale cuando se engancha en la calle; 0, por el centro de su punto. */ dodge: -1 | 0 | 1; /** Lo que lleva con el paso actual. */ spent: number; /** Con quién pelea. */ foe: number | null; /** Objeto al que va; -1 si a ninguno. */ fetch: number; /** Objetos que encontró vacíos, y cuánto falta para volver a probar. */ gone: Map<number, number>; pick: number; /** Tiros que le quedan a la ráfaga. */ burst: number }
+export const makeMind = (level: Level): Mind => ({ level, path: [], plan: 0, seen: 0, last: null, age: 99, off: [0, 0], aim: [0, 0], shift: 0, side: 1, swap: 0, jump: 0, rest: 0, slow: 0, dodge: 0, spent: 0, foe: null, fetch: -1, gone: new Map(), pick: 0, burst: 0 });
 
 const wrap = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
 const bell = (g: Game): number => Math.sqrt(-2 * Math.log(1 - random(g))) * Math.cos(2 * Math.PI * random(g));
@@ -96,7 +96,9 @@ export const think = (g: Game, me: Fighter): Intent => {
       if (next.jump && (q[1] - p[1] > .3 || g.arena.blocks?.length && m.spent < .25)) jump = true;
       m.slow = m.slow < 0 || me.body.ground && Math.hypot(me.body.vel[0], me.body.vel[2]) < 2 * pace ? m.slow + TICK : 0;
       // Enganchado en un canto: antes de pensar otro camino vuelve al centro del punto en el que está.
-      if (m.slow > .6) { m.path = []; m.slow = -.3; } if (m.slow < 0) { const c = g.nav.at[reach(g.nav, g.arena, p)]!; x = c[0] - p[0]; z = c[2] - p[2]; }
+      if (m.slow > .6) { m.path = []; m.slow = -.3; if (g.arena.blocks?.length) m.dodge = ([0, 1, -1] as const)[Math.floor(random(g) * 3)]!; }
+      // Entre sillas y maceteros eso puede no bastar: a veces sale de lado, por donde no iba.
+      if (m.slow < 0) { if (m.dodge) [x, z] = [-z * m.dodge, x * m.dodge]; else { const c = g.nav.at[reach(g.nav, g.arena, p)]!; x = c[0] - p[0]; z = c[2] - p[2]; } }
     }
   }
 
