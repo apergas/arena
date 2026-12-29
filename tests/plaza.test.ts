@@ -103,3 +103,9 @@ test('donde se choca con una fachada se ve una fachada, también en las juntas c
   // Las basas de las jambas, que sobresalen un palmo, chocan como la jamba entera.
   assert.ok(seen > 5000, String(seen)); assert.ok(bad.length < seen * .003, `${bad.length} de ${seen}: ${bad.filter((_, i) => i % Math.ceil(bad.length / 20) === 0).join(' ')}`);
 });
+
+test('el patio de detrás del carrer dels Bordadors está cerrado, y la calle sigue abierta', () => {
+  const nav = makeNav(arena), { cost } = survey(nav, nearest(nav, [0, levelAt(real, 0, 0), 0]));
+  nav.at.forEach(([x, , z], i) => assert.ok(!(x > -76 && x < -61 && z > 92 && z < 112) || !Number.isFinite(cost[i]!), `se llega a ${x}, ${z}`));
+  for (const [x, z] of [[-66, 88.5], [-72, 87], [-62.5, 45], [-69, 32]] as const) assert.ok(Number.isFinite(cost[nearest(nav, [x, 0, z])]!), `no se llega a ${x}, ${z}`);
+});

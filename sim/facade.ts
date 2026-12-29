@@ -5,7 +5,7 @@ type Point = [number, number];
 export type Part = 'window' | 'balcony' | 'door' | 'shop' | 'grille';
 /** Un hueco, en metros a lo largo del lado (su centro) y desde el suelo (su parte de abajo). */
 export interface Slot { kind: Part; s: number; y: number; w: number; h: number }
-/** Un hueco ya en su pared. `out` es hacia dónde mira y `dice` lo que hace distinta a cada casa. */
+/** Un hueco ya en su pared. `out` es hacia dónde mira y `dice` lo que hace distinta a cada casa: sale de ella sola, y no cambia si cambia otra. */
 export interface Opening extends Slot { at: Point; out: Point; owner: number; dice: number; near: boolean }
 /** Un lado de un edificio visto desde la calle. */
 export interface Edge { a: Point; b: Point; out: Point; long: number }
@@ -69,7 +69,7 @@ export const facades = (d: Place): Opening[] => {
   const full = (x: number, z: number, low: number, high: number): boolean => boxes.some(b => x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1 && b.s.low < high && b.s.high > low && inside(b.s.rings[0]!, x, z) && !b.s.rings.slice(1).some(h => inside(h, x, z)));
   const out: Opening[] = [];
   d.solids.forEach((o, owner) => {
-    if (o.plain || o.low > 0 && (o.home === undefined || o.low < 2.4) || o.kind !== 'house' && o.kind !== 'stone' || o.high < 2.6) return; const seed = seedOf(o);
+    if (o.plain || o.low > 0 && (o.home === undefined || o.low < 2.4) || o.kind !== 'house' && o.kind !== 'stone' || o.high < 2.6) return; const seed = seedOf(o); let own = 0;
     (o.home === undefined ? edgesOf(o).map(e => [e]) : walls(edgesOf(o))).forEach((wall, side) => {
       const long = wall.reduce((n, e) => n + e.long, 0); let slots = o.low > 0 ? bay(long, o.low, o.high) : split(long, o.high, seed, side, o.tone === undefined ? undefined : 0); if (!slots.length && o.home !== undefined && o.low === 0 && o.high <= GROUND) slots = foot(long, o.high, mix(seed, 300 + side)); if (!slots.length && (o.play || o.home !== undefined) && o.low === 0) slots = slim(long, o.high);
       for (const slot of slots) {
@@ -78,7 +78,7 @@ export const facades = (d: Place): Opening[] => {
         if ([-1, 0, 1].some(k => full(x + u[0] * half * k + e.out[0] * deep, z + u[1] * half * k + e.out[1] * deep, low, high))) continue;
         // Dos partes del mismo edificio pueden compartir pared: el hueco se pone una vez.
         if (o.home !== undefined && out.some(b => d.solids[b.owner]!.home === o.home && b.out[0] * e.out[0] + b.out[1] * e.out[1] > .9 && Math.hypot(b.at[0] - x, b.at[1] - z) < (b.w + slot.w) / 2 + .3 && slot.y < b.y + b.h && b.y < slot.y + slot.h)) continue;
-        out.push({ ...slot, at: [x, z], out: e.out, owner, dice: mix(seed, 1000 + out.length), near: o.play });
+        out.push({ ...slot, at: [x, z], out: e.out, owner, dice: mix(seed, 1000 + own++), near: o.play });
       }
     });
   });

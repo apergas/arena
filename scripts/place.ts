@@ -42,6 +42,8 @@ const REPLACED: Mark[] = ['girola', 'portal', 'lintel', 'cimborrio', 'micalet', 
 const ANNEX: Patch[] = [{ x: [75, 88], z: [-9, 27.5] }, { x: [-75, -10], z: [75, 143] }];
 /** Delante de la última casa del carrer de Sant Calze, la del mapa sale tres metros más que la del modelo: se le quita ese trozo. */
 const CLEAR: Ring[] = [[[-66.8, 43], [-57, 43], [-55, 57.5], [-62.5, 57.5]]];
+/** Detrás de las casas dels Bordadors hay un patio sin salida del que no se tienen fotos: una casa entre las dos de la calle lo tapa entero. */
+const YARDLESS = { ring: [[-68.65, 89.85], [-65.9, 90.85], [-60.6, 101], [-62.8, 107.4], [-65.4, 112.6], [-72.4, 109.4], [-77.4, 107.4]] as Ring, high: 12 };
 /** Un resto más estrecho que esto, o con menos metros cuadrados, no es una casa: es lo que asoma por delante de un edificio del modelo. De un monumento asoma más. */
 const SLIVER = 1.6, SCRAP = 6, OLD = 30;
 const FLOOR = 3, FENCE = 3.2, TERRACE = { under: 1.6, high: 1.2 }, THIN = { wall: [.35, 1], hedge: [.8, .9], fence: [.12, 2] } as const;
@@ -140,6 +142,7 @@ export const convert = (all: Element[], plan: Plan): Place => {
     const on = whole.filter(w => touches(w.rings[0]!, half + far) && share(p.rings[0]!, w.rings[0]!) > .1); if (!on.length) continue;
     const had = new Set(on.flatMap(w => w.home ?? [])), home = on.find(w => w.home !== undefined)?.home ?? seedOf({ rings: on[0]!.rings }); for (const s of solids) if (s.home !== undefined && had.has(s.home) || s === p || on.includes(s)) s.home = home;
   }
+  if (plan.plaza) add([YARDLESS.ring], 0, YARDLESS.high, 'house');
   if (plan.plaza) evict(solids, plan.plaza, plan.yard?.street ?? []); const shells = plaza?.shells.filter(s => touches(s.rings[0]!, half + far)), pit = plaza && { rings: plaza.pit, deep: .45 };
   /** Los edificios del modelo, como cuerpos del mapa: para apartar de ellos lo que se pone en la calle y para saber dónde no hace falta valla. */
   // Una casa pegada a un edificio nuevo, o lo que queda de ella detrás, toma su color.
