@@ -3,6 +3,7 @@ import { drop, textOf } from './blocks.ts';
 import type { Game } from './main.ts';
 import { $ } from './screen/dom.ts';
 import { makeMenu } from './screen/menu.ts';
+import { makeLobby } from './sound/lobby.ts';
 
 /** Lo que deja `view/main.ts` al ponerse en marcha. */
 declare const Arena: { makeGame: typeof import('./main.ts').makeGame };
@@ -79,13 +80,22 @@ const play = async (): Promise<void> => {
   part.textContent = '';
   $('#load .go').focus();
 };
+const lobby = makeLobby(),
+  share = (v: number): number => Math.max(0, Math.min(100, v)) / 100,
+  loud = (): void => lobby.volume(share(menu.options.volume), share(menu.options.music));
 const menu = makeMenu({
-  tune: () => game?.tune(),
+  tune: () => {
+    loud();
+    game?.tune();
+  },
   choose: paint,
   renew: () => game?.renew(),
   play: () => void play(),
 });
 paint();
+loud();
+// Para las pruebas en el navegador.
+Object.assign(window, { lobby });
 $('#load .go').addEventListener('click', () => void game?.play());
 $('#load .home').addEventListener('click', home);
 addEventListener('keydown', e => {

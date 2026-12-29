@@ -79,6 +79,7 @@ Los originales se descargan en `assets/source/`, que no se guarda en git. Aquí 
 | `map/brick_normal.jpg` | El ladrillo de los modelos de la plaza, en relieve, diseño del usuario, con `scripts/blender/plaza.py` | Usuario | Propio | 2026-12-29 | b69b4a3f40aedd14 |
 | `map/timber_map.jpg` | La madera de los modelos de la plaza, diseño del usuario, con `scripts/blender/plaza.py` | Usuario | Propio | 2026-12-29 | 5ece74198c6c90f2 |
 | `map/timber_normal.jpg` | La madera de los modelos de la plaza, en relieve, diseño del usuario, con `scripts/blender/plaza.py` | Usuario | Propio | 2026-12-29 | c26fb89230759064 |
+| `sound/menu.ogg` | Música de la portada y el menú, compuesta con código, con `scripts/music.ts` | Proyecto Arena | Propio | 2026-12-29 | 61094410cb5f09d1 |
 | `sound/plaza.ogg` | [Pedestrian plaza #2](https://bigsoundbank.com/pedestrian-plaza-2-s0602.html), los primeros 24 s, con `scripts/loops.ts` | Joseph Sardin, BigSoundBank | CC0 1.0 | 2026-12-28 | 15b16e1b8bc6e47e |
 | `sound/water.ogg` | [Fountain of a Japanese Temple](https://bigsoundbank.com/detail-0913-fountain-of-a-japanese-temple.html), los primeros 10 s, con `scripts/loops.ts` | Joseph Sardin, BigSoundBank | CC0 1.0 | 2026-12-28 | b9fb04e94d053315 |
 
