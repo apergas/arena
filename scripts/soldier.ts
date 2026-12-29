@@ -3,6 +3,7 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { chromium } from 'playwright';
+import { start } from './start.ts';
 
 const dir = process.argv[2] ?? 'dist/capturas';
 mkdirSync(dir, { recursive: true });
@@ -73,7 +74,9 @@ try {
   const page = await browser.newPage({ viewport: { width: 900, height: 900 } });
   page.on('pageerror', e => fail(e.message));
   await page.goto(pathToFileURL(join(import.meta.dirname, '../dist/arena.html')).href);
-  await page.waitForSelector('#play:enabled', { timeout: 15000 });
+  await start(page);
+  // En pausa: los soldados se mueven solo cuando se les dice.
+  await page.evaluate(() => document.exitPointerLock());
   await page.addStyleTag({ content: 'body > :not(canvas) { display: none !important; }' });
   const view = (x: number, y: number, z: number, yaw: number, pitch: number) =>
     page.evaluate(

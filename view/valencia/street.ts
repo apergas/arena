@@ -5,7 +5,7 @@ import { BALCONY } from '../../sim/facade.ts';
 import type { Opening } from '../../sim/facade.ts';
 import { AWNING, SHADE, levelAt } from '../../sim/place.ts';
 import type { Place, Prop } from '../../sim/place.ts';
-import type { Kit } from '../assets.ts';
+import type { CityKit } from '../assets.ts';
 import { herd } from './herd.ts';
 import type { Stand, Step } from './herd.ts';
 
@@ -132,7 +132,7 @@ export const makeStreet = (
   scene: T.Scene,
   d: Place,
   openings: Opening[],
-  kit: Pick<Kit, 'street' | 'plants'>,
+  kit: Pick<CityKit, 'street' | 'plants'>,
 ): Step => {
   const solid = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0.1, side: T.DoubleSide }),
     m = new T.Matrix4(),
@@ -170,7 +170,7 @@ export const makeStreet = (
   }));
   const trees = d.poles.filter(p => Math.max(Math.abs(p.at[0]), Math.abs(p.at[1])) < d.half + 60),
     spin = ([x, z]: [number, number]): number => Math.abs(x * 7.3 + z * 3.1) % 6.28;
-  const find = (from: Kit['street'], name: string): T.Mesh => {
+  const find = (from: CityKit['street'], name: string): T.Mesh => {
     const o = from.scene.getObjectByName(name);
     if (!(o instanceof T.Mesh)) throw new Error(`Falta ${name} entre los modelos de la calle`);
     return o;

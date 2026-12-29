@@ -3,7 +3,8 @@ import type * as T from 'three';
 import type { Arena, Vec } from '../sim/map.ts';
 import { VALENCIA } from '../sim/maps.ts';
 import type { MapName } from '../sim/maps.ts';
-import type { Kit } from './assets.ts';
+import { KITS } from './assets.ts';
+import type { Job, Kit } from './assets.ts';
 import { makeCity } from './valencia/city.ts';
 import { makeScene } from './hall/scene.ts';
 import type { Spot } from './sound/sound.ts';
@@ -24,10 +25,22 @@ const middle = (ring: readonly (readonly number[])[]): Vec => [
   1,
   ring.reduce((s, p) => s + p[1]!, 0) / ring.length,
 ];
-export const DRAW: Record<MapName, (arena: Arena, kit: Kit) => Drawn> = {
-  hall: (arena, kit) => ({ ...makeScene(arena, kit), spot: null }),
-  valencia: (arena, kit) => {
+/** Lo que hay que leer para un mapa y, ya leído, cómo se dibuja. */
+interface Look {
+  size: number;
+  read(tick: (bytes: number) => void): Promise<{ kit: Kit; draw(arena: Arena): Drawn }>;
+}
+const look = <K extends Kit>({ size, run }: Job<K>, draw: (arena: Arena, kit: K) => Drawn): Look => ({
+  size,
+  read: async tick => {
+    const kit = await run(tick);
+    return { kit, draw: arena => draw(arena, kit) };
+  },
+});
+export const DRAW: Record<MapName, Look> = {
+  hall: look(KITS.hall, (arena, kit) => ({ ...makeScene(arena, kit), spot: null })),
+  valencia: look(KITS.valencia, (arena, kit) => {
     const water = VALENCIA.areas.find(a => a.kind === 'water')?.rings[0];
     return { ...makeCity(VALENCIA, arena, kit), spot: water ? { water: middle(water) } : null };
-  },
+  }),
 };
