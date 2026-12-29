@@ -1,5 +1,10 @@
 # Cambios
 
+## 1.1.2 (2026-12-29)
+
+- **Valencia carga antes**, alrededor de un segundo menos: los caminos de los bots vienen ya calculados.
+- Por dentro, el código está repartido en carpetas y con un formato único.
+
 ## 1.1.1 (2026-12-29)
 
 - Un bot que se queda sin vidas, o que está muerto al pausar o al acabar la partida, cae una sola vez: antes repetía la caída sin parar.
