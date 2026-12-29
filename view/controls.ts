@@ -27,21 +27,24 @@ export const makeControls = (canvas: HTMLCanvasElement, sens: () => number, on: 
     document.body.classList.toggle('playing', playing); on.playing(playing);
   });
   addEventListener('blur', release);
-  addEventListener('mousedown', e => { if (playing && e.button === 0) { hold = true; tap = .15; } });
-  addEventListener('mouseup', e => { if (e.button === 0) hold = false; });
+  // En un Mac, con Control pulsado el clic puede llegar como si fuera el del otro botón.
+  addEventListener('mousedown', e => { if (playing && (e.button === 0 || e.button === 2 && e.ctrlKey)) { hold = true; tap = .15; } });
+  addEventListener('mouseup', e => { if (e.button !== 1) hold = false; });
   // Un trackpad sigue mandando avisos después del gesto: cada gesto cuenta una vez.
   addEventListener('wheel', e => { if (!playing) return; e.preventDefault(); if (e.timeStamp - wheel > 200) swap = true; wheel = e.timeStamp; }, { passive: false });
   addEventListener('contextmenu', e => { if (playing) e.preventDefault(); });
   addEventListener('mousemove', e => {
-    if (!playing) return; const k = sens() * .0022;
+    if (!playing) return; const k = sens() * .0022; if (!e.buttons) hold = false;
     yaw -= e.movementX * k; pitch = Math.max(-1.55, Math.min(1.55, pitch - e.movementY * k));
   });
   addEventListener('keydown', e => {
-    if (!playing || e.metaKey || e.ctrlKey) return; e.preventDefault();
+    if (!playing || e.metaKey) return; e.preventDefault();
     if (e.code === 'Tab') document.body.classList.add('tab');
     if (!e.repeat) { if (e.code === 'KeyQ') swap = true; if (e.code === 'KeyE') grasp = true; }
     keys.add(e.code);
   });
+  // En Windows, Control y W cierran la pestaña y no se puede impedir: que al menos pregunte antes.
+  addEventListener('beforeunload', e => { if (playing) e.preventDefault(); });
   addEventListener('keyup', e => { if (e.code === 'Tab') document.body.classList.remove('tab'); keys.delete(e.code); });
 
   return {
@@ -59,7 +62,7 @@ export const makeControls = (canvas: HTMLCanvasElement, sens: () => number, on: 
     drop,
     read: () => ({
       forward: held('KeyW', 'ArrowUp') - held('KeyS', 'ArrowDown'), side: held('KeyD', 'ArrowRight') - held('KeyA', 'ArrowLeft'),
-      jump: keys.has('Space'), yaw, look: yaw, pitch, hold, tap: tap > 0, swap, take: grasp,
+      jump: keys.has('Space'), duck: held('ControlLeft', 'ControlRight', 'KeyC') > 0, yaw, look: yaw, pitch, hold, tap: tap > 0, swap, take: grasp,
     }),
     spend: fired => { swap = grasp = false; tap = fired ? 0 : Math.max(0, tap - TICK); },
   };

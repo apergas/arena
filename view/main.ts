@@ -4,6 +4,7 @@ import type { Vec } from '../sim/map.ts';
 import { MAPS } from '../sim/maps.ts';
 import type { MapName } from '../sim/maps.ts';
 import { MODES } from '../sim/modes.ts';
+import { dropOf } from '../sim/game.ts';
 import type { Fighter, Happening } from '../sim/game.ts';
 import { GIVES, makeItems, offer } from '../sim/items.ts';
 import { makeMatch, play } from '../sim/match.ts';
@@ -50,7 +51,7 @@ let world = enter(menu.map);
 const start = () => makeMatch(world.arena, world.nav, menu.level, (Math.random() * 2 ** 31) | 0, 'Tú', MODES[menu.mode]);
 const listen = (): void => sound.move(world.spot); listen();
 let match = start(), game = match.game, me = game.fighters[0]!;
-let last = 0, debt = 0, eye = me.body.pos[1], dip = 0, time = 0, frames = 0; controls.face(me.look);
+let last = 0, debt = 0, eye = me.body.pos[1], dip = 0, stoop = 0, time = 0, frames = 0; controls.face(me.look);
 /** Prepara una partida nueva, sin empezarla. */
 const renew = (): void => {
   match = start(); game = match.game; me = game.fighters[0]!; game.news.length = 0; controls.face(me.look); eye = me.body.pos[1]; dip = 0; debt = 0;
@@ -96,8 +97,8 @@ const draw = (dt: number): void => {
   // Los escalones se suben de golpe; la vista los suaviza.
   eye = me.body.ground ? eye + (p[1] - eye) * (1 - Math.exp(-dt * 22)) : Math.abs(p[1] - eye) < .02 ? p[1] : eye + (p[1] - eye) * (1 - Math.exp(-dt * 60));
   if (Math.abs(p[1] - eye) > .6) eye = p[1] - Math.sign(p[1] - eye) * .6;
-  dip *= Math.exp(-dt * 9); const down = me.dead ? 1.2 : 0;
-  camera.position.set(p[0], eye + BODY.eye - dip - down, p[2]); camera.rotation.set(pitch, yaw, me.dead ? .25 : 0); sound.listen(camera.position.toArray(), yaw);
+  dip *= Math.exp(-dt * 9); stoop += (dropOf(me) - stoop) * (1 - Math.exp(-dt * 16)); const down = me.dead ? 1.2 : 0;
+  camera.position.set(p[0], eye + BODY.eye - stoop - dip - down, p[2]); camera.rotation.set(pitch, yaw, me.dead ? .25 : 0); sound.listen(camera.position.toArray(), yaw);
   const s = Math.hypot(me.body.vel[0], me.body.vel[2]); hud.frame(me, s, playing ? offer(game.items, me) : null);
   const { fight, shelf, frame, scene } = world; fight.frame(game.fighters, me.id, between, dt, yaw, pitch, s, me.body.ground, dip); shelf(game.items, time); board.frame(match); frame(time, camera); renderer.render(scene, camera); fight.hands.render(renderer); frames++;
 };

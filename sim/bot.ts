@@ -1,5 +1,5 @@
 /** Lo que decide un bot. Solo sabe lo que ve, lo que oye y quién le ha dado: nunca mira a través de las paredes. */
-import { eyeOf, random, sees } from './game.ts';
+import { dropOf, eyeOf, random, sees } from './game.ts';
 import type { Fighter, Game, Intent } from './game.ts';
 import { ARMOUR, near, wants } from './items.ts';
 import type { ItemKind } from './items.ts';
@@ -108,7 +108,7 @@ export const think = (g: Game, me: Fighter): Intent => {
   for (const i of [0, 1] as const) m.off[i] += (m.aim[i] - m.off[i]) * 9 * TICK;
   let look = x || z ? Math.atan2(-x, -z) : me.look, pitch = 0;
   const at = foe?.body.pos ?? (m.last && m.age < 1.5 ? m.last : null);
-  if (at) { const dx = at[0] - eye[0], dy = at[1] + 1.15 - eye[1], dz = at[2] - eye[2]; look = Math.atan2(-dx, -dz); pitch = Math.atan2(dy, Math.hypot(dx, dz)); }
+  if (at) { const dx = at[0] - eye[0], dy = at[1] + 1.15 - (foe ? dropOf(foe) : 0) - eye[1], dz = at[2] - eye[2]; look = Math.atan2(-dx, -dz); pitch = Math.atan2(dy, Math.hypot(dx, dz)); }
   const lag = Math.hypot(wrap(look - me.look), pitch - me.pitch), top = skill.turn * TICK, ease = (d: number): number => Math.max(-top, Math.min(top, d * 14 * TICK));
   const turned = me.look + ease(wrap(look + (foe ? m.off[0] : 0) - me.look)), raised = me.pitch + ease(pitch + (foe ? m.off[1] : 0) - me.pitch);
   const fire = foe !== null && m.seen > skill.react && m.rest <= 0 && !swap && !arms.busy && arms.since >= WEAPONS[arms.last].tap && lag < .12 + skill.miss * 2;

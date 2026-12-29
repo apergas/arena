@@ -24,7 +24,7 @@ export const makeMatch = (arena: Arena, nav: Nav, level: Level, seed: number, pl
   return { game: makeGame(arena, nav, [...(player === null ? ['Eco'] : []), ...BOTS].map(name => ({ name, level })), seed, player, mode), phase: 'ready', left: rules.ready, rules, winner: null };
 };
 
-export const ranking = (g: Game): Fighter[] => { const { score } = g.mode; return [...g.fighters].sort((a, b) => score(b) - score(a) || a.deaths - b.deaths); };
+export const ranking = (g: Game): Fighter[] => { const { score } = g.mode; return [...g.fighters].sort((a, b) => score(b) - score(a) || a.deaths - b.deaths || b.kills - a.kills); };
 /** Tiros acertados, en porcentaje. */
 export const accuracy = (f: Fighter): number => f.shots ? Math.round(f.hits / f.shots * 100) : 0;
 
@@ -37,7 +37,7 @@ export const play = (m: Match, player: Intent | null): void => {
     return;
   }
   advance(m.game, player);
-  const { score, over } = m.game.mode, [first, second] = ranking(m.game), alone = !second || score(first!) > score(second);
-  if (score(first!) < m.rules.goal && m.left && m.phase === 'play' && !over?.(m.game)) return;
-  if (alone) { m.phase = 'end'; m.winner = first!; } else m.phase = 'extra';
+  const over = m.game.mode.over?.(m.game), { score } = m.game.mode, [first, second] = ranking(m.game), alone = !second || score(first!) > score(second);
+  if (score(first!) < m.rules.goal && m.left && m.phase === 'play' && !over) return;
+  if (alone || over) { m.phase = 'end'; m.winner = first!; } else m.phase = 'extra';
 };
