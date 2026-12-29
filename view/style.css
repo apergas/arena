@@ -24,7 +24,7 @@ html, body { height: 100%; overflow: hidden; background: #aebccb; color: #f3f6fa
 #table { position: fixed; left: 50%; top: 50%; translate: -50% -50%; width: min(440px, 90vw); padding: 14px 20px; background: #101824e6; border-radius: 10px; visibility: hidden; } body.tab #table { visibility: visible; }
 table { width: 100%; border-collapse: collapse; font-size: 18px; font-variant-numeric: tabular-nums; } th { font-size: 13px; color: #a9b8c9; } :is(th, td) { padding: 6px 8px; text-align: right; } :is(th, td):nth-child(2) { width: 60%; text-align: left; font-weight: 700; } tr.me { background: #ffffff14; }
 #end { position: fixed; inset: 0; display: none; place-items: center; background: #101824a6; overflow: auto; } body.over #end { display: grid; } body.over #menu { display: none; }
-#aim { margin: 14px 0; color: #c5d0dd; } #goal { margin-bottom: 14px; color: #c5d0dd; }
+#aim { margin: 14px 0; color: #c5d0dd; } #goal { color: #c5d0dd; }
 button.plain { margin-top: 10px; background: #2a3a50; color: #f3f6fa; } button.plain:hover { background: #35485f; } button:disabled { opacity: .55; cursor: default; }
 #leave { display: none; } body.begun #leave { display: block; } fieldset:disabled { opacity: .5; } small { color: #a9b8c9; }
 #feed { position: fixed; top: 20px; right: 24px; text-align: right; text-shadow: 0 1px 3px #000c; }
@@ -37,10 +37,11 @@ h1 { font-size: 40px; line-height: 1.1; margin-bottom: 18px; }
 button { width: 100%; padding: 13px; border: 0; border-radius: 8px; background: #ffc53d; color: #1b1400; font-family: inherit; font-size: 18px; font-weight: 700; cursor: pointer; }
 button:hover { background: #ffd469; }
 :is(button, input):focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.back { margin-top: 20px; } h1:focus { outline: none; }
 #note { min-height: 24px; margin: 6px 0; color: #ffd469; font-size: 14px; }
 dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; margin-bottom: 18px; }
 dt { font-weight: 700; } dd { color: #c5d0dd; }
 label { display: grid; grid-template-columns: 1fr auto; margin-top: 10px; }
 label input { grid-column: 1 / -1; width: 100%; accent-color: #ffc53d; }
 fieldset { border: 0; padding: 0; display: flex; gap: 18px; flex-wrap: wrap; } legend { margin-bottom: 4px; } fieldset label { display: flex; gap: 6px; margin: 0; } fieldset input { width: auto; }
-fieldset + fieldset { margin-top: 12px; } #credit { margin-top: 14px; font-size: 13px; color: #a9b8c9; } #credit a { color: inherit; }
+fieldset { margin-top: 18px; } fieldset + fieldset { margin-top: 12px; } #credit { margin-top: 14px; font-size: 13px; color: #a9b8c9; } #credit a { color: inherit; }

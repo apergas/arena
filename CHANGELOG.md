@@ -1,5 +1,10 @@
 # Cambios
 
+## 1.0.1 (2026-12-29)
+
+- **Menú por páginas**: al empezar solo se ven jugar, dejar la partida y opciones. Dentro de opciones están los controles, la sensibilidad, el campo de visión y el volumen, cada cosa en su página, y el mapa, la dificultad y el modo de juego. Con Esc se vuelve atrás.
+- Tras una partida, «Cambiar mapa o dificultad» lleva directamente a las opciones.
+
 ## 1.0.0 (2026-12-29)
 
 - **La plaza de la Virgen, completa**: la basílica, la catedral con el Micalet y el cimborrio, el Vestuari y las casas de alrededor son ahora los modelos diseñados para el juego, colocados sobre el trazado real, con locales que tienen interior y rótulo.
