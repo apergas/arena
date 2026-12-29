@@ -1,6 +1,6 @@
 # Arena
 
-Juego de disparos en primera persona, rápido y arcade, en el navegador, sin conexión y contra bots. Nombre provisional. Los diez pasos están hechos: una partida completa contra tres bots, con pistola, ametralladora, escopeta, botiquines y armadura, en dos mapas: una nave industrial y la plaza de la Virgen de Valencia. El diseño está en [docs/specs/2026-12-27-arena.md](docs/specs/2026-12-27-arena.md) y el estado de cada paso, en [docs/plans/README.md](docs/plans/README.md).
+Juego de disparos en primera persona, rápido y arcade, en el navegador, sin conexión y contra bots. Nombre provisional. Los diez pasos están hechos: una partida completa contra tres bots, con pistola, ametralladora, escopeta, botiquines y armadura, en dos modos (todos contra todos y último en pie) y dos mapas: una nave industrial y la plaza de la Virgen de Valencia. El diseño está en [docs/specs/2026-12-27-arena.md](docs/specs/2026-12-27-arena.md) y el estado de cada paso, en [docs/plans/README.md](docs/plans/README.md).
 
 ## Jugar
 
@@ -23,6 +23,7 @@ También se puede abrir `dist/arena.html` directamente: no necesita servidor ni 
 | Q o rueda | Alternar entre la pistola y la otra arma |
 | E | Cambiar la otra arma por la del mapa que tienes al lado |
 | Espacio | Saltar; mantenido, encadena saltos y coge velocidad |
+| Control o C | Agacharse, mientras se mantiene: se va más despacio y las cajas bajas cubren. En Windows, mejor C: Control y W cierran la pestaña |
 | Tab | Clasificación, mientras se mantiene |
 | Esc | Pausa |
 

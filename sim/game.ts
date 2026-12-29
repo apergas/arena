@@ -33,7 +33,9 @@ export type Happening =
 export interface Game { mode: Mode; arena: Arena; nav: Nav; fighters: Fighter[]; items: Item[]; news: Happening[]; seed: number }
 
 export const random = (g: { seed: number }): number => { g.seed = (g.seed + 0x6d2b79f5) | 0; let t = Math.imul(g.seed ^ (g.seed >>> 15), 1 | g.seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-export const eyeOf = (f: Fighter): Vec => [f.body.pos[0], f.body.pos[1] + BODY.eye, f.body.pos[2]];
+/** Lo que ha bajado por agacharse. */
+export const dropOf = (f: Fighter): number => f.body.low ? BODY.duck : 0;
+export const eyeOf = (f: Fighter): Vec => [f.body.pos[0], f.body.pos[1] + BODY.eye - dropOf(f), f.body.pos[2]];
 export const facing = (yaw: number, pitch: number): Vec => [-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch)];
 
 /** Distancia a la que un rayo entra en una caja, y por qué cara. */
@@ -71,7 +73,7 @@ const clear = (a: Vec, b: Vec, { boxes, blocks }: Arena): boolean => { const d =
   let free = true; if (blocks?.length) along(blocks, a, u, n, b => { if (b.kind === 'bars') return n; const e = pierce(a, u, b, n); if (!e || e.t >= n) return n; free = false; return -1; }); return free;
 };
 /** Si de los ojos de uno al pecho o a la cabeza del otro no hay nada en medio. */
-export const sees = (g: Game, a: Fighter, b: Fighter): boolean => { const [x, y, z] = b.body.pos, o = eyeOf(a); return clear(o, [x, y + 1.1, z], g.arena) || clear(o, [x, y + 1.65, z], g.arena); };
+export const sees = (g: Game, a: Fighter, b: Fighter): boolean => { const [x, y, z] = b.body.pos, o = eyeOf(a), top = y - dropOf(b); return clear(o, [x, top + 1.1, z], g.arena) || clear(o, [x, top + 1.65, z], g.arena); };
 
 const appear = (g: Game, f: Fighter): void => {
   // Lo más lejos posible de los demás, con algo de azar para que no sea siempre el mismo sitio.
@@ -93,8 +95,8 @@ export const hurt = (f: Fighter, damage: number): void => { const soak = Math.mi
 const trace = (g: Game, f: Fighter, o: Vec, d: Vec): Ray => {
   const stop = wall(o, d, g.arena.boxes, REACH, g.arena.blocks); let t = stop.t, hit: Fighter | null = null, head = false;
   for (const e of g.fighters) if (e !== f && !e.dead) {
-    const [x, y, z] = e.body.pos, tall = e.big ? BIG.tall : 1, wide = e.big ? BIG.wide : 1, w = BODY.half * wide, face = FACE * wide, neck = y + (e.big ? BIG.neck : NECK);
-    const a = enter(o, d, [x - w, y, z - w], [x + w, neck, z + w]), b = enter(o, d, [x - face, neck, z - face], [x + face, y + (BODY.height + .04) * tall, z + face]);
+    const [x, y, z] = e.body.pos, tall = e.big ? BIG.tall : 1, wide = e.big ? BIG.wide : 1, w = BODY.half * wide, face = FACE * wide, top = y - dropOf(e), neck = top + (e.big ? BIG.neck : NECK);
+    const a = enter(o, d, [x - w, y, z - w], [x + w, neck, z + w]), b = enter(o, d, [x - face, neck, z - face], [x + face, top + (BODY.height + .04) * tall, z + face]);
     if (a && a.t < t) { t = a.t; hit = e; head = false; } if (b && b.t < t) { t = b.t; hit = e; head = true; }
   }
   return { to: o.map((v, i) => v + d[i]! * t) as Vec, normal: hit ? null : stop.normal, hit: hit?.id ?? null, head };

@@ -4,6 +4,7 @@ import type { Intent } from '../sim/game.ts';
 import { makeArena } from '../sim/map.ts';
 import { RULES, accuracy, makeMatch, play, ranking } from '../sim/match.ts';
 import type { Match } from '../sim/match.ts';
+import { MODES } from '../sim/modes.ts';
 import { TICK } from '../sim/move.ts';
 import { makeNav } from '../sim/nav.ts';
 
@@ -41,3 +42,5 @@ test('sin bots está solo el jugador y la partida no se acaba', () => {
   const m = makeMatch(arena, nav, 'none', 1); assert.deepEqual(m.game.fighters.map(f => f.name), ['Tú']);
   run(m, RULES.ready + RULES.time + 5); assert.equal(m.phase, 'play'); assert.equal(m.winner, null);
 });
+
+test('sin bots, último en pie tampoco se acaba', () => { const m = makeMatch(arena, nav, 'none', 1, 'Tú', MODES.last); run(m, RULES.ready + 5); assert.equal(m.phase, 'play'); });

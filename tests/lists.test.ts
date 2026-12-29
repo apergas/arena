@@ -54,8 +54,17 @@ test('un modo puede dar el arma, cambiarla con cada baja y quitar objetos: carre
   assert.equal(m.phase, 'play'); slay(g, 0, 3); run(m, .1); assert.equal(m.phase, 'end'); assert.equal(m.winner, me);
 });
 
-test('un modo puede no dejar volver y acabar cuando queda uno: último en pie', () => {
-  let steps = 0; const m = start({ title: 'Último', text: () => 'x', score: f => 1 - f.deaths, unit: 'Vidas', rules: { goal: Infinity }, out: f => f.deaths >= 1, over: g => g.fighters.filter(f => !f.dead).length <= 1, step: () => { steps++; } }), g = m.game;
-  slay(g, 0, 1); slay(g, 0, 2); run(m, 5); assert.equal(m.phase, 'play'); assert.equal(g.fighters[1]!.dead, Infinity); assert.ok(steps > 500);
-  slay(g, 0, 3); run(m, .1); assert.equal(m.phase, 'end'); assert.equal(m.winner, g.fighters[0]);
+test('último en pie: cinco vidas, quien las pierde no vuelve y gana quien queda', () => {
+  const m = start(MODES.last), g = m.game, me = g.fighters[0]!; assert.equal(MODES.last.score(me), 5);
+  for (let k = 0; k < 5; k++) { assert.equal(m.phase, 'play'); slay(g, 0, 1); } assert.equal(g.fighters[1]!.dead, Infinity); run(m, 3); assert.equal(g.fighters[1]!.dead, Infinity); assert.equal(m.phase, 'play');
+  slay(g, 0, 2); assert.ok(g.fighters[2]!.dead < 5); run(m, 3); assert.equal(g.fighters[2]!.dead, 0);
+  g.fighters[2]!.deaths = g.fighters[3]!.deaths = 4; slay(g, 0, 2); run(m, .1); assert.equal(m.phase, 'play'); slay(g, 0, 3); run(m, .1); assert.equal(m.phase, 'end'); assert.equal(m.winner, me);
+});
+
+test('último en pie: sin el jugador se acaba, aunque los demás empaten, y gana el que más ha eliminado', () => {
+  const m = start(MODES.last), g = m.game; g.fighters[2]!.kills = 3; g.fighters[0]!.deaths = 5; run(m, .1); assert.equal(m.phase, 'end'); assert.equal(m.winner, g.fighters[2]);
+});
+
+test('último en pie: al acabar el tiempo gana quien conserva más vidas', () => {
+  const m = start(MODES.last), g = m.game; g.fighters.forEach((f, i) => { f.deaths = i === 3 ? 1 : 2; }); m.left = .05; run(m, .2); assert.equal(m.phase, 'end'); assert.equal(m.winner, g.fighters[3]);
 });

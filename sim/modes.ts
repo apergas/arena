@@ -22,14 +22,24 @@ export interface Mode {
   killed?(g: Game, by: Fighter, victim: Fighter): void;
   /** En cada paso, cuando ya se han movido todos. */
   step?(g: Game): void;
-  /** Se acaba antes de llegar a los puntos o al tiempo. */
+  /** Se acaba ya, sin esperar a los puntos ni al tiempo y sin desempate. */
   over?(g: Game): boolean;
 }
+
+/** Vidas de cada uno en último en pie. */
+const LIVES = 5;
 
 const LIST = {
   deathmatch: {
     title: 'Todos contra todos', score: f => f.kills, unit: 'Bajas',
     text: r => `Todos contra todos. Gana quien llegue a ${r.goal} bajas o vaya primero a los ${r.time / 60} minutos.`,
+  },
+  last: {
+    title: 'Último en pie', score: f => LIVES - f.deaths, unit: 'Vidas', rules: { goal: Infinity },
+    text: r => `Cada uno tiene ${LIVES} vidas. Gana el último que quede, o quien conserve más a los ${r.time / 60} minutos. Si pierdes las tuyas, se acaba.`,
+    out: f => f.deaths >= LIVES,
+    // Sin el jugador, el único que no es grande, no hay nada que mirar.
+    over: g => g.fighters.filter(f => f.deaths < LIVES).length <= 1 || g.fighters.some(f => !f.big && f.deaths >= LIVES),
   },
 } satisfies Record<string, Mode>;
 export type ModeName = keyof typeof LIST;
