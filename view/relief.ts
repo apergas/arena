@@ -13,15 +13,13 @@ export type Skin = 'ashlar' | 'stucco' | 'glaze' | 'tile' | 'carved' | 'marble' 
 export interface Look { skin: Skin; tone: number; /** Trozo del dibujo, en partes de la imagen, contando desde arriba. */ cell?: readonly [number, number, number, number] }
 
 const SHEET = [2048, 1024] as const, cell = (x: number, y: number, w: number, h: number) => [x / SHEET[0], y / SHEET[1], w / SHEET[0], h / SHEET[1]] as const;
-/** Lo que no merece geometría: tracerías, puertas, ventanas y relieves. Los pinta `makeCarved`. */
-export const CARVED = { size: SHEET, rose: cell(0, 0, 512, 512), tracery: cell(512, 0, 384, 640), door: cell(1088, 0, 384, 512), tympanum: cell(1088, 512, 512, 384), casement: cell(1472, 0, 256, 448), ogee: cell(1728, 0, 320, 448), saints: cell(0, 512, 512, 128) };
+/** Lo que no merece geometría: puertas y ventanas. Los pinta `makeCarved`. */
+export const CARVED = { size: SHEET, door: cell(1088, 0, 384, 512), casement: cell(1472, 0, 256, 448), ogee: cell(1728, 0, 320, 448) };
 
 const less = (a: Vec, b: Vec): Vec => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], cross = (a: Vec, b: Vec): Vec => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], dot = (a: Vec, b: Vec): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const unit = (a: Vec): Vec => { const n = Math.hypot(...a) || 1; return [a[0] / n, a[1] / n, a[2] / n]; };
 
 export const put = ({ at: [x, z], out: [nx, nz] }: Frame, s: number, y: number, d: number): Vec => [x + nz * s + nx * d, y, z - nx * s + nz * d];
-/** La pared entre dos puntos, mirando al lado contrario de `inner`. Devuelve también medio largo. */
-export const between = (a: Spot, b: Spot, inner: Spot): { f: Frame; half: number } => { const long = Math.hypot(b[0] - a[0], b[1] - a[1]), at: Spot = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; let out: Spot = [(b[1] - a[1]) / long, -(b[0] - a[0]) / long]; if (out[0] * (inner[0] - at[0]) + out[1] * (inner[1] - at[1]) > 0) out = [-out[0], -out[1]]; return { f: { at, out }, half: long / 2 }; };
 export const rect = (s0: number, s1: number, y0: number, y1: number): Spot[] => [[s0, y0], [s1, y0], [s1, y1], [s0, y1]];
 /** Un hueco acabado en arco, de abajo a arriba. Con `rise` igual a medio ancho es de medio punto; con más, apuntado; con menos, rebajado. */
 export const arch = (s: number, half: number, y0: number, spring: number, rise: number, n = 7): Spot[] => {
@@ -30,8 +28,7 @@ export const arch = (s: number, half: number, y0: number, spring: number, rise: 
   else for (let k = 0; k <= n; k++) { const a = Math.PI / 2 * k / n; right.push([half * Math.cos(a), rise * Math.sin(a)]); }
   return [[s - half, y0], [s + half, y0], ...right.map(([u, v]): Spot => [s + u, spring + v]), ...right.slice(0, -1).reverse().map(([u, v]): Spot => [s - u, spring + v])];
 };
-export const circle = (s: number, y: number, r: number, n = 28): Spot[] => Array.from({ length: n }, (_, k) => [s + r * Math.cos(k * 2 * Math.PI / n), y + r * Math.sin(k * 2 * Math.PI / n)]);
-export const ringAt = (x: number, z: number, r: number, n: number, turn = 0): Spot[] => Array.from({ length: n }, (_, k) => [x + r * Math.cos(turn + k * 2 * Math.PI / n), z + r * Math.sin(turn + k * 2 * Math.PI / n)]);
+const ringAt = (x: number, z: number, r: number, n: number, turn = 0): Spot[] => Array.from({ length: n }, (_, k) => [x + r * Math.cos(turn + k * 2 * Math.PI / n), z + r * Math.sin(turn + k * 2 * Math.PI / n)]);
 export const middle = (r: Spot[]): Spot => [r.reduce((s, p) => s + p[0], 0) / r.length, r.reduce((s, p) => s + p[1], 0) / r.length];
 
 /** Junta triángulos sueltos por materiales. */

@@ -157,7 +157,7 @@ node scripts/matches.ts hard 24 valencia
 - [x] **Paso 7: farolas, papeleras y terrazas** del modelo, en su sitio. Los contenedores siguen lejos de puertas, ventanas y monumentos, con su prueba de siempre.
 - [x] **Paso 8: surtidores.** Los dos de los lados de la fuente, con el agua en marcha y sin parar a nadie.
 - [x] **Paso 9:** regenerar el mapa, 24 partidas por dificultad, capturas y velocidad; commit `[ARENA-F10-T3]: Furnish the square and its gardens`.
-- [ ] **Parada: el usuario lo prueba.**
+- [x] **Parada: el usuario lo prueba.**
 
 **Al hacerla:**
 
@@ -170,10 +170,18 @@ node scripts/matches.ts hard 24 valencia
 
 ### Tarea 4: versión 1.0.0
 
-- [ ] **Paso 1: velocidad.** `city.ts` y `pace.ts valencia`. Se mide también con los cuatro disparando en los tres sitios más cargados: norte mirando a la catedral, entrada del Palau y l'Almoina.
-- [ ] **Paso 2: la nave.** `look.ts` y sus partidas, idénticas a las guardadas en la tarea 1.
-- [ ] **Paso 3: repaso a pie** por todas las calles, con capturas, buscando huecos, parpadeos y esquinas abiertas.
-- [ ] **Paso 4: limpieza.** Fuera el código y los recursos que ya no se usan: monumentos sustituidos, suelo antiguo y jardín anterior.
-- [ ] **Paso 5: documentos.** `README.md`, `CHANGELOG.md`, `assets/LICENCIAS.md` con el origen de `plaza.glb` y su crédito a OpenStreetMap, y el índice de planes.
+- [x] **Paso 1: velocidad.** `city.ts` y `pace.ts valencia`. Se mide también con los cuatro disparando en los tres sitios más cargados: norte mirando a la catedral, entrada del Palau y l'Almoina.
+- [x] **Paso 2: la nave.** `look.ts` y sus partidas, idénticas a las guardadas en la tarea 1.
+- [x] **Paso 3: repaso a pie** por todas las calles, con capturas, buscando huecos, parpadeos y esquinas abiertas.
+- [x] **Paso 4: limpieza.** Fuera el código y los recursos que ya no se usan: monumentos sustituidos, suelo antiguo y jardín anterior.
+- [x] **Paso 5: documentos.** `README.md`, `CHANGELOG.md`, `assets/LICENCIAS.md` con el origen de `plaza.glb` y su crédito a OpenStreetMap, y el índice de planes.
 - [ ] **Parada: el usuario da el visto bueno.**
 - [ ] **Paso 6: publicar** la 1.0.0 como dice el `README.md` y comprobar la web.
+
+**Al hacerla:**
+
+- Todos los sitios van a 60 imágenes por segundo, también los tres más cargados con los cuatro disparando. Sin tope llegan a 115 en el norte, 102 en la entrada del Palau y 117 en l'Almoina. Una partida entera en difícil: 60 de media, 56 en el peor segundo y una imagen suelta de 67 ms. Se puede jugar en 3,8 segundos y el fichero pesa 136,4 MB.
+- El último atasco era un bolardo pegado a la esquina de una casa, en x 41, z −39, que dejaba un bolsillo sin salida. Sin él, 192 partidas en las tres dificultades y ningún atasco.
+- Las partidas de la nave siguen idénticas.
+- El repaso fue de 24 vistas repartidas por todas las calles y otras cuatro de la plaza y el jardín. No hay huecos, esquinas abiertas ni superficies que parpadeen.
+- Se han quitado de `landmarks.ts` la girola, la portada, el cimborrio, el Micalet, la basílica y las terrazas de piedra, con sus dibujos; de `street.glb`, la farola y los tres suelos del jardín viejo, y de `plants.glb`, las flores. En `scripts/place.ts` siguen los nombres de esos monumentos, porque sirven para quitarlos de los datos de OpenStreetMap.

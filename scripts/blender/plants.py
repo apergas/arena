@@ -14,7 +14,7 @@ SRC, OUT = sys.argv[sys.argv.index('--') + 1:]
 SIDE, COLS, ROWS = 256, 4, 2
 # Qué dibujo lleva cada material, por su principio. Lo que no sale es de un solo color.
 LEAF = ('Azahar', 'Follaje')
-KINDS = {'Naranjo_Alto': 8, 'Naranjo_CopaAncha': 8, 'Limonero': 8, 'Seto': 4, 'Rosal': 4, 'Flores': 4}
+KINDS = {'Naranjo_Alto': 8, 'Naranjo_CopaAncha': 8, 'Limonero': 8, 'Seto': 4, 'Rosal': 4}
 # De cada nivel: qué parte de las hojas queda, cuánto crecen, y qué parte de los triángulos del tronco.
 LEVELS = {'tree': [(1, 1, .5, .5), (.36, 1.6, .2, 0), (.1, 2.9, .08, 0)], 'low': [(1, 1, 1, 1), (.35, 1.6, .5, 0)]}
 DTYPE, SIZE = {5121: 'u1', 5123: '<u2', 5125: '<u4', 5126: '<f4'}, {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4}

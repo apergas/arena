@@ -5,18 +5,18 @@ Los originales se descargan en `assets/source/`, que no se guarda en git. Aquí 
 | Fichero | Hecho con | Autor | Licencia | Descargado | Huella |
 |---|---|---|---|---|---|
 | `squad.glb` | Tres personajes hechos por el usuario con otra IA, y esqueleto y movimientos de [Soldier](https://grab3d.com/models/characters/soldier/) y [Universal Animation Library, versión Standard](https://quaternius.itch.io/universal-animation-library), con `scripts/blender/squad.py` | Usuario, Grab3D y Quaternius | Propio y CC0 1.0 | 2026-12-28 | 553840613711364a |
-| `street.glb` | Contenedores, terraza, bancos, farola, verja y suelo del jardín, modelados por el usuario, con `scripts/blender/street.py` | Usuario | Propio | 2026-12-28 | 2fcda33af83a7020 |
-| `plants.glb` | Naranjos, limonero, seto, rosal y flores, modelados por el usuario, con `scripts/blender/plants.py` | Usuario | Propio | 2026-12-28 | 1d1eacd7fa78ccea |
+| `street.glb` | Contenedores, terraza, bancos, pilares y verja, modelados por el usuario, con `scripts/blender/street.py` | Usuario | Propio | 2026-12-28 | f6696532f1db976a |
+| `plants.glb` | Naranjos, limonero, seto y rosal, modelados por el usuario, con `scripts/blender/plants.py` | Usuario | Propio | 2026-12-28 | 8778aa1cc9169d44 |
 | `hands.glb` | Pistola propia y brazos del mismo [Soldier](https://grab3d.com/models/characters/soldier/), con `scripts/blender/hands.py` | Proyecto Arena y Grab3D | Propio y CC0 1.0 | 2026-12-27 | ae1c82932336d2fc |
 | `guns.glb` | Ametralladora y escopeta propias y brazos del mismo [Soldier](https://grab3d.com/models/characters/soldier/), con `scripts/blender/guns.py` | Proyecto Arena y Grab3D | Propio y CC0 1.0 | 2026-12-28 | 414e6d95c97dc2bc |
 | `sky.hdr` | [Empty Warehouse 01](https://polyhaven.com/a/empty_warehouse_01), sin cambios | Poly Haven | CC0 1.0 | 2026-12-27 | 9b3d611cadc32c3a |
 | `fountain.glb` | La fuente del Turia, diseño del usuario, aligerada y con el agua preparada para moverse con `scripts/blender/fountain.py` | Usuario | Propio | 2026-12-28 | 7aedc063c5eccc76 |
-| `plaza.glb` | Los edificios, los peldaños y la terraza de l'Almoina de la plaza de la Virgen, diseño del usuario, colocados y aligerados con `scripts/blender/plaza.py` | Usuario | Propio | 2026-12-29 | 1225ba4752619207 |
-| `yard.glb` | Jardines, palmeras, jardineras, farolas, terrazas, señales y surtidores de la plaza de la Virgen, diseño del usuario, aligerados con `scripts/blender/yard.py` | Usuario | Propio | 2026-12-29 | 8888fc1971b3c172 |
+| `plaza.glb` | Los edificios, los peldaños y la terraza de l'Almoina de la plaza de la Virgen, diseño del usuario, colocados y aligerados con `scripts/blender/plaza.py` | Usuario, sobre un trazado de © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) | Propio; el trazado, ODbL 1.0 | 2026-12-29 | 1225ba4752619207 |
+| `yard.glb` | Jardines, palmeras, jardineras, farolas, terrazas, señales y surtidores de la plaza de la Virgen, diseño del usuario, aligerados con `scripts/blender/yard.py` | Usuario, sobre un trazado de © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) | Propio; el trazado, ODbL 1.0 | 2026-12-29 | 338a6c30fe53b3cc |
 | `items.glb` | Botiquín y chaleco propios, con `scripts/sculta/items.sculta` | Proyecto Arena | Propio | 2026-12-27 | 0caa8368c0873d96 |
 | `props.glb` | Cajas, contenedores, plataformas, focos, rejillas y abrazaderas propios, con `scripts/sculta/props.sculta` | Proyecto Arena | Propio | 2026-12-27 | 3fc297325758ae99 |
 | `light.jpg` | Luz calculada con `scripts/atlas.ts` y `scripts/blender/light.py` | Proyecto Arena | Propio | 2026-12-27 | 2e7121dde47e1ea0 |
-| `valencia.json` | Edificios, calles, árboles y bancos de [OpenStreetMap](https://www.openstreetmap.org/copyright), con `scripts/place.ts` | © OpenStreetMap contributors | ODbL 1.0; este fichero se publica con esa misma licencia | 2026-12-28 | 6605c4548c603d1e |
+| `valencia.json` | Edificios, calles, árboles y bancos de [OpenStreetMap](https://www.openstreetmap.org/copyright), con `scripts/place.ts` | © OpenStreetMap contributors | ODbL 1.0; este fichero se publica con esa misma licencia | 2026-12-28 | ca58724c0c773010 |
 | `map/floor_map.jpg` | [concrete_floor_02](https://polyhaven.com/a/concrete_floor_02), con `scripts/maps.py` | Poly Haven | CC0 1.0 | 2026-12-27 | 46dfd01b48e0a8c3 |
 | `map/floor_normal.jpg` | [concrete_floor_02](https://polyhaven.com/a/concrete_floor_02), con `scripts/maps.py` | Poly Haven | CC0 1.0 | 2026-12-27 | 5ac0d4801f0219c4 |
 | `map/floor_arm.jpg` | [concrete_floor_02](https://polyhaven.com/a/concrete_floor_02), con `scripts/maps.py` | Poly Haven | CC0 1.0 | 2026-12-27 | 09684e2361eda0f6 |

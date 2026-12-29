@@ -1,4 +1,4 @@
-"""Aligera el mobiliario de la calle que ha hecho el usuario: contenedores, terraza, bancos, farola y verja. Cada modelo acaba en una malla con una sola textura.
+"""Aligera el mobiliario de la calle que ha hecho el usuario: contenedores, terraza, bancos, pilares y verja. Cada modelo acaba en una malla con una sola textura.
 blender -b --factory-startup -P scripts/blender/street.py -- assets/source/street assets/street.glb"""
 import sys
 
@@ -7,10 +7,9 @@ import numpy as np
 
 SRC, OUT = sys.argv[sys.argv.index('--') + 1:]
 # Triángulos y lado de la textura de cada uno.
-CAST = dict(Envases=(9000, 2048), Papel=(9000, 2048), Organica=(8000, 2048), Vidrio=(6500, 1024), Mesa_Marmol=(3000, 512), Mesa_Teca=(2000, 512), Silla_Aluminio=(4000, 512), Silla_Trenzada=(6000, 1024), Sombrilla=(5000, 512), Toldo=(5000, 512), Banco=(6000, 1024), Farola=(4000, 512), Pilar=(3500, 512), Verja=(3600, 512))
+CAST = dict(Envases=(9000, 2048), Papel=(9000, 2048), Organica=(8000, 2048), Vidrio=(6500, 1024), Mesa_Marmol=(3000, 512), Mesa_Teca=(2000, 512), Silla_Aluminio=(4000, 512), Silla_Trenzada=(6000, 1024), Sombrilla=(5000, 512), Toldo=(5000, 512), Banco=(6000, 1024), Pilar=(3500, 512), Verja=(3600, 512))
 # Lo que lleva letras o franjas no se toca: al quitar triángulos se deformaría el dibujo.
 FLAT = ('Placa', 'Fracción', 'Balizas', 'Prohibido', 'Botellas')
-GROUND = ('Albero', 'Bordillo', 'Tierra')
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
@@ -176,18 +175,6 @@ for name, (budget, side) in CAST.items():
     o.hide_render = True
     print('LISTO', name, tris(o), flush=True)
 
-# El suelo del jardín: camino de albero, bordillo y tierra. Son cuatro caras y se quedan como están.
-seen = {}
-for o in load('JardinGeneralitat'):
-    kind = o.data.name.split('.')[0] if o.type == 'MESH' else ''
-    if kind in GROUND and kind not in seen:
-        o.data = o.data.copy()
-        o.parent = None
-        o.matrix_world.identity()
-        seen[kind] = o
-        o.name = o.data.name = kind
-        print('SUELO', kind, tris(o), flush=True)
-keep += seen.values()
 for o in list(bpy.data.objects):
     if o not in keep:
         bpy.data.objects.remove(o)

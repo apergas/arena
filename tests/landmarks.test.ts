@@ -35,8 +35,7 @@ test('un tiro a un monumento deja la marca en algo que se ve', () => {
   let hits = 0, bare = 0; const where = new Map<string, number>(); for (const pitch of [0, .12, .3, .5]) for (const [o, d] of rays(1.6, pitch)) {
     const w = wall(o, d, arena.boxes, 120, arena.blocks); if (w.t >= 120) continue; const p = o.map((v, i) => v + d[i]! * w.t) as Vec, solid = marked.find(s => p[1] > s.low + .01 && p[1] < s.high - .05 && s.mark !== 'plinth' && inside(s.rings[0]!, p[0] + d[0] * .02, p[2] + d[2] * .02)); if (!solid) continue;
     hits++; const at = settle(o, p, [0, 0, 0]), shown = probe(o, d, Math.max(0, w.t - 6), w.t + 4); if (at && shown) { assert.ok(Math.abs(at.at[1] - (o[1] + d[1] * shown.t)) < 1e-6); continue; }
-    // Entre las columnas de la galería alta de la catedral se ve el cielo, y junto a las cúpulas y las agujas también: ahí no queda marca.
-    if (solid.mark === 'girola' && p[1] > 10 || ['dome', 'lantern', 'turret'].includes(solid.mark!) && p[1] > 17) continue; bare++; const k = `${solid.mark} ${p.map(v => v.toFixed(0))}`; where.set(k, (where.get(k) ?? 0) + 1);
+    bare++; const k = `${solid.mark} ${p.map(v => v.toFixed(0))}`; where.set(k, (where.get(k) ?? 0) + 1);
   }
   assert.ok(hits > 800, String(hits)); assert.equal(bare, 0, [...where].slice(0, 12).join(' | '));
 });
