@@ -2,7 +2,7 @@
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { chromium } from 'playwright';
-import { start } from './start.ts';
+import { enter, start } from './start.ts';
 
 type Hook = {
   match: { phase: string; left: number };
@@ -20,6 +20,7 @@ try {
   const page = await browser.newPage({ viewport: { width: 1600, height: 900 } });
   page.on('pageerror', e => fail(e.message));
   await page.goto(pathToFileURL(join(import.meta.dirname, '../dist/arena.html')).href);
+  await enter(page);
   await page.click('[data-page=options]');
   if (process.argv[2] === 'valencia') await page.click('[value=valencia]');
   await page.click('text=Difícil');

@@ -2,6 +2,7 @@
 
 ## Sin publicar
 
+- **Entrada** al abrir: «Pulsa cualquier tecla», y salen el menú y su música a la vez.
 - **Portada al instante**: una imagen de cada mapa, con el menú a la izquierda, que responde desde el primer momento.
 - **Se carga al pulsar Jugar**, y solo el mapa elegido, con una barra de progreso. Con Esc se vuelve al menú.
 - **Música en el menú**, que calla al jugar, y un golpe al pulsar cada botón. La música tiene su propio volumen en «Otras opciones».

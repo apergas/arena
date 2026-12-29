@@ -3,7 +3,7 @@ import { mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { chromium } from 'playwright';
-import { start } from './start.ts';
+import { enter, start } from './start.ts';
 import { levelAt } from '../sim/place.ts';
 import type { Place } from '../sim/place.ts';
 
@@ -47,6 +47,7 @@ try {
   const url = pathToFileURL(join(import.meta.dirname, '../dist/arena.html')).href;
   await page.goto(url);
   // Primero la nave: así se prueba también el cambio de mapa, con lo común ya leído.
+  await enter(page);
   await page.click('[data-page=options]');
   await page.click('[value=hall]');
   await page.click('#options .back');
