@@ -7,11 +7,14 @@ export interface Level { shape: T.BufferGeometry; look: T.Material; /** Hasta qu
 /** Qué nivel toca: el primero que llega a esa distancia. Lo que queda a la espalda solo da sombra, y le basta el último. */
 export const levelAt = (far: number, seen: boolean, until: number[]): number => { if (!seen) return until.length - 1; const k = until.findIndex(u => far < u); return k < 0 ? until.length - 1 : k; };
 
+/** Lo que se llama en cada imagen para cambiar el detalle. */
+export type Step = (eye: T.Vector3, view: T.Frustum) => void;
+
 const up = new T.Vector3(0, 1, 0);
 export const matrixOf = ({ at, yaw, size = [1, 1, 1] }: Stand): T.Matrix4 => new T.Matrix4().compose(new T.Vector3(...at), new T.Quaternion().setFromAxisAngle(up, -yaw), new T.Vector3(...size));
 
 /** Pone las copias en la escena. Devuelve lo que hay que llamar en cada imagen, si el modelo tiene varios niveles. */
-export const herd = (scene: T.Scene, name: string, levels: Level[], stands: Stand[], shadow = true): ((eye: T.Vector3, view: T.Frustum) => void) | null => {
+export const herd = (scene: T.Scene, name: string, levels: Level[], stands: Stand[], shadow = true): Step | null => {
   if (!stands.length) return null; const spots = stands.map(matrixOf), box = new T.Sphere(), balls = spots.map(m => { levels[0]!.shape.computeBoundingSphere(); return box.copy(levels[0]!.shape.boundingSphere!).applyMatrix4(m).clone(); });
   const all = new T.Sphere().copy(balls[0]!); for (const b of balls) all.union(b);
   const meshes = levels.map(({ shape, look }, k) => { const o = new T.InstancedMesh(shape, look, stands.length); o.name = `${name} ${k}`; o.castShadow = shadow; o.receiveShadow = true; o.boundingSphere = all.clone(); o.count = k ? 0 : stands.length; spots.forEach((m, i) => o.setMatrixAt(i, m)); scene.add(o); return o; });

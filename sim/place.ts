@@ -8,19 +8,21 @@ type Ring = [number, number][];
 /** Un cuerpo con su planta: contorno y patios. `play` dice si está en la zona de juego o solo se ve. */
 export interface Solid { rings: Ring[]; low: number; high: number; kind: Kind; walk: boolean; play: boolean; /** Un monumento: sin ventanas ni balcones de casa. */ plain?: true; /** El color de una casa que se ha visto en foto. Esas llevan balcón en todas las plantas. */ tone?: number; /** El color del edificio nuevo que tiene pegado. A diferencia de `tone`, no cambia sus balcones. */ paint?: number; /** En un edificio hecho de varias partes, el número que comparten todas: así salen del mismo color. */ home?: number; /** Qué parte de un monumento es: la dibuja `view/landmarks.ts`. */ mark?: Mark }
 export type Mark = 'girola' | 'chevet' | 'nave' | 'portal' | 'lintel' | 'cimborrio' | 'turret' | 'chapel' | 'micalet' | 'basilica' | 'drum' | 'dome' | 'lantern' | 'tower' | 'palace' | 'basin' | 'plinth';
-/** Un banco, una mesa con sus dos sillas y su sombrilla, uno de los cuatro contenedores, un toldo o una de las ocho acequias de la fuente. `yaw` gira su lado largo; el frente mira hacia +z. `style`: mármol y trenzado, o teca. `wide`: lo que ocupa un toldo. */
+/** Un banco, una mesa con sus dos sillas y su sombrilla (las terrazas de la plaza van aparte, en `yard`), uno de los cuatro contenedores, un toldo o una de las ocho acequias de la fuente. `yaw` gira su lado largo; el frente mira hacia +z. `style`: mármol y trenzado, o teca. `wide`: lo que ocupa un toldo. */
 export interface Prop { kind: 'bench' | 'table' | 'organic' | 'plastic' | 'paper' | 'glass' | 'awning' | 'girl'; at: [number, number]; yaw: number; style?: 0 | 1; wide?: number }
-/** Una pieza del jardín, con el nombre que lleva en el diseño del usuario. `long` la estira a lo largo. */
-export interface Piece { model: string; at: Vec; yaw: number; long: number }
+/** Una planta o un mueble de la plaza, con el nombre que lleva en el diseño del usuario. `size` lo estira a lo largo, a lo alto y a lo ancho. */
+export interface Piece { model: string; at: Vec; yaw: number; size: Vec }
+/** Lo que choca de lo que va suelto en jardines y calles: bordillos, bancos, verjas bajas, bolardos, señales… Con sus alturas de verdad. */
+export interface Guard { rings: Ring[]; low: number; high: number; kind: Kind; walk: boolean }
 /** Lo que choca de un modelo: su contorno entre dos alturas. */
 export interface Shell { zone: Zone; rings: Ring[]; low: number; high: number; kind: Kind; walk: boolean }
 export type Zone = 'cathedral' | 'cimborrio' | 'micalet' | 'basilica' | 'vestuari' | 'west' | 'north' | 'almoina' | 'garden' | 'choir' | 'street';
 /** Un local de los edificios del modelo: el pie de su hueco y hacia dónde mira. `sign`: dónde va el rótulo, y cuánto sobresale: en la cartela o en el faldón del toldo. No choca con nada: lo dibuja `view/front.ts`. */
 export interface Stall { at: [number, number]; out: [number, number]; w: number; h: number; sign: { d: number; y: number; h: number } }
-export interface Pole { at: [number, number]; kind: 'tree' | 'lamp' }
+export interface Pole { at: [number, number]; kind: 'tree' }
 export interface Place {
   name: string; centre: { lat: number; lon: number }; half: number; date: string; credit: string; /** Edificios cuya altura no consta. */ guessed: number;
-  solids: Solid[]; poles: Pole[]; props: Prop[]; /** El jardín de delante del Palau. */ garden?: Piece[]; /** Los setos de junto a la catedral, iguales a los del jardín. */ hedges?: Piece[]; areas: { rings: Ring[]; kind: 'square' | 'garden' | 'road' | 'water' }[]; spawns: Spawn[]; items: { kind: ItemKind; at: Vec }[];
+  solids: Solid[]; poles: Pole[]; props: Prop[]; /** Las plantas y los muebles de la plaza, uno a uno. */ yard?: Piece[]; guards?: Guard[]; areas: { rings: Ring[]; kind: 'square' | 'garden' | 'road' | 'water' }[]; spawns: Spawn[]; items: { kind: ItemKind; at: Vec }[];
   /** Lo que choca de los edificios de la plaza que ha hecho el usuario. */
   shells?: Shell[];
   stalls?: Stall[];
@@ -30,23 +32,29 @@ export interface Place {
   annex?: { x: [number, number]; z: [number, number] };
 }
 
-/** Grueso y alto de lo que choca de un árbol y de una farola. */
-export const POLE = { tree: { half: .15, high: 2.4 }, lamp: { half: .16, high: 4.5 } };
+/** Grueso y alto de lo que choca de un árbol. */
+export const POLE = { tree: { half: .15, high: 2.4 } };
 /** Medio largo, medio ancho y alto de lo que choca de cada cosa. Un toldo no toca el suelo. */
 export const PROP = { bench: { half: [.95, .26], high: .47, kind: 'crate' }, table: { half: [.94, .36], high: .76, kind: 'crate' }, organic: { half: [.88, .64], high: 1.55, kind: 'low' }, plastic: { half: [1, .62], high: 1.52, kind: 'low' }, paper: { half: [1, .62], high: 1.52, kind: 'low' }, glass: { half: [.8, .8], high: 1.76, kind: 'low' }, awning: { half: [2.02, 0], high: 0, kind: 'hedge' }, girl: { half: [.22, .22], high: 2.32, kind: 'fence' } } as const;
-/** Del jardín: lo que choca de cada pieza, por trozos, y si se puede subir. Las flores y los rosales no paran a nadie, y los pilares van a ras de la verja para que nadie se enganche. */
+/** Lo que choca de cada planta y de cada mueble, por trozos, desde el suelo que pisa, y si se puede subir. Los rosales no paran a nadie, y los pilares van a ras de la verja para que nadie se enganche; por lo mismo, las sillas son redondas. Las copas de las jardineras tapan la vista y los tiros. */
 const PIECE: Record<string, { half: readonly [number, number]; low: number; high: number; kind: Kind; walk?: true; round?: true }[]> = {
-  Verja: [{ half: [1.31, .13], low: 0, high: .32, kind: 'stone' }, { half: [1.31, .13], low: .32, high: 1.56, kind: 'bars' }], Pilar: [{ half: [.13, .13], low: 0, high: 2.2, kind: 'stone' }], Parterre: [{ half: [2.6, 3.6], low: 0, high: .07, kind: 'step', walk: true }],
-  Farola: [{ half: [.13, .13], low: 0, high: 4.4, kind: 'fence', round: true }], ...Object.fromEntries(['Limonero', 'Naranjo_CopaAncha', 'Naranjo_Alto'].map(k => [k, [{ half: [POLE.tree.half, POLE.tree.half], low: 0, high: POLE.tree.high, kind: 'trunk', round: true }]])),
+  Verja: [{ half: [1.31, .13], low: 0, high: .32, kind: 'stone' }, { half: [1.31, .13], low: .32, high: 1.56, kind: 'bars' }], Pilar: [{ half: [.13, .13], low: 0, high: 2.2, kind: 'stone' }], Seto: [{ half: [1.05, .31], low: 0, high: .84, kind: 'hedge', walk: true }],
+  Farola_CincoBrazos: [{ half: [.2, .2], low: 0, high: 5.3, kind: 'fence', round: true }, { half: [1.1, 1.1], low: 5.3, high: 6.4, kind: 'fence', round: true }],
+  Terraza_Mesa: [{ half: [.4, .4], low: 0, high: .77, kind: 'crate', walk: true, round: true }], Terraza_Sombrilla: [{ half: [.07, .07], low: 0, high: 2.15, kind: 'fence', round: true }, { half: [1.4, 1.4], low: 2.15, high: 2.7, kind: 'hedge' }],
+  ...Object.fromEntries(['Terraza_Silla_Lima', 'Terraza_Silla_Verde'].map(k => [k, [{ half: [.27, .27], low: 0, high: .8, kind: 'fence', round: true }]])),
+  ...Object.fromEntries(['Limonero', 'Naranjo_CopaAncha', 'Naranjo_Alto'].map(k => [k, [{ half: [POLE.tree.half, POLE.tree.half], low: 0, high: POLE.tree.high, kind: 'trunk', round: true }]])),
+  ...Object.fromEntries(['Palmera_1', 'Palmera_2', 'Palmera_3'].map(k => [k, [{ half: [.54, .54], low: 0, high: .85, kind: 'stone' }, { half: [.18, .18], low: .85, high: 2.4, kind: 'trunk', round: true }]])),
+  Jardinera_Madera_0: [{ half: [.41, .41], low: 0, high: .8, kind: 'crate' }, { half: [.06, .06], low: .8, high: 1.4, kind: 'trunk', round: true }, { half: [.62, .62], low: 1.4, high: 2.6, kind: 'hedge', round: true }],
+  Jardinera_Madera_1: [{ half: [.41, .41], low: 0, high: .8, kind: 'crate' }, { half: [.44, .44], low: .8, high: 3.2, kind: 'hedge', round: true }],
 };
-/** El seto que rodea cada parterre, de una pieza: su medio largo y medio ancho por fuera, y su grueso. */
-const HEDGE = { half: [2.63, 3.63], thick: .62, high: .84 } as const;
+/** Dónde hay mesas: las sueltas y las de las terrazas de la plaza. Los locales que las tienen delante son de comer o de beber. */
+export const tablesOf = (d: Pick<Place, 'props' | 'yard'>): [number, number][] => [...d.props.filter(p => p.kind === 'table').map(p => p.at), ...(d.yard ?? []).filter(p => p.model === 'Terraza_Mesa').map((p): [number, number] => [p.at[0], p.at[2]])];
 /** La fuente del Turia, con las medidas del diseño del usuario: medio ancho y altura del borde del vaso, de su agua, del anillo de piedra, del agua de dentro y del pedestal, y dónde están las ocho acequias, desde el centro. */
 export const FOUNTAIN = { basin: { half: [8.19, 4.8], high: .45 }, water: { half: [7.6, 4.45], high: .3 }, ring: { half: [4.64, 3.75], high: .71 }, pool: { half: [4.2, 3.38], high: .55 }, plinth: { half: [2.68, 2.02], high: 1.77 }, girls: [[0, 3.17], [2.81, 2.24], [3.98, 0], [2.81, -2.24], [0, -3.17], [-2.81, -2.24], [-3.98, 0], [-2.81, 2.24]] } as const;
 /** El Turia, tumbado en lo alto: trozos de su cuerpo a lo largo, desde el centro del pedestal, con lo que ocupan a lo ancho. */
 export const RIVER = [{ from: -1.75, to: -.75, side: [-.5, .52], high: .6 }, { from: -.75, to: 0, side: [-.88, .57], high: 1.35 }, { from: 0, to: .95, side: [-.75, .7], high: 1.08 }, { from: .95, to: 1.82, side: [-.72, .82], high: 1.2 }, { from: 1.2, to: 1.82, side: [-.25, .6], high: 1.92 }] as const;
-/** La tela de la sombrilla: su radio, entre qué alturas está y cuánto se aparta del centro de la mesa. Y los faroles de una farola. */
-export const SHADE = { half: 1.4, low: 2.15, high: 2.7, off: .66 }, ARMS = { half: .62, low: 4.2, high: 5.4 };
+/** La tela de la sombrilla: su radio, entre qué alturas está y cuánto se aparta del centro de la mesa. */
+export const SHADE = { half: 1.4, low: 2.15, high: 2.7, off: .66 };
 /** Un toldo abierto: a qué altura se engancha, y su caída por trozos (desde dónde, hasta dónde, y entre qué alturas). */
 export const AWNING = { y: 3.3, deep: 2.33, steps: [[0, .8, 2.95, 3.35], [.8, 1.6, 2.68, 3.05], [1.6, 2.33, 2.3, 2.75]] } as const;
 /** Un saliente menor que esto entre dos fachadas vecinas no para a nadie. */
@@ -92,15 +100,15 @@ export const makePlace = (d: Place): Arena => {
   const near = (r: Ring): boolean => { const m = Math.max(H, far + 1); return r.some(p => Math.abs(p[0]) < m && Math.abs(p[1]) < m); }; for (const s of d.shells ?? []) if (near(s.rings[0]!)) blocks.push(...cutBlocks(s.rings, s.low, s.high, s.kind, s.walk));
   /** Lo mismo que `cutBlocks`, sobre el suelo que haya en `at`. */
   const stand = ([x, z]: readonly [number, number], rings: Ring[], low: number, high: number, kind: Kind, walk: boolean): void => { const y = levelAt(d, x, z); blocks.push(...cutBlocks(rings, low + y, high + y, kind, walk)); };
-  for (const { at: [x, z], kind } of d.poles) if (Math.max(Math.abs(x), Math.abs(z)) < H) { const { half: r, high } = POLE[kind]; stand([x, z], [ROUND(x, z, r)], 0, high, kind === 'tree' ? 'trunk' : 'fence', false); if (kind === 'lamp') stand([x, z], [ROUND(x, z, ARMS.half)], ARMS.low, ARMS.high, 'fence', false); }
+  for (const { at: [x, z] } of d.poles) if (Math.max(Math.abs(x), Math.abs(z)) < H) { const { half: r, high } = POLE.tree; stand([x, z], [ROUND(x, z, r)], 0, high, 'trunk', false); }
   const off = ([x, z]: readonly [number, number], yaw: number, u: number, v: number): [number, number] => [x + u * Math.cos(yaw) - v * Math.sin(yaw), z + u * Math.sin(yaw) + v * Math.cos(yaw)], bench = (at: [number, number], yaw: number): void => { stand(at, [plot(at, yaw, ...PROP.bench.half)], 0, PROP.bench.high, 'crate', true); stand(at, [plot(off(at, yaw, 0, -.27), yaw, .95, .05)], 0, .88, 'crate', false); };
   for (const { kind, at, yaw, wide = 0 } of d.props) {
     if (kind === 'bench') { bench(at, yaw); continue; } if (kind === 'awning') { for (const [a, b, low, high] of AWNING.steps) stand(at, [plot(off(at, yaw, 0, (a + b) / 2), yaw, wide / 2, (b - a) / 2)], low, high, 'hedge', false); continue; }
     const { half: [a, b], high, kind: made } = PROP[kind]; stand(at, [kind === 'glass' ? ROUND(...at, a) : plot(at, yaw, a, b)], 0, high, made, kind !== 'girl');
     if (kind === 'table') { const [x, z] = off(at, yaw, 0, SHADE.off); stand(at, [ROUND(x, z, SHADE.half)], SHADE.low, SHADE.high, 'hedge', false); stand(at, [ROUND(x, z, .07)], 0, SHADE.low, 'fence', false); }
   }
-  for (const { at: [x, , z], yaw, long } of d.hedges ?? []) blocks.push(...cutBlocks([plot([x, z], yaw, 1.05 * long, HEDGE.thick / 2)], 0, HEDGE.high, 'hedge', true));
-  for (const { model, at: [x, , z], yaw, long } of d.garden ?? []) { if (model === 'Banco') bench([x, z], yaw); if (model === 'Parterre') { const [a, b] = HEDGE.half; blocks.push(...cutBlocks([plot([x, z], yaw, a, b), plot([x, z], yaw, a - HEDGE.thick, b - HEDGE.thick)], 0, HEDGE.high, 'hedge', true)); } for (const { half: [a, b], low, high, kind, walk, round } of PIECE[model] ?? []) blocks.push(...cutBlocks([round ? ROUND(x, z, a) : plot([x, z], yaw, a * long, b)], low, high, kind, !!walk)); }
+  for (const { rings, low, high, kind, walk } of d.guards ?? []) if (rings[0]!.some(p => Math.abs(p[0]) < Math.max(H, far + 1) && Math.abs(p[1]) < H)) blocks.push(...cutBlocks(rings, low, high, kind, walk));
+  for (const { model, at: [x, , z], yaw, size: [long, tall, wide] } of d.yard ?? []) { if (model === 'Banco') bench([x, z], yaw); for (const { half: [a, b], low, high, kind, walk, round } of PIECE[model] ?? []) stand([x, z], [round ? ROUND(x, z, a) : plot([x, z], yaw, a * long, b * wide)], low * (round ? 1 : tall), high * (round ? 1 : tall), kind, !!walk); }
   for (const s of d.solids) if (s.mark === 'plinth') { const x = s.rings[0]!.map(p => p[0]), z = s.rings[0]!.map(p => p[1]), cx = (Math.min(...x) + Math.max(...x)) / 2, cz = (Math.min(...z) + Math.max(...z)) / 2; for (const { from, to, side, high } of RIVER) blocks.push(...cutBlocks([[[cx + from, cz + side[0]], [cx + to, cz + side[0]], [cx + to, cz + side[1]], [cx + from, cz + side[1]]]], s.high, s.high + high, 'fence', false)); }
   // Los balcones van aparte: están por encima de las cabezas y no entran en las juntas.
   const hung = facades(d).filter(o => o.near && o.kind === 'balcony' && Math.max(Math.abs(o.at[0]), Math.abs(o.at[1])) < H).flatMap(o => cutBlocks([ledge(o)], o.y - BALCONY.slab, o.y + BALCONY.rail, 'fence', false));

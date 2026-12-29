@@ -21,7 +21,7 @@ export const markOn = (solid: T.BufferGeometry[], [x, z]: [number, number], y = 
   };
 };
 
-export const makeFountain = (scene: T.Scene, d: Place, model: T.Object3D, wave: T.Texture, sky: T.Texture): Fountain => {
+export const makeFountain = (scene: T.Scene, d: Place, model: T.Object3D, jets: Map<string, T.BufferGeometry>, wave: T.Texture, sky: T.Texture): Fountain => {
   const at = middleOf(d); if (!at) return { frame: () => {}, settle: () => undefined };
   const y = levelAt(d, ...at), clock = { value: 0 }, parts = new Map<string, T.Mesh>(), drops: T.Vector3[] = [], solid: T.BufferGeometry[] = []; model.updateMatrixWorld(true);
   model.traverse(o => { if (o instanceof T.Mesh) parts.set((o.material as T.Material).name, o as T.Mesh); else if (o.name.startsWith('Onda')) drops.push(o.getWorldPosition(new T.Vector3())); });
@@ -46,6 +46,10 @@ export const makeFountain = (scene: T.Scene, d: Place, model: T.Object3D, wave: 
   // La espuma: cada burbuja sube y baja a su aire.
   const foam = new T.MeshStandardMaterial({ color: 0xe9f3f2, roughness: .3 }); foam.onBeforeCompile = s => { s.uniforms.clock = clock; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float clock; attribute vec2 turn;').replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed.y += (sin(clock * (5.0 + turn.y * 6.0) + turn.x * 6.283) - .35) * .035; transformed.xz += sin(clock * 3.0 + turn.yx * 6.283) * .02;'); };
   const bubbles = put('Espuma', foam, false).geometry as T.BufferGeometry; bubbles.setAttribute('turn', bubbles.attributes.uv!);
+
+  // Los surtidores de los lados, con la misma agua y la misma espuma, y un velo casi transparente. Ya vienen en su sitio.
+  const spray = (name: string, look: T.Material, order = 0): void => { const g = jets.get(name); if (!g) return; const m = new T.Mesh(g, look); m.name = `surtidor ${name}`; m.matrixAutoUpdate = false; m.receiveShadow = true; m.renderOrder = order; scene.add(m); if (name === 'foam') g.setAttribute('turn', g.attributes.uv!); };
+  spray('fall', fall, 2); spray('foam', foam); spray('gleam', new T.MeshStandardMaterial({ color: 0xc4dedb, transparent: true, opacity: .32, depthWrite: false, side: T.DoubleSide, roughness: .1, envMap: sky, envMapIntensity: .5 }), 2); spray('iron', new T.MeshStandardMaterial({ color: 0x3a3c3b, roughness: .5, metalness: .6 }));
 
   // Las ondas, donde cae cada chorro.
   const rings = new T.InstancedMesh(new T.RingGeometry(.93, 1, 40).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .4, depthWrite: false, blending: T.AdditiveBlending }), drops.length * WAVES), m = new T.Matrix4(), tone = new T.Color(); rings.name = 'fuente ondas'; rings.renderOrder = 1; rings.frustumCulled = false; scene.add(rings);
