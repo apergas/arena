@@ -162,7 +162,7 @@ export interface Landmark { name: string; faces: Map<Skin, T.BufferGeometry> }
 export const raise = (d: Place): Landmark[] => {
   const of = (m: Mark): Solid[] => d.solids.filter(s => s.mark === m), out: Landmark[] = [], make = (name: string, work: (c: Clay) => void): void => { const c = makeClay(); work(c); const faces = c.build(); if (faces.size) out.push({ name, faces }); };
   make('catedral', c => {
-    for (const s of of('girola')) girola(c, s); const [nave] = of('nave'), doors = of('portal'); if (nave && doors.length === 2) apostles(c, nave, doors); for (const s of of('cimborrio')) cimborrio(c, s);
+    for (const s of of('girola')) girola(c, s); const [nave] = of('nave'), doors = of('portal'); if (nave && doors.length === 2) apostles(c, nave, doors); else for (const s of of('nave')) { shell(c, s, STONE, ROOF); hoop(c, PALE, s, cornice(s.high - .5, .3, .5)); } for (const s of of('cimborrio')) cimborrio(c, s);
     for (const s of of('chevet')) { shell(c, s, STONE, ROOF); hoop(c, PALE, s, cornice(s.high - .4, .25, .4)); }
     for (const s of of('turret')) { shell(c, { ...s, high: 21.5 }, STONE, STONE); hoop(c, PALE, s, cornice(21.2, .25, .4)); const [x, z] = middle(s.rings[0]!); c.loft(PALE, c.scaled(s.rings[0]!, [[1, 21.5], [.75, 22.4], [.04, s.high]])); ball(c, PALE, x, s.high, z, .22); for (const p of s.rings[0]!) spire(c, PALE, p[0], p[1], .16, 21.5, 22.3, 23.6); }
   });

@@ -12,6 +12,7 @@ import { LEAF, front, fronted, toneOf } from './front.ts';
 import { makeCarved, makeGround, makeLeaves } from './pictures.ts';
 import type { Skin } from './relief.ts';
 import { makeFountain } from './fountain.ts';
+import { makePlaza } from './plaza.ts';
 import { makeStreet, paint } from './street.ts';
 
 /** Valencia a mediados de abril, hacia las cinco menos cuarto de la tarde: el sol a 48 grados, al suroeste. Con y hacia arriba y el norte hacia -z. Igual que en scripts/day.py. */
@@ -43,7 +44,7 @@ const fit = (o: Opening, house: Solid, leaves: Pile): void => {
 };
 
 export const makeCity = (d: Place, arena: Arena, kit: Kit): { scene: T.Scene; frame: (time: number, camera: T.Camera) => void; sunAt: (p: Vec) => number; settle: ReturnType<typeof makeSettle> } => {
-  const scene = new T.Scene(), { tile, stucco, ashlar, marble, granite, sheet } = kit.maps, REACH = d.half + 6; scene.fog = new T.Fog(HAZE, 120, 420); scene.environment = kit.day; scene.environmentIntensity = .5;
+  const scene = new T.Scene(), { tile, stucco, ashlar, marble, granite, sheet } = kit.maps, REACH = Math.max(d.half, d.annex?.x[1] ?? 0) + 6; scene.fog = new T.Fog(HAZE, 120, 420); scene.environment = kit.day; scene.environmentIntensity = .5;
   const still = (g: T.BufferGeometry, look: T.Material, cast = true): T.Mesh => { const m = new T.Mesh(g, look); m.matrixAutoUpdate = false; m.castShadow = cast; m.receiveShadow = true; scene.add(m); return m; };
   /** Las medidas de las paredes van en metros: cada textura dice cuántos ocupa. */
   const cover = (s: { map: T.Texture; normal: T.Texture }, metres: number, rough: number, relief: number, aged = false): T.MeshStandardMaterial => { const map = s.map.clone(), normalMap = s.normal.clone(); for (const t of [map, normalMap]) t.repeat.setScalar(1 / metres); const look = new T.MeshStandardMaterial({ map, normalMap, normalScale: new T.Vector2(relief, relief), vertexColors: true, roughness: rough }); if (aged) wear(look); return look; };
@@ -79,7 +80,7 @@ export const makeCity = (d: Place, arena: Arena, kit: Kit): { scene: T.Scene; fr
     // El cristal deja ver lo de detrás y devuelve el cielo.
     glass: new T.MeshStandardMaterial({ color: 0x8fa6b3, metalness: .95, roughness: .05, transparent: true, opacity: .3, depthWrite: false, envMap: kit.day, envMapIntensity: .6 }) };
   const fronts = front(d), hall = museum(d, decks); for (const l of [...landmarks, ...fronts, hall]) for (const [skin, g] of l.faces) { const m = still(g, clays[skin], skin !== 'glass' && skin !== 'inside'); m.name = l.name; if (skin === 'glass') m.receiveShadow = false; }
-  const fountain = makeFountain(scene, d, kit.fountain.scene, stucco.normal, kit.day), settle = makeSettle(d, [...landmarks, hall], fronts);
+  const fountain = makeFountain(scene, d, kit.fountain.scene, stucco.normal, kit.day), settle = makeSettle(d, [...landmarks, hall], fronts), plaza = makePlaza(d, kit.plaza.scene, still);
 
   // Un solo suelo con tres piedras: así no parpadea nada donde se juntan.
   const ground = makeGround(d, REACH), floor = new T.MeshStandardMaterial({ map: granite.map, normalMap: granite.normal, roughness: .8 });
@@ -91,11 +92,12 @@ export const makeCity = (d: Place, arena: Arena, kit: Kit): { scene: T.Scene; fr
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(mix(roughness, .3 + .25 * glint, kindOf.r), .95, kindOf.g);')
       .replace('#include <normal_fragment_maps>', 'vec3 bump = mix(texture2D(normalMap, vPlace / 2.4).xyz, texture2D(marbleNormal, vPlace / 3.0).xyz, kindOf.r) * 2.0 - 1.0; bump.xy *= 1.0 - kindOf.g; normal = normalize((viewMatrix * vec4(bump.x, bump.z, bump.y, 0.0)).xyz);');
   };
-  still(new T.PlaneGeometry(700, 700).rotateX(-Math.PI / 2), floor, false);
+  // Con el centro hundido, al suelo de la calle se le abre su hueco.
+  still(cap([[[-350, -350], [350, -350], [350, 350], [-350, 350]], ...(d.pit ? [d.pit.rings[0]!] : [])], 0, 0xffffff), floor, false);
   const near = makeStreet(scene, d, openings, kit);
 
   scene.add(new T.HemisphereLight(0xe6e2da, 0xc9ad84, .8));
   const sun = new T.DirectionalLight(0xffe9c4, 3.3), R = d.half * 1.42; sun.position.copy(SUN).multiplyScalar(190); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -.0004; sun.shadow.normalBias = .05; Object.assign(sun.shadow.camera, { left: -R, right: R, top: R, bottom: -R, near: 20, far: 360 }); scene.add(sun);
   const to = SUN.toArray() as Vec, sunAt = (p: Vec): number => wall(p, to, [], 150, arena.blocks).t < 150 ? 0 : 1;
-  return { scene, sunAt, settle: (from, p, normal) => { const spot = fountain.settle(from, p); return spot === undefined ? settle(from, p, normal) : spot; }, frame: (time, camera) => { near(camera); fountain.frame(time); } };
+  return { scene, sunAt, settle: (from, p, normal) => { const spot = fountain.settle(from, p); if (spot !== undefined) return spot; const seen = plaza.settle(from, p); return seen === undefined ? settle(from, p, normal) : seen; }, frame: (time, camera) => { near(camera); fountain.frame(time); } };
 };

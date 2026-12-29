@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { convert, furnish } from '../scripts/place.ts';
 import type { Element, Plan } from '../scripts/place.ts';
+import type { Shells } from '../scripts/shells.ts';
 import { cutBlocks } from '../sim/blocks.ts';
 import type { Arena } from '../sim/map.ts';
 import { BODY, RUN, TICK, blocked, makeBody, move } from '../sim/move.ts';
@@ -52,14 +53,15 @@ test('dos fachadas seguidas de edificios distintos se recorren sin engancharse',
 
 test('en Valencia se llega andando de cada aparición a todo, y nada está dentro de un muro', () => {
   const a = makePlace(real), nav = makeNav(a); assert.equal(real.spawns.length, 8); assert.equal(real.items.length, 12); assert.ok(nav.at.length > 4000, String(nav.at.length));
-  for (const s of real.spawns) { const { cost } = survey(nav, nearest(nav, s.at)); for (const p of [...real.spawns, ...real.items]) { assert.ok(!blocked([p.at[0], .001, p.at[2]], a.boxes, a.blocks), p.at.join()); assert.ok(Number.isFinite(cost[nearest(nav, p.at)]!), `de ${s.at} a ${p.at}`); } }
+  for (const s of real.spawns) { const { cost } = survey(nav, nearest(nav, s.at)); for (const p of [...real.spawns, ...real.items]) { assert.ok(!blocked([p.at[0], p.at[1] + .001, p.at[2]], a.boxes, a.blocks), p.at.join()); assert.ok(Number.isFinite(cost[nearest(nav, p.at)]!), `de ${s.at} a ${p.at}`); } }
   for (const i of real.items) if (i.kind === 'smg' || i.kind === 'shotgun') for (const s of real.spawns) assert.ok(Math.hypot(i.at[0] - s.at[0], i.at[2] - s.at[2]) > 6);
 });
 
 test('los edificios de Valencia están donde dice OpenStreetMap', t => {
   let text = ''; try { text = readFileSync(join(import.meta.dirname, '../assets/source/valencia/osm.json'), 'utf8'); } catch { t.skip('sin los datos originales'); return; }
-  const all = (JSON.parse(text) as { elements: Element[] }).elements, corners = real.solids.flatMap(s => s.rings.flat()); let seen = 0;
-  // En la girola de la catedral se quitan a propósito las pilastras, de un palmo.
-  for (const e of all) if (e.type === 'way' && e.tags?.building && e.geometry) for (const g of e.geometry) { const x = (g.lon - real.centre.lon) * 111320 * Math.cos(real.centre.lat * Math.PI / 180), z = -(g.lat - real.centre.lat) * 110950; if (Math.max(Math.abs(x), Math.abs(z)) > real.half) continue; seen++; const d = Math.min(...corners.map(c => Math.hypot(c[0] - x, c[1] - z))); if (d > .05) assert.ok(real.solids.some(s => s.rings.some(r => r.some(([a, b], i) => { const [c, f] = r[(i + 1) % r.length]!, n = Math.hypot(c - a, f - b), u = ((x - a) * (c - a) + (z - b) * (f - b)) / n; return u > 0 && u < n && Math.abs((x - a) * (f - b) - (z - b) * (c - a)) / n < (s.mark === 'girola' ? .3 : .05); }))), `esquina a ${d.toFixed(2)} m`); }
-  assert.ok(seen > 200, String(seen));
+  const all = (JSON.parse(text) as { elements: Element[] }).elements, corners = real.solids.flatMap(s => s.rings.flat()), models = JSON.parse(readFileSync(join(import.meta.dirname, '../assets/source/virgen/shells.json'), 'utf8')) as Shells; let seen = 0;
+  /** Lejos de lo que el modelo de la plaza sustituye: ahí el mapa ya no manda. */
+  const kept = (x: number, z: number): boolean => !models.prints.some(p => { const r = p.rings[0]!, xs = r.map(q => q[0]), zs = r.map(q => q[1]); return x > Math.min(...xs) - 4 && x < Math.max(...xs) + 4 && z > Math.min(...zs) - 4 && z < Math.max(...zs) + 4; }) && !models.shells.some(s => s.walk && s.rings[0]!.some(q => Math.hypot(q[0] - x, q[1] - z) < 6));
+  for (const e of all) if (e.type === 'way' && e.tags?.building && e.geometry) for (const g of e.geometry) { const x = (g.lon - real.centre.lon) * 111320 * Math.cos(real.centre.lat * Math.PI / 180), z = -(g.lat - real.centre.lat) * 110950; if (Math.max(Math.abs(x), Math.abs(z)) > real.half || !kept(x, z)) continue; seen++; const d = Math.min(...corners.map(c => Math.hypot(c[0] - x, c[1] - z))); if (d > .05) assert.ok(real.solids.some(s => s.rings.some(r => r.some(([a, b], i) => { const [c, f] = r[(i + 1) % r.length]!, n = Math.hypot(c - a, f - b), u = ((x - a) * (c - a) + (z - b) * (f - b)) / n; return u > 0 && u < n && Math.abs((x - a) * (f - b) - (z - b) * (c - a)) / n < .05; }))), `esquina a ${d.toFixed(2)} m`); }
+  assert.ok(seen > 150, String(seen));
 });

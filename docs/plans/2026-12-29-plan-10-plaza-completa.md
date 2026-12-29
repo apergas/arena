@@ -52,14 +52,14 @@ export interface Place { /* lo de ahora */
 }
 ```
 
-- [ ] **Paso 1: guardar el punto de partida.** Copiar las capturas `valencia-*.png` de la 0.9.3 a `dist/capturas/antes/` y las partidas de la nave en las tres dificultades. Copiar el archivo del usuario a `assets/source/virgen/`.
-- [ ] **Paso 2: `plaza.py`, colocar y limpiar.** Lee las veinte piezas y pasa todo a coordenadas del juego. Lleva `Micalet` y `Catedral_Cimborrio` al centro de sus contornos en OpenStreetMap. Quita:
+- [x] **Paso 1: guardar el punto de partida.** Copiar las capturas `valencia-*.png` de la 0.9.3 a `dist/capturas/antes/` y las partidas de la nave en las tres dificultades. Copiar el archivo del usuario a `assets/source/virgen/`.
+- [x] **Paso 2: `plaza.py`, colocar y limpiar.** Lee las veinte piezas y pasa todo a coordenadas del juego. Lleva `Micalet` y `Catedral_Cimborrio` al centro de sus contornos en OpenStreetMap. Quita:
   - la pieza 09 (Palau) y las esculturas de la 14, de la que solo quedan los surtidores;
   - los tres edificios que invaden calles: x 67–88, z −33 a −17; x 48–89, z 54–72; x 66–78, z 32–51;
   - los fondos de la pieza 08 que caen fuera de la zona de juego, donde ya está la ciudad real;
   - las caras que nadie puede ver: bases, traseras pegadas a otro edificio y repetidas.
-- [ ] **Paso 3: `plaza.py`, contornos.** Corta cada edificio a 0,2, 0,6, 1, 1,4 y 1,8 m del suelo y une los cortes: es lo que choca a la altura de una persona. Por encima, un contorno cada 3 m hasta el alero. Los dibuja en una rejilla de 2,5 cm, sigue el borde y lo simplifica a 4 cm como mucho. Deja el resultado en `assets/source/virgen/shells.json`.
-- [ ] **Paso 4: pruebas que deben fallar**, en `tests/plaza.test.ts`:
+- [x] **Paso 3: `plaza.py`, contornos.** Corta cada edificio a 0,2, 0,6, 1, 1,4 y 1,8 m del suelo y une los cortes: es lo que choca a la altura de una persona. Por encima, un contorno cada 3 m hasta el alero. Los dibuja en una rejilla de 2,5 cm, sigue el borde y lo simplifica a 4 cm como mucho. Deja el resultado en `assets/source/virgen/shells.json`.
+- [x] **Paso 4: pruebas que deben fallar**, en `tests/plaza.test.ts`:
 
 ```ts
 test('a la plaza se baja y se sube corriendo, sin frenarse ni saltar', () => {
@@ -83,12 +83,12 @@ test('ningún edificio del modelo cierra una calle', () => {
 ```
 
   Y otra que recorre los contornos cada 50 cm, a 1 y a 1,7 m de alto: lanza un rayo contra `plaza.glb` con `makeProbe` y otro contra los bloques, y exige menos de 10 cm de diferencia.
-- [ ] **Paso 5: `scripts/place.ts`.** Lee `shells.json`. Un edificio de OpenStreetMap cubierto en más de la mitad por un contorno se quita; los demás se quedan, y no se dibujan sus paredes tapadas. El Palau no se toca. Cambia el suelo de `furnish`: la altura de cada aparición y de cada objeto es la del punto, no siempre 0. Mueve las vallas del borde este de l'Almoina al anexo.
-- [ ] **Paso 6: `sim/place.ts`.** El suelo de abajo pasa a −0,45 y encima va una losa transitable con el hueco de la plaza y sus peldaños. La fuente baja 45 cm con el centro. Con anexo, `half` crece hasta 88 y las vallas siguen marcando el límite.
-- [ ] **Paso 7: regenerar el mapa** con `node scripts/place.ts`, poner al día las huellas y ajustar las pruebas que contaban con el suelo a 0 o con los edificios sustituidos. La de OpenStreetMap sigue exigiendo 5 cm a todo lo que se conserva.
-- [ ] **Paso 8: dibujarla en bruto.** `view/plaza.ts` pone cada zona con sus colores planos y devuelve su `settle` para las marcas de los tiros, con `makeProbe`. `city.ts` deja de levantar los monumentos y las casas sustituidos.
-- [ ] **Paso 9: primera medida.** `city.ts` con capturas en `dist/capturas/bruto/`. Si ya baja de 60 imágenes por segundo, se aligera antes de seguir.
-- [ ] **Paso 10: bots.** 24 partidas por dificultad en Valencia sin atascos, y la nave idéntica:
+- [x] **Paso 5: `scripts/place.ts`.** Lee `shells.json`. Un edificio de OpenStreetMap cubierto en más de la mitad por un contorno se quita; los demás se quedan, y no se dibujan sus paredes tapadas. El Palau no se toca. Cambia el suelo de `furnish`: la altura de cada aparición y de cada objeto es la del punto, no siempre 0. Mueve las vallas del borde este de l'Almoina al anexo.
+- [x] **Paso 6: `sim/place.ts`.** El suelo de abajo pasa a −0,45 y encima va una losa transitable con el hueco de la plaza y sus peldaños. La fuente baja 45 cm con el centro. Con anexo, `half` crece hasta 88 y las vallas siguen marcando el límite.
+- [x] **Paso 7: regenerar el mapa** con `node scripts/place.ts`, poner al día las huellas y ajustar las pruebas que contaban con el suelo a 0 o con los edificios sustituidos. La de OpenStreetMap sigue exigiendo 5 cm a todo lo que se conserva.
+- [x] **Paso 8: dibujarla en bruto.** `view/plaza.ts` pone cada zona con sus colores planos y devuelve su `settle` para las marcas de los tiros, con `makeProbe`. `city.ts` deja de levantar los monumentos y las casas sustituidos.
+- [x] **Paso 9: primera medida.** `city.ts` con capturas en `dist/capturas/bruto/`. Si ya baja de 60 imágenes por segundo, se aligera antes de seguir.
+- [x] **Paso 10: bots.** 24 partidas por dificultad en Valencia sin atascos, y la nave idéntica:
 
 ```bash
 node scripts/matches.ts easy 24 valencia
@@ -96,8 +96,19 @@ node scripts/matches.ts normal 24 valencia
 node scripts/matches.ts hard 24 valencia
 ```
 
-- [ ] **Paso 11:** commit `[ARENA-F10-T1]: Lay out the square from the user's models`.
+- [x] **Paso 11:** commit `[ARENA-F10-T1]: Lay out the square from the user's models`.
 - [ ] **Parada: el usuario lo prueba.** Se mira el recorrido, los peldaños y el tamaño, no el aspecto.
+
+**Al hacerla:**
+
+- Los contornos los saca `scripts/shells.ts`, con la rejilla y el seguimiento de bordes de `scripts/outline.ts`; `plaza.py` solo coloca, limpia y escribe el modelo.
+- Además de los tres edificios previstos, se quitan otros dos que cerraban una calle por la que hoy se pasa: uno en x 44–64, z −48 a −36, y otro junto al Micalet, en x −27 a −14, z 60–69. También la nave del modelo: se queda la real, que ya dibuja `landmarks.ts`.
+- En l'Almoina se abre el pretil que cerraba el rellano de la rampa. La terraza se pisa entera, también la lámina de agua, y se sube por la rampa sin saltar.
+- Los peldaños del norte de l'Almoina se alargan un metro hasta tocar el rellano: en ese hueco se atascaban los bots en difícil. Después, 24 partidas por dificultad sin ningún atasco.
+- Lo que sobra de una casa real detrás de un edificio del modelo se conserva recortado, para que no queden huecos en esquinas ni tejados.
+- La prueba de lo que se ve contra lo que choca exige 10 cm hacia fuera. Hacia dentro admite 60 cm, por los huecos de puertas y escaparates.
+- `plaza.glb` pesa 21,5 MB, con 451.414 triángulos. Va a 60 imágenes por segundo y se puede jugar en 3,1 segundos.
+- Quedan para la tarea 2 los rótulos de los locales del modelo: sus terrazas están puestas, pero no dicen de qué son.
 
 ### Tarea 2: los edificios
 
