@@ -40,7 +40,9 @@ try {
   const page = await browser.newPage({ viewport: { width: 1600, height: 900 } });
   page.on('pageerror', e => fail(e.message));
   page.on('console', m => {
-    if (m.type() === 'error' || m.type() === 'warning') fail(m.text());
+    // La música del menú intenta sonar al abrir, y el navegador avisa de que aún no puede.
+    if ((m.type() === 'error' || m.type() === 'warning') && !m.text().includes('AudioContext was not allowed'))
+      fail(m.text());
   });
   const url = pathToFileURL(join(import.meta.dirname, '../dist/arena.html')).href;
   await page.goto(url);
