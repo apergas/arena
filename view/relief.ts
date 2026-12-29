@@ -9,7 +9,7 @@ export type Spot = [number, number];
 /** Una pared: un punto de su pie y hacia dónde mira. `s` crece hacia la derecha de quien la mira, y `d` es lo que sobresale. */
 export interface Frame { at: Spot; out: Spot }
 /** De qué está hecho. `carved` son los dibujos de `makeCarved`. */
-export type Skin = 'ashlar' | 'stucco' | 'glaze' | 'tile' | 'carved' | 'marble' | 'leaf' | 'trim' | 'glass' | 'inside';
+export type Skin = 'ashlar' | 'stucco' | 'glaze' | 'tile' | 'carved' | 'leaf' | 'trim' | 'glass' | 'inside';
 export interface Look { skin: Skin; tone: number; /** Trozo del dibujo, en partes de la imagen, contando desde arriba. */ cell?: readonly [number, number, number, number] }
 
 const SHEET = [2048, 1024] as const, cell = (x: number, y: number, w: number, h: number) => [x / SHEET[0], y / SHEET[1], w / SHEET[0], h / SHEET[1]] as const;
@@ -29,7 +29,6 @@ export const arch = (s: number, half: number, y0: number, spring: number, rise: 
   return [[s - half, y0], [s + half, y0], ...right.map(([u, v]): Spot => [s + u, spring + v]), ...right.slice(0, -1).reverse().map(([u, v]): Spot => [s - u, spring + v])];
 };
 const ringAt = (x: number, z: number, r: number, n: number, turn = 0): Spot[] => Array.from({ length: n }, (_, k) => [x + r * Math.cos(turn + k * 2 * Math.PI / n), z + r * Math.sin(turn + k * 2 * Math.PI / n)]);
-export const middle = (r: Spot[]): Spot => [r.reduce((s, p) => s + p[0], 0) / r.length, r.reduce((s, p) => s + p[1], 0) / r.length];
 
 /** Junta triángulos sueltos por materiales. */
 export const makeClay = () => {
@@ -76,14 +75,12 @@ export const makeClay = () => {
       let n = cross(less(p[1], p[0]), less(p[2], p[0])); if (Math.hypot(...n) < 1e-7) n = cross(less(p[2], p[0]), less(p[3], p[0])); if (Math.hypot(...n) < 1e-7) continue; quad(look, [...p], away(unit(n), [(p[0][0] + p[2][0]) / 2, (p[0][1] + p[2][1]) / 2, (p[0][2] + p[2][2]) / 2], i - 1), u);
     }
   };
-  /** El anillo `ring` encogido `k` veces hacia su centro, a cada altura. */
-  const scaled = (ring: Spot[], steps: readonly (readonly [number, number])[], [x, z] = middle(ring)): Vec[][] => steps.map(([k, y]) => ring.map(([a, b]): Vec => [x + (a - x) * k, y, z + (b - z) * k]));
   const spun = (x: number, z: number, steps: readonly (readonly [number, number])[], n = 8, turn = 0): Vec[][] => steps.map(([r, y]) => ringAt(x, z, Math.max(r, .001), n, turn).map(([a, b]): Vec => [a, y, b]));
   const column = (look: Look, x: number, z: number, r: number, y0: number, y1: number, n = 8): void => loft(look, spun(x, z, [[r * 1.5, y0], [r * 1.5, y0 + r], [r, y0 + r * 1.6], [r * .92, y1 - r * 2.4], [r * 1.5, y1 - r * .8], [r * 1.5, y1]], n));
   /** Una tapa llana, hacia arriba o hacia abajo. */
   const lid = (look: Look, rings: Spot[][], y: number, up = true): void => { const all = rings.flat(), to = (r: Spot[]): T.Vector2[] => r.map(p => new T.Vector2(...p)), n: Vec = [0, up ? 1 : -1, 0]; for (const t of T.ShapeUtils.triangulateShape(to(rings[0]!), rings.slice(1).map(to))) { const q = t.map(i => all[i!]!); tri(look, q.map(([x, z]): Vec => [x, y, z]), [n, n, n], q); } };
   const build = (): Map<Skin, T.BufferGeometry> => new Map([...piles].map(([skin, p]) => { const g = new T.BufferGeometry(); for (const [name, list, size] of [['position', p.at, 3], ['normal', p.normal, 3], ['uv', p.uv, 2], ['color', p.colour, 3]] as const) g.setAttribute(name, new T.Float32BufferAttribute(list, size)); return [skin, g]; }));
-  return { tri, quad, face, reveal, niche, rim, box, belt, loft, scaled, spun, column, lid, build };
+  return { tri, quad, face, reveal, niche, rim, box, belt, loft, spun, column, lid, build };
 };
 export type Clay = ReturnType<typeof makeClay>;
 
