@@ -6,7 +6,9 @@ import type { Step } from './herd.ts';
 import type { Stuff } from './plaza.ts';
 
 /** Lo que va pintado en el suelo: gana siempre a la calle que tiene debajo, sin parpadear. */
-const FLAT = ['road', 'pits'];
+const FLAT = ['road', 'pits', 'street'];
+/** De eso, lo que va encima de lo demás. */
+const UPPER = ['paint', 'earth', 'iron', 'plaster'];
 const LEVELS = [14, 42, Infinity];
 
 /** `jets`: los surtidores de la fuente, que anima `view/fountain.ts`. */
@@ -16,7 +18,7 @@ export const makeYard = (scene: T.Scene, d: Place, model: T.Object3D, looks: Rec
     if (!(o instanceof T.Mesh)) return; const g = o.geometry as T.BufferGeometry, [name, level, stuff] = o.name.split('__');
     if (stuff) { const all = many.get(name!) ?? new Map<string, T.BufferGeometry[]>(), list = all.get(stuff) ?? []; list[Number(level)] = g; all.set(stuff, list); many.set(name!, all); return; }
     const [zone, skin] = o.name.split('_') as [string, string]; if (zone === 'jets') { jets.set(skin, g); return; }
-    let look = looks[skin as Stuff]; const flat = FLAT.includes(zone); if (flat) { look = look.clone(); Object.assign(look, { polygonOffset: true, polygonOffsetFactor: skin === 'paint' || skin === 'earth' || skin === 'iron' ? -4 : -2, polygonOffsetUnits: skin === 'paint' || skin === 'earth' || skin === 'iron' ? -16 : -8 }); }
+    let look = looks[skin as Stuff]; const flat = FLAT.includes(zone); if (flat) { look = look.clone(); Object.assign(look, { polygonOffset: true, polygonOffsetFactor: UPPER.includes(skin) ? -4 : -2, polygonOffsetUnits: UPPER.includes(skin) ? -16 : -8 }); }
     still(g, look, !flat).name = o.name;
   });
   const none = new T.BufferGeometry();

@@ -1,13 +1,13 @@
 /** Prepara el mapa de Valencia con los datos de OpenStreetMap: node scripts/place.ts [--bajar]. Mismos datos y misma semilla, mismo fichero. */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { around, calm, covers, tidy } from '../sim/blocks.ts';
+import { around, covers, tidy } from '../sim/blocks.ts';
 import { wall } from '../sim/game.ts';
 import type { ItemKind } from '../sim/items.ts';
 import type { Vec } from '../sim/map.ts';
 import { makeNav, nearest, survey } from '../sim/nav.ts';
-import { AWNING, FOUNTAIN, PROP, levelAt, makePlace, plot, tablesOf } from '../sim/place.ts';
-import type { Guard, Mark, Piece, Place, Prop, Solid, Stall } from '../sim/place.ts';
+import { AWNING, FOUNTAIN, PROP, levelAt, makePlace, meets, plot, tablesOf, within } from '../sim/place.ts';
+import type { Guard, Mark, Patch, Piece, Place, Prop, Solid, Stall } from '../sim/place.ts';
 import { grow, like, makeGrid, mix, paint, shrink, split, trace } from './outline.ts';
 import type { Shells } from './shells.ts';
 import { GROUND, edgesOf, facades, seedOf } from '../sim/facade.ts';
@@ -27,22 +27,21 @@ const RAILS = [809242078, 1285627910, 1285627911];
 const SEEN: Record<number, { high: number; tone?: number }> = { 414793963: { high: 24, tone: 0xd6b48c }, 414793978: { high: 17, tone: 0xe2b765 }, 414793969: { high: 17, tone: 0xe6d3ac }, 624143436: { high: 14 }, 809242074: { high: 15, tone: 0xb07a66 } };
 /** Las partes de los monumentos. Las alturas que se cambian van a ojo por las fotos, menos el cimborrio (unos 40 m) y el Micalet (51), que están publicadas. */
 const MARKS: Record<number, { mark: Mark; low?: number; high?: number }> = {
-  1287107075: { mark: 'girola', high: 14.2 }, 1287107076: { mark: 'chevet', high: 17.5 }, 367909501: { mark: 'nave' }, 1287107070: { mark: 'portal', high: 12 }, 386225954: { mark: 'cimborrio', high: 40 }, 1287107071: { mark: 'turret' }, 625039852: { mark: 'micalet' },
-  ...Object.fromEntries([386499176, 386499180, 1287107031, 1287107032, 1287107033, 1287107034, 1287107035, 1287107036].map(id => [id, { mark: 'chapel' as const, low: 0 }])),
+  1287107075: { mark: 'girola', high: 14.2 }, 1287107070: { mark: 'portal', high: 12 }, 386225954: { mark: 'cimborrio', high: 40 }, 1287107071: { mark: 'turret' }, 625039852: { mark: 'micalet' },
   135630265: { mark: 'basilica' }, 387030403: { mark: 'drum' }, 387384484: { mark: 'dome', high: 25 }, 388158790: { mark: 'lantern' }, 1285287691: { mark: 'tower', high: 23 }, 1285287692: { mark: 'tower', high: 23 }, 1285287693: { mark: 'palace', high: 12.6 },
 };
 /** Contornos que ya cubren sus partes, y partes que repiten el contorno: si se dibujan los dos, se pisan. La espadaña del Micalet se modela aparte. */
 const TWICE = [135630267, 11137438, 1287107025, 1287107026, 385173835, 385173836];
-/** La puerta de los Apóstoles: medio ancho fuera y dentro, fondo y altura a la que ya hay pared por encima del arco. */
-const DOOR = { wide: 3.5, tight: 1.75, deep: 2.6, top: 9.2 };
 /** Lo que deja `scripts/blender/yard.py`: cada planta y cada mueble del modelo, con qué se choca, la explanada del jardín del Palau y la calzada curva, en triángulos. */
-export interface Yard { spots: Piece[]; guards: Guard[]; sand: Ring[]; road: Ring[] }
+export interface Yard { spots: Piece[]; guards: Guard[]; sand: Ring[]; road: Ring[]; /** El pavimento de la calle del Micalet, en triángulos. */ street?: Ring[] }
 /** Dentro de este rectángulo, los árboles, los bancos, los setos y las vallas bajas son los del modelo: fuera los del mapa. `palau`: un punto de su jardín. */
-const YARD = { x: [-80, 57], z: [-56, 48], palau: [-55, -32] } as const;
+const YARD = { x: [-80, 57], z: [-56, 150], palau: [-55, -32] } as const;
 /** Lo que el modelo del usuario hace entero: de esto no queda nada, aunque asome. */
 const REPLACED: Mark[] = ['girola', 'portal', 'lintel', 'cimborrio', 'micalet', 'basilica', 'drum', 'dome', 'lantern'];
-/** L'Almoina: hasta dónde se amplía el juego por el este, para que quepa entera. */
-const ANNEX = { x: [75, 88], z: [-9, 27.5] } as { x: [number, number]; z: [number, number] };
+/** Hasta dónde se amplía el juego: por el este, para que quepa entera l'Almoina, y por el sur, por la calle del Micalet hasta la plaza de la Reina. */
+const ANNEX: Patch[] = [{ x: [75, 88], z: [-9, 27.5] }, { x: [-75, -10], z: [75, 143] }];
+/** Delante de la última casa del carrer de Sant Calze, la del mapa sale tres metros más que la del modelo: se le quita ese trozo. */
+const CLEAR: Ring[] = [[[-66.8, 43], [-57, 43], [-55, 57.5], [-62.5, 57.5]]];
 /** Un resto más estrecho que esto, o con menos metros cuadrados, no es una casa: es lo que asoma por delante de un edificio del modelo. De un monumento asoma más. */
 const SLIVER = 1.6, SCRAP = 6, OLD = 30;
 const FLOOR = 3, FENCE = 3.2, TERRACE = { under: 1.6, high: 1.2 }, THIN = { wall: [.35, 1], hedge: [.8, .9], fence: [.12, 2] } as const;
@@ -84,25 +83,14 @@ const dress = ({ half, yard }: Plan, solids: Solid[], poles: Place['poles'], ben
   return out.filter(p => p.kind in BINS || Math.max(...plot(p.at, p.yaw, PROP[p.kind].half[0], PROP[p.kind].half[1]).flat().map(Math.abs)) < half - 1);
 };
 
-/** Abre la puerta de los Apóstoles: un embudo en la portada y en el muro de detrás. */
-const carve = (solids: Solid[]): void => {
-  // La girola lleva pilastras de un palmo que estorbarían a las galerías: se dibujan, pero no chocan.
-  const walk = solids.find(s => s.mark === 'girola'); if (walk) walk.rings[0] = [...calm(walk.rings[0]!.slice(0, 25), .3), ...walk.rings[0]!.slice(25)];
-  const door = solids.findIndex(s => s.mark === 'portal'), nave = solids.find(s => s.mark === 'nave'); if (door < 0 || !nave) return; const old = solids[door]!, r = old.rings[0]!, right = r[7]!, left = r[8]!, long = Math.hypot(right[0] - left[0], right[1] - left[1]), u = [(right[0] - left[0]) / long, (right[1] - left[1]) / long] as const, m = [(right[0] + left[0]) / 2, (right[1] + left[1]) / 2] as const, behind = r[1]!, sign = Math.sign((behind[0] - m[0]) * -u[1] + (behind[1] - m[1]) * u[0]), n = [-u[1] * sign, u[0] * sign] as const;
-  const at = (s: number, d: number): [number, number] => [cm(m[0] + u[0] * s + n[0] * d), cm(m[1] + u[1] * s + n[1] * d)], step = (behind[0] - m[0]) * n[0] + (behind[1] - m[1]) * n[1], half = DOOR.wide - (DOOR.wide - DOOR.tight) * step / DOOR.deep;
-  solids.splice(door, 1, { ...old, rings: [[at(half, step), ...r.slice(1, 8), at(DOOR.wide, 0)]] }, { ...old, rings: [[at(-DOOR.wide, 0), ...r.slice(8), r[0]!, at(-half, step)]] }, { ...old, mark: 'lintel', low: DOOR.top, rings: [[at(DOOR.wide, 0), at(half, step), at(-half, step), at(-DOOR.wide, 0)]] }, { ...old, mark: 'lintel', low: DOOR.top, high: nave.high, rings: [[at(half, step), at(DOOR.tight, DOOR.deep), at(-DOOR.tight, DOOR.deep), at(-half, step)]] });
-  const wall = nave.rings[0]!, i = wall.findIndex(p => p[0] === r[1]![0] && p[1] === r[1]![1]), back = wall[(i + 1) % wall.length]!, fits = back[0] === r[0]![0] && back[1] === r[0]![1]; if (i < 0 || !fits) throw new Error('La portada no toca el muro como se esperaba');
-  wall.splice(i + 1, 0, at(half, step), at(DOOR.tight, DOOR.deep), at(-DOOR.tight, DOOR.deep), at(-half, step));
-};
-
 /** Quita del mapa el sitio de los edificios del modelo. Lo que sobra de una casa se queda detrás, para que no haya huecos en las esquinas ni en los tejados. */
-const evict = (solids: Solid[], { shells, prints }: Shells): void => {
+const evict = (solids: Solid[], { shells, prints }: Shells, street: Ring[]): void => {
   const walks = shells.filter(s => s.walk).map(s => s.rings), arches = shells.filter(s => s.low > 2 && s.low < 7 && s.kind === 'stone').map(s => s.rings);
   for (let i = solids.length; i--;) {
     const s = solids[i]!, r = s.rings[0]!; if (s.mark === 'basin' || s.mark === 'plinth' || s.kind === 'fence' && s.high < 3) continue;
     if (REPLACED.includes(s.mark!)) { solids.splice(i, 1); continue; }
     const xs = r.map(p => p[0]), zs = r.map(p => p[1]), box = [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)] as const, near = (q: Ring): boolean => Math.max(...q.map(p => p[0])) > box[0] && Math.min(...q.map(p => p[0])) < box[2] && Math.max(...q.map(p => p[1])) > box[1] && Math.min(...q.map(p => p[1])) < box[3];
-    const over = [...prints.map(p => p.rings), ...(s.walk ? walks : []), ...(s.low > 2 ? arches : [])].filter(q => near(q[0]!)); if (!over.length) continue;
+    const over = [...prints.map(p => p.rings), ...[...street, ...CLEAR].map(r => [r]), ...(s.walk ? walks : []), ...(s.low > 2 ? arches : [])].filter(q => near(q[0]!)); if (!over.length) continue;
     const all = makeGrid(...box, .05), mask = like(all); paint(all, s.rings); for (const q of over) paint(mask, q); const size = (g: typeof all): number => g.on.reduce((n, v) => n + v, 0) * .0025, hit = size(mix(all, mask, (a, b) => a & b)); if (hit < .5) continue;
     if (s.walk || s.low > 2 && hit > size(all) * .3) { solids.splice(i, 1); continue; }
     const rest = mix(all, mask, (a, b) => a & (1 - b)), core = shrink(rest, SLIVER / 2), left = mix(grow(core, SLIVER * .72), rest, (a, b) => a & b), pins = [...s.rings.flat(), ...over.flat(2)] as [number, number][];
@@ -126,8 +114,8 @@ export const convert = (all: Element[], plan: Plan): Place => {
   const touches = (r: Ring, h: number): boolean => { const [a, b, c, d] = span(r); return b > -h && a < h && d > -h && c < h; };
   const mid = (r: Ring): [number, number] => { const [a, b, c, d] = span(r); return [(a + b) / 2, (c + d) / 2]; };
   const height = (t: Record<string, string>): number | null => { const l = number(t['building:levels']); return number(t.height) ?? (l === null ? null : l * FLOOR); }, floor = (t: Record<string, string>): number => number(t.min_height) ?? (number(t['building:min_level']) ?? 0) * FLOOR;
-  const solids: Solid[] = [], poles: Place['poles'] = [], benches: [number, number][] = [], bars: [number, number][] = [], areas: Place['areas'] = [], girls: Prop[] = []; let guessed = 0;
-  const add = (rings: Ring[], low: number, high: number, kind: Solid['kind'], plain = false, tone?: number, mark?: Mark): void => { if (rings[0]!.length > 2 && high > low && touches(rings[0]!, half + far)) solids.push({ rings, low: cm(low), high: cm(high), kind, walk: low === 0 && high <= 1.6 && kind !== 'fence' && (kind !== 'hedge' || area(rings[0]!) > 4), play: touches(rings[0]!, half + 1), ...((plain || mark) && { plain: true as const }), ...(tone !== undefined && { tone }), ...(mark && { mark }) }); };
+  const { plaza } = plan, annex = plaza && ANNEX, near = (r: Ring): boolean => meets({ half, ...(annex && { annex }) }, r, 1), solids: Solid[] = [], poles: Place['poles'] = [], benches: [number, number][] = [], bars: [number, number][] = [], areas: Place['areas'] = [], girls: Prop[] = []; let guessed = 0;
+  const add = (rings: Ring[], low: number, high: number, kind: Solid['kind'], plain = false, tone?: number, mark?: Mark): void => { if (rings[0]!.length > 2 && high > low && touches(rings[0]!, half + far)) solids.push({ rings, low: cm(low), high: cm(high), kind, walk: low === 0 && high <= 1.6 && kind !== 'fence' && (kind !== 'hedge' || area(rings[0]!) > 4), play: near(rings[0]!), ...((plain || mark) && { plain: true as const }), ...(tone !== undefined && { tone }), ...(mark && { mark }) }); };
 
   const parts = list.filter(e => e.type !== 'node' && e.tags?.['building:part']).flatMap(e => shapes(e).map(rings => ({ id: e.id, rings, low: MARKS[e.id]?.low ?? floor(e.tags!), high: MARKS[e.id]?.high ?? height(e.tags!) }))), old = (t: Record<string, string>): boolean => ['church', 'cathedral', 'historic', 'government', 'bell_tower'].includes(t.building ?? '') || 'historic' in t || t.museum === 'archaeological';
   const stone: Ring[] = [], holy: Ring[] = [];
@@ -152,12 +140,12 @@ export const convert = (all: Element[], plan: Plan): Place => {
     const on = whole.filter(w => touches(w.rings[0]!, half + far) && share(p.rings[0]!, w.rings[0]!) > .1); if (!on.length) continue;
     const had = new Set(on.flatMap(w => w.home ?? [])), home = on.find(w => w.home !== undefined)?.home ?? seedOf({ rings: on[0]!.rings }); for (const s of solids) if (s.home !== undefined && had.has(s.home) || s === p || on.includes(s)) s.home = home;
   }
-  carve(solids); if (plan.plaza) evict(solids, plan.plaza); const { plaza } = plan, annex = plaza && ANNEX, shells = plaza?.shells.filter(s => touches(s.rings[0]!, half + far)), pit = plaza && { rings: plaza.pit, deep: .45 };
+  if (plan.plaza) evict(solids, plan.plaza, plan.yard?.street ?? []); const shells = plaza?.shells.filter(s => touches(s.rings[0]!, half + far)), pit = plaza && { rings: plaza.pit, deep: .45 };
   /** Los edificios del modelo, como cuerpos del mapa: para apartar de ellos lo que se pone en la calle y para saber dónde no hace falta valla. */
   // Una casa pegada a un edificio nuevo, o lo que queda de ella detrás, toma su color.
   const reach = ([x, z]: [number, number], r: Ring): number => Math.min(...r.map((a, i) => { const b = r[(i + 1) % r.length]!, u = b[0] - a[0], v = b[1] - a[1], k = Math.max(0, Math.min(1, ((x - a[0]) * u + (z - a[1]) * v) / (u * u + v * v || 1))); return Math.hypot(x - a[0] - u * k, z - a[1] - v * k); }));
   for (const s of solids) if (s.play && s.kind === 'house' && !s.plain && s.high > 2.6) { const near = (plaza?.walls ?? []).map(w => ({ tone: w.tone, far: Math.min(...s.rings[0]!.map(p => inside(w.ring, ...p) ? 0 : reach(p, w.ring)), ...w.ring.map(p => reach(p, s.rings[0]!))) })).sort((a, b) => a.far - b.far)[0]; if (near && near.far < .6) s.paint = near.tone; }
-  const built = plaza ? [...plaza.shells.filter(s => s.low === 0).map((s): Solid => ({ ...s, play: touches(s.rings[0]!, half + 1), plain: true })), ...plaza.prints.map((p): Solid => ({ rings: p.rings, low: 0, high: p.high, kind: 'stone', walk: false, play: touches(p.rings[0]!, annex!.x[1] + 1), plain: true, mark: 'basilica' }))] : [];
+  const built = plaza ? [...plaza.shells.filter(s => s.low === 0).map((s): Solid => ({ ...s, play: near(s.rings[0]!), plain: true })), ...plaza.prints.map((p): Solid => ({ rings: p.rings, low: 0, high: p.high, kind: 'stone', walk: false, play: near(p.rings[0]!), plain: true, mark: 'basilica' }))] : [];
   for (const e of list) {
     const t = e.tags; if (!t) continue;
     if (e.type === 'node') {
@@ -193,10 +181,10 @@ export const convert = (all: Element[], plan: Plan): Place => {
     let from: number | null = null; const n = Math.round((s1 - s0) * 2), point = (s: number, off: number): [number, number] => axis === 0 ? [cm(at + off), cm(s)] : [cm(s), cm(at + off)];
     for (let k = 0; k <= n; k++) { const s = s0 + k / 2, free = k < n && !(skip && s > skip[0] && s < skip[1]) && !full(...point(s, 0)); if (free) from ??= s; else if (from !== null) { const a = from - .5, b = s + .1; from = null; add([[point(a, -.1), point(b, -.1), point(b, .1), point(a, .1)]], 0, FENCE, 'fence'); solids.at(-1)!.play = true; } }
   };
-  for (const [axis, sign] of [[0, -1], [0, 1], [1, -1], [1, 1]] as const) close(axis, sign * (half - .15), -half, half, axis === 0 && sign > 0 ? annex?.z : undefined);
-  if (annex) { const { x: [a, b], z: [c, e] } = annex; close(1, c, a - .5, b); close(1, e, a - .5, b); close(0, b - .15, c, e); }
+  for (const [axis, sign] of [[0, -1], [0, 1], [1, -1], [1, 1]] as const) close(axis, sign * (half - .15), -half, half, sign > 0 ? axis === 0 ? annex?.find(p => p.x[0] === half)?.z : annex?.find(p => p.z[0] === half)?.x : undefined);
+  for (const { x: [a, b], z: [c, e] } of annex ?? []) if (a === half) { close(1, c, a - .5, b); close(1, e, a - .5, b); close(0, b - .15, c, e); } else { close(0, a + .15, c - .5, e); close(0, b - .15, c - .5, e); close(1, e - .15, a, b); }
   if (pit) for (const s of solids) if (s.mark === 'basin' || s.mark === 'plinth') { s.low = -pit.deep; s.high = cm(s.high - pit.deep); }
-  return { name: plan.name, centre, half, date: plan.date, credit: '© OpenStreetMap contributors, ODbL 1.0', guessed, solids, poles, props: [...dress(plan, [...solids, ...built], poles, benches, bars, pit?.rings), ...girls], ...(plan.yard && { yard: plan.yard.spots.map(p => ({ model: p.model, at: p.at.map(cm) as Vec, yaw: cm(p.yaw), size: p.size.map(cm) as Vec })), guards: plan.yard.guards }), areas, spawns: [], items: [], ...(plaza && { shells: shells!, stalls: (plaza.stalls ?? []).filter(s => Math.abs(s.at[0]) < annex!.x[1] && Math.abs(s.at[1]) < half + 1), pit: pit!, annex: annex! }) };
+  return { name: plan.name, centre, half, date: plan.date, credit: '© OpenStreetMap contributors, ODbL 1.0', guessed, solids, poles, props: [...dress(plan, [...solids, ...built], poles, benches, bars, pit?.rings), ...girls], ...(plan.yard && { yard: plan.yard.spots.map(p => ({ model: p.model, at: p.at.map(cm) as Vec, yaw: cm(p.yaw), size: p.size.map(cm) as Vec })), guards: plan.yard.guards }), areas, spawns: [], items: [], ...(plaza && { shells: shells!, stalls: (plaza.stalls ?? []).filter(s => within({ half, annex: annex! }, ...s.at, -1)), pit: pit!, annex: annex! }) };
 };
 
 /** Los suelos llanos donde se pone algo: el centro de la plaza, la calle y la terraza de l'Almoina. */
@@ -204,7 +192,7 @@ const FLAT = [-.45, 0, .57];
 /** Reparte apariciones y objetos: siempre lo más lejos posible, andando, de lo ya puesto. */
 export const furnish = (d: Place): { place: Place; reach: number } => {
   const arena = makePlace(d), nav = makeNav(arena), blocks = arena.blocks!, home = nearest(nav, [0, levelAt(d, 0, 0), 0]), first = survey(nav, home).cost;
-  const room = nav.at.map((_, i) => i).filter(i => { const [x, y, z] = nav.at[i]!; return Math.abs(y - levelAt(d, x, z)) < .01 && FLAT.some(v => Math.abs(v - y) < .01) && Number.isFinite(first[i]!) && Math.max(Math.abs(x), Math.abs(z)) < d.half - 5 && !d.pit?.rings.some(r => edgesOf({ rings: [r] } as Solid).some(e => { const u = (e.b[0] - e.a[0]) / e.long, v = (e.b[1] - e.a[1]) / e.long, k = Math.max(0, Math.min(e.long, (x - e.a[0]) * u + (z - e.a[1]) * v)); return Math.hypot(x - e.a[0] - u * k, z - e.a[1] - v * k) < 1; })) && !around(blocks, x, z).some(b => b.high > y && covers(b, x, z, 1.3)); });
+  const room = nav.at.map((_, i) => i).filter(i => { const [x, y, z] = nav.at[i]!; return Math.abs(y - levelAt(d, x, z)) < .01 && FLAT.some(v => Math.abs(v - y) < .01) && Number.isFinite(first[i]!) && within(d, x, z, 5) && !d.pit?.rings.some(r => edgesOf({ rings: [r] } as Solid).some(e => { const u = (e.b[0] - e.a[0]) / e.long, v = (e.b[1] - e.a[1]) / e.long, k = Math.max(0, Math.min(e.long, (x - e.a[0]) * u + (z - e.a[1]) * v)); return Math.hypot(x - e.a[0] - u * k, z - e.a[1] - v * k) < 1; })) && !around(blocks, x, z).some(b => b.high > y && covers(b, x, z, 1.3)); });
   const gap = new Float64Array(nav.at.length).fill(Infinity), used: number[] = [];
   const put = (i: number): number => { used.push(i); const { cost } = survey(nav, i); cost.forEach((c, k) => { gap[k] = Math.min(gap[k]!, c); }); if (!Number.isFinite(cost[home]!)) throw new Error(`Desde ${nav.at[i]!.join(' ')} no se vuelve al centro`); return i; };
   const next = (): number => put(room.reduce((a, b) => gap[b]! > gap[a]! ? b : a)), at = (i: number): Vec => nav.at[i]!.map((v, k) => cm(k === 1 ? v - .001 : v)) as Vec;

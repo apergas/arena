@@ -63,5 +63,5 @@ test('los edificios de Valencia están donde dice OpenStreetMap', t => {
   /** Lejos de lo que el modelo de la plaza sustituye: ahí el mapa ya no manda. */
   const kept = (x: number, z: number): boolean => !models.prints.some(p => { const r = p.rings[0]!, xs = r.map(q => q[0]), zs = r.map(q => q[1]); return x > Math.min(...xs) - 4 && x < Math.max(...xs) + 4 && z > Math.min(...zs) - 4 && z < Math.max(...zs) + 4; }) && !models.shells.some(s => s.walk && s.rings[0]!.some(q => Math.hypot(q[0] - x, q[1] - z) < 6));
   for (const e of all) if (e.type === 'way' && e.tags?.building && e.geometry) for (const g of e.geometry) { const x = (g.lon - real.centre.lon) * 111320 * Math.cos(real.centre.lat * Math.PI / 180), z = -(g.lat - real.centre.lat) * 110950; if (Math.max(Math.abs(x), Math.abs(z)) > real.half || !kept(x, z)) continue; seen++; const d = Math.min(...corners.map(c => Math.hypot(c[0] - x, c[1] - z))); if (d > .05) assert.ok(real.solids.some(s => s.rings.some(r => r.some(([a, b], i) => { const [c, f] = r[(i + 1) % r.length]!, n = Math.hypot(c - a, f - b), u = ((x - a) * (c - a) + (z - b) * (f - b)) / n; return u > 0 && u < n && Math.abs((x - a) * (f - b) - (z - b) * (c - a)) / n < .05; }))), `esquina a ${d.toFixed(2)} m`); }
-  assert.ok(seen > 150, String(seen));
+  assert.ok(seen > 80, String(seen));
 });

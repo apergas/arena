@@ -16,7 +16,7 @@ export interface Piece { model: string; at: Vec; yaw: number; size: Vec }
 export interface Guard { rings: Ring[]; low: number; high: number; kind: Kind; walk: boolean }
 /** Lo que choca de un modelo: su contorno entre dos alturas. */
 export interface Shell { zone: Zone; rings: Ring[]; low: number; high: number; kind: Kind; walk: boolean }
-export type Zone = 'cathedral' | 'cimborrio' | 'micalet' | 'basilica' | 'vestuari' | 'west' | 'north' | 'almoina' | 'garden' | 'choir' | 'street';
+export type Zone = 'cathedral' | 'cimborrio' | 'micalet' | 'basilica' | 'vestuari' | 'west' | 'north' | 'almoina' | 'garden' | 'choir' | 'street' | 'chapels' | 'houses' | 'reina';
 /** Un local de los edificios del modelo: el pie de su hueco y hacia dónde mira. `sign`: dónde va el rótulo, y cuánto sobresale: en la cartela o en el faldón del toldo. No choca con nada: lo dibuja `view/front.ts`. */
 export interface Stall { at: [number, number]; out: [number, number]; w: number; h: number; sign: { d: number; y: number; h: number } }
 export interface Pole { at: [number, number]; kind: 'tree' }
@@ -28,9 +28,16 @@ export interface Place {
   stalls?: Stall[];
   /** El centro hundido: los bordes de cada peldaño, de fuera a dentro, y lo que baja en total. */
   pit?: { rings: Ring[]; deep: number };
-  /** Un trozo de juego más allá del lado: l'Almoina, hasta el museo. */
-  annex?: { x: [number, number]; z: [number, number] };
+  /** Trozos de juego más allá del cuadrado, pegados a uno de sus lados: l'Almoina, hasta el museo, y la calle del Micalet, hasta la plaza de la Reina. */
+  annex?: Patch[];
 }
+export interface Patch { x: [number, number]; z: [number, number] }
+/** El cuadrado de juego y sus añadidos. */
+export const patches = (d: Pick<Place, 'half' | 'annex'>): Patch[] => [{ x: [-d.half, d.half], z: [-d.half, d.half] }, ...(d.annex ?? [])];
+/** Si un punto está en la zona de juego, a más de `m` del borde. */
+export const within = (d: Pick<Place, 'half' | 'annex'>, x: number, z: number, m = 0): boolean => patches(d).some(p => x > p.x[0] + m && x < p.x[1] - m && z > p.z[0] + m && z < p.z[1] - m);
+/** Si un contorno toca la zona de juego, ensanchada en `m`. */
+export const meets = (d: Pick<Place, 'half' | 'annex'>, r: Ring, m = 0): boolean => { const x = r.map(p => p[0]), z = r.map(p => p[1]), a = Math.min(...x), b = Math.max(...x), c = Math.min(...z), e = Math.max(...z); return patches(d).some(p => b > p.x[0] - m && a < p.x[1] + m && e > p.z[0] - m && c < p.z[1] + m); };
 
 /** Grueso y alto de lo que choca de un árbol. */
 export const POLE = { tree: { half: .15, high: 2.4 } };
@@ -90,27 +97,27 @@ export const levelAt = (d: Pick<Place, 'pit' | 'shells'>, x: number, z: number):
 const ground = (d: Place): Pick<Arena, 'boxes'> & { blocks: Block[] } => {
   const H = d.half + 1; if (!d.pit) return { boxes: [{ kind: 'floor', min: [-H, -1, -H], max: [H, 0, H] }], blocks: [] };
   const { rings, deep } = d.pit, x = rings[0]!.map(p => p[0]), z = rings[0]!.map(p => p[1]), square = (a: number, b: number, c: number, e: number): Ring => [[a, c], [b, c], [b, e], [a, e]], blocks = cutBlocks([square(-H, H, -H, H), rings[0]!], -1, 0, 'floor', true);
-  if (d.annex) blocks.push(...cutBlocks([square(H, d.annex.x[1] + 1, d.annex.z[0] - 1, d.annex.z[1] + 1)], -1, 0, 'floor', true));
+  for (const a of d.annex ?? []) blocks.push(...cutBlocks([a.x[0] >= d.half ? square(H, a.x[1] + 1, a.z[0] - 1, a.z[1] + 1) : square(a.x[0] - 1, a.x[1] + 1, H, a.z[1] + 1)], -1, 0, 'floor', true));
   rings.slice(1).forEach((r, i) => blocks.push(...cutBlocks([rings[i]!, r], -1, -deep * (i + 1) / rings.length, 'floor', true)));
   return { boxes: [{ kind: 'floor', min: [Math.min(...x), -1, Math.min(...z)], max: [Math.max(...x), -deep, Math.max(...z)] }], blocks };
 };
 
 export const makePlace = (d: Place): Arena => {
-  const H = d.half + 1, far = d.annex?.x[1] ?? 0, base = ground(d), blocks = d.solids.filter(s => s.play).flatMap(s => cutBlocks(s.rings, s.low, s.high, s.kind, s.walk));
-  const near = (r: Ring): boolean => { const m = Math.max(H, far + 1); return r.some(p => Math.abs(p[0]) < m && Math.abs(p[1]) < m); }; for (const s of d.shells ?? []) if (near(s.rings[0]!)) blocks.push(...cutBlocks(s.rings, s.low, s.high, s.kind, s.walk));
+  const far = Math.max(d.half, ...(d.annex ?? []).flatMap(a => [...a.x, ...a.z])), base = ground(d), blocks = d.solids.filter(s => s.play).flatMap(s => cutBlocks(s.rings, s.low, s.high, s.kind, s.walk));
+  for (const s of d.shells ?? []) if (meets(d, s.rings[0]!, 1)) blocks.push(...cutBlocks(s.rings, s.low, s.high, s.kind, s.walk));
   /** Lo mismo que `cutBlocks`, sobre el suelo que haya en `at`. */
   const stand = ([x, z]: readonly [number, number], rings: Ring[], low: number, high: number, kind: Kind, walk: boolean): void => { const y = levelAt(d, x, z); blocks.push(...cutBlocks(rings, low + y, high + y, kind, walk)); };
-  for (const { at: [x, z] } of d.poles) if (Math.max(Math.abs(x), Math.abs(z)) < H) { const { half: r, high } = POLE.tree; stand([x, z], [ROUND(x, z, r)], 0, high, 'trunk', false); }
+  for (const { at: [x, z] } of d.poles) if (within(d, x, z, -1)) { const { half: r, high } = POLE.tree; stand([x, z], [ROUND(x, z, r)], 0, high, 'trunk', false); }
   const off = ([x, z]: readonly [number, number], yaw: number, u: number, v: number): [number, number] => [x + u * Math.cos(yaw) - v * Math.sin(yaw), z + u * Math.sin(yaw) + v * Math.cos(yaw)], bench = (at: [number, number], yaw: number): void => { stand(at, [plot(at, yaw, ...PROP.bench.half)], 0, PROP.bench.high, 'crate', true); stand(at, [plot(off(at, yaw, 0, -.27), yaw, .95, .05)], 0, .88, 'crate', false); };
   for (const { kind, at, yaw, wide = 0 } of d.props) {
     if (kind === 'bench') { bench(at, yaw); continue; } if (kind === 'awning') { for (const [a, b, low, high] of AWNING.steps) stand(at, [plot(off(at, yaw, 0, (a + b) / 2), yaw, wide / 2, (b - a) / 2)], low, high, 'hedge', false); continue; }
     const { half: [a, b], high, kind: made } = PROP[kind]; stand(at, [kind === 'glass' ? ROUND(...at, a) : plot(at, yaw, a, b)], 0, high, made, kind !== 'girl');
     if (kind === 'table') { const [x, z] = off(at, yaw, 0, SHADE.off); stand(at, [ROUND(x, z, SHADE.half)], SHADE.low, SHADE.high, 'hedge', false); stand(at, [ROUND(x, z, .07)], 0, SHADE.low, 'fence', false); }
   }
-  for (const { rings, low, high, kind, walk } of d.guards ?? []) if (rings[0]!.some(p => Math.abs(p[0]) < Math.max(H, far + 1) && Math.abs(p[1]) < H)) blocks.push(...cutBlocks(rings, low, high, kind, walk));
+  for (const { rings, low, high, kind, walk } of d.guards ?? []) if (meets(d, rings[0]!, 1)) blocks.push(...cutBlocks(rings, low, high, kind, walk));
   for (const { model, at: [x, , z], yaw, size: [long, tall, wide] } of d.yard ?? []) { if (model === 'Banco') bench([x, z], yaw); for (const { half: [a, b], low, high, kind, walk, round } of PIECE[model] ?? []) stand([x, z], [round ? ROUND(x, z, a) : plot([x, z], yaw, a * long, b * wide)], low * (round ? 1 : tall), high * (round ? 1 : tall), kind, !!walk); }
   for (const s of d.solids) if (s.mark === 'plinth') { const x = s.rings[0]!.map(p => p[0]), z = s.rings[0]!.map(p => p[1]), cx = (Math.min(...x) + Math.max(...x)) / 2, cz = (Math.min(...z) + Math.max(...z)) / 2; for (const { from, to, side, high } of RIVER) blocks.push(...cutBlocks([[[cx + from, cz + side[0]], [cx + to, cz + side[0]], [cx + to, cz + side[1]], [cx + from, cz + side[1]]]], s.high, s.high + high, 'fence', false)); }
   // Los balcones van aparte: están por encima de las cabezas y no entran en las juntas.
-  const hung = facades(d).filter(o => o.near && o.kind === 'balcony' && Math.max(Math.abs(o.at[0]), Math.abs(o.at[1])) < H).flatMap(o => cutBlocks([ledge(o)], o.y - BALCONY.slab, o.y + BALCONY.rail, 'fence', false));
-  return { boxes: base.boxes, blocks: [...base.blocks, ...seam(blocks), ...hung], pads: [], spawns: d.spawns, items: d.items, half: Math.max(d.half, far), top: 90, sky: true };
+  const hung = facades(d).filter(o => o.near && o.kind === 'balcony' && within(d, ...o.at, -1)).flatMap(o => cutBlocks([ledge(o)], o.y - BALCONY.slab, o.y + BALCONY.rail, 'fence', false));
+  return { boxes: base.boxes, blocks: [...base.blocks, ...seam(blocks), ...hung], pads: [], spawns: d.spawns, items: d.items, half: far, top: 90, sky: true };
 };

@@ -3,6 +3,7 @@
 ## 1.0.0 (sin publicar)
 
 - **La plaza de la Virgen, completa**: la basílica, la catedral con el Micalet y el cimborrio, el Vestuari y las casas de alrededor son ahora los modelos diseñados para el juego, colocados sobre el trazado real, con locales que tienen interior y rótulo.
+- **Hasta la plaza de la Reina**: la calle del Micalet, con el costado de la catedral y sus capillas, el Micalet, las casas de enfrente, los carrers de Sant Calze y dels Bordadors y la portada de los Hierros. Se juega por toda la zona, y el seto de junto a la catedral sigue en su sitio.
 - **Suelo nuevo**: mármol de colores con cenefas y estrella en el centro, que queda 45 cm más bajo, con peldaños que se suben y se bajan corriendo.
 - **Jardín del Palau y jardín de la Escolanía** rehechos, con parterres, verjas, bancos y un pino.
 - **L'Almoina**: terraza a la que se sube por una rampa o por tres escaleras, con jardineras y una lámina de agua que se puede pisar.

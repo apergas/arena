@@ -17,7 +17,7 @@ const spots: Vec[] = []; for (let x = -70; x <= 70; x += 7) for (let z = -70; z 
 const rays = function* (y: number, pitch: number, n = 48): Generator<[Vec, Vec]> { for (const [x, , z] of spots) for (let k = 0; k < n; k++) { const a = (k + .37) * 2 * Math.PI / n; yield [[x, y, z], [Math.cos(a) * Math.cos(pitch), Math.sin(pitch), Math.sin(a) * Math.cos(pitch)]]; } };
 
 test('están los monumentos que no trae el modelo de la plaza, bien formados y sin pasarse de triángulos', () => {
-  assert.deepEqual(all.map(l => l.name), ['catedral', 'capillas', 'palau']); let n = 0;
+  assert.deepEqual(all.map(l => l.name), ['palau']); let n = 0;
   for (const l of all) for (const g of l.faces.values()) for (const name of ['position', 'normal', 'uv', 'color']) { const a = g.attributes[name]!; if (name === 'position') n += a.count / 3; assert.ok((a.array as Float32Array).every(Number.isFinite), `${l.name} ${name}`); }
   assert.ok(n > 20000 && n < 260000, String(n));
 });
@@ -27,7 +27,7 @@ test('a la altura de una persona, lo que se ve y lo que choca están en el mismo
     const w = wall(o, d, arena.boxes, 120, arena.blocks), hit = probe(o, d, 0, w.t + 2.5); if (!hit) continue; const face = Math.abs(hit.normal[0] * d[0] + hit.normal[2] * d[2]), gap = (w.t - hit.t) * face, x = o[0] + d[0] * hit.t, z = o[2] + d[2] * hit.t; if (hit.t < w.t + .5) seen++;
     assert.ok(gap < .02 || around(arena.blocks!, x, z).some(b => b.high > y && covers(b, x, z, .13)), `sobresale ${gap.toFixed(2)} m sin chocar en ${o.map((v, i) => (v + d[i]! * hit.t).toFixed(1))}, visto desde ${o}`);
   }
-  assert.ok(seen > 250, String(seen));
+  assert.ok(seen > 200, String(seen));
 });
 
 test('un tiro a un monumento deja la marca en algo que se ve', () => {
@@ -37,7 +37,7 @@ test('un tiro a un monumento deja la marca en algo que se ve', () => {
     hits++; const at = settle(o, p, [0, 0, 0]), shown = probe(o, d, Math.max(0, w.t - 6), w.t + 4); if (at && shown) { assert.ok(Math.abs(at.at[1] - (o[1] + d[1] * shown.t)) < 1e-6); continue; }
     bare++; const k = `${solid.mark} ${p.map(v => v.toFixed(0))}`; where.set(k, (where.get(k) ?? 0) + 1);
   }
-  assert.ok(hits > 800, String(hits)); assert.equal(bare, 0, [...where].slice(0, 12).join(' | '));
+  assert.ok(hits > 600, String(hits)); assert.equal(bare, 0, [...where].slice(0, 12).join(' | '));
 });
 
 test('una pared con un hueco deja pasar la vista solo por el hueco', () => {

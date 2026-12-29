@@ -175,7 +175,7 @@ node scripts/matches.ts hard 24 valencia
 - [x] **Paso 3: repaso a pie** por todas las calles, con capturas, buscando huecos, parpadeos y esquinas abiertas.
 - [x] **Paso 4: limpieza.** Fuera el código y los recursos que ya no se usan: monumentos sustituidos, suelo antiguo y jardín anterior.
 - [x] **Paso 5: documentos.** `README.md`, `CHANGELOG.md`, `assets/LICENCIAS.md` con el origen de `plaza.glb` y su crédito a OpenStreetMap, y el índice de planes.
-- [ ] **Parada: el usuario da el visto bueno.**
+- [x] **Parada: el usuario lo prueba.** Pide rehacer la calle del Micalet: es la tarea 5, y va antes de publicar.
 - [ ] **Paso 6: publicar** la 1.0.0 como dice el `README.md` y comprobar la web.
 
 **Al hacerla:**
@@ -185,3 +185,26 @@ node scripts/matches.ts hard 24 valencia
 - Las partidas de la nave siguen idénticas.
 - El repaso fue de 24 vistas repartidas por todas las calles y otras cuatro de la plaza y el jardín. No hay huecos, esquinas abiertas ni superficies que parpadeen.
 - Se han quitado de `landmarks.ts` la girola, la portada, el cimborrio, el Micalet, la basílica y las terrazas de piedra, con sus dibujos; de `street.glb`, la farola y los tres suelos del jardín viejo, y de `plants.glb`, las flores. En `scripts/place.ts` siguen los nombres de esos monumentos, porque sirven para quitarlos de los datos de OpenStreetMap.
+
+### Tarea 5: la calle del Micalet, hasta la plaza de la Reina
+
+El usuario entrega `Ampliacion_Basilica_Micalet.zip`, porque el costado de la catedral no estaba bien, y pide que el seto que había allí siga como estaba. Los modelos van en `assets/source/ampliacion/`, fuera de git.
+
+**Ficheros:** `scripts/blender/glb.py`, `plaza.py` y `yard.py`, `scripts/shells.ts`, `scripts/place.ts`, `sim/place.ts`, `view/city.ts`, `view/yard.ts`, `view/plaza.ts`, `view/landmarks.ts`.
+
+- [x] **Paso 1: edificios.** Las piezas de la ampliación ganan a las de antes. Salen del mapa la nave, la cabecera y las capillas de OpenStreetMap.
+- [x] **Paso 2: zona de juego.** `annex` pasa a ser una lista: l'Almoina y, por el sur, la calle del Micalet hasta la plaza de la Reina.
+- [x] **Paso 3: suelo y muebles.** Pavimento, farolas, bolardos y naranjos del modelo, y las diecinueve piezas del seto donde estaban en la 0.9.3.
+- [x] **Paso 4: pruebas, partidas, velocidad y capturas.**
+- [ ] **Parada: el usuario da el visto bueno**, y después, el paso 6 de la tarea 4.
+
+**Al hacerla:**
+
+- La pared blanca que tapaba el sitio del seto era una valla de OpenStreetMap que se quedó al rehacer la plaza.
+- Los escalones de los portales chocan a su altura y se pisan. Los poyos de los lados chocan enteros: quien se subía se quedaba encajado. Sin eso, 132 partidas en las tres dificultades y ningún atasco.
+- El mapa es más grande, y con cuatro jugadores se tarda más en ver a otro desde que se aparece: 7,2 segundos en difícil, 9 en normal y 11,6 en fácil; antes eran 5,2, 6,3 y 8,3.
+- La cámara de las sombras se ajusta a la zona de juego, para que no pierdan detalle al crecer el mapa.
+- `shells.ts` guarda los cortes de cada zona y solo repite los que cambian.
+- La plaza de la Reina es la del modelo, que no coincide con OpenStreetMap: en el mapa real, una manzana de casas ocupa el lado oeste, y la plaza sigue hacia el sur donde el modelo pone una fila de fachadas.
+- Quedan sin fachada, por falta de referencia, la espalda de las casas del carrer dels Bordadors y la de la Casa Vestuari, y cerradas con valla de obra las salidas de la plaza de la Reina.
+- Va a 60 imágenes por segundo, la más lenta de 17 ms, y se puede jugar en 4,5 segundos. El fichero pesa 184,7 MB.
