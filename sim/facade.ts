@@ -65,7 +65,7 @@ const done = new WeakMap<Place, Opening[]>();
 /** Todos los huecos del mapa, sin los que tapa otro edificio. Los monumentos (`plain`) no llevan. */
 export const facades = (d: Place): Opening[] => {
   const had = done.get(d); if (had) return had;
-  const boxes = d.solids.map(s => { const xs = s.rings[0]!.map(p => p[0]), zs = s.rings[0]!.map(p => p[1]); return { s, x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs) }; });
+  const boxes = [...d.solids, ...d.shells ?? []].map(s => { const xs = s.rings[0]!.map(p => p[0]), zs = s.rings[0]!.map(p => p[1]); return { s, x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs) }; });
   const full = (x: number, z: number, low: number, high: number): boolean => boxes.some(b => x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1 && b.s.low < high && b.s.high > low && inside(b.s.rings[0]!, x, z) && !b.s.rings.slice(1).some(h => inside(h, x, z)));
   const out: Opening[] = [];
   d.solids.forEach((o, owner) => {

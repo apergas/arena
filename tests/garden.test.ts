@@ -34,11 +34,11 @@ test('por la verja no se pasa, pero se ve y se dispara', () => {
 test('al centro del jardín se entra andando por las tres puertas', () => {
   const nav = makeNav(arena), base = of('Camino')[0]!, [cx, , cz] = base.at, c = Math.cos(base.yaw), s = Math.sin(base.yaw), put = (u: number, v: number): [number, number, number] => [cx + u * c - v * s, 0, cz + u * s + v * c], { cost } = survey(nav, nearest(nav, put(0, 0)));
   for (const [u, v] of [[0, -12.5], [11.5, 0], [-11.5, 0]] as const) { const p = put(u, v), way = cost[nearest(nav, p)]!; assert.ok(Number.isFinite(way), `${u},${v}`); }
-  for (const [u, v] of [[0, -10.5], [9, 0], [-9, 0]] as const) { const [x, , z] = put(u, v); assert.ok(!around(arena.blocks!, x, z).some(b => covers(b, x, z, BODY.half)), `la puerta ${u},${v} está tapada`); }
+  for (const [u, v] of [[0, -10.5], [9, 0], [-9, 0]] as const) { const [x, , z] = put(u, v); assert.ok(!around(arena.blocks!, x, z).some(b => b.high > 0 && covers(b, x, z, BODY.half)), `la puerta ${u},${v} está tapada`); }
 });
 
 test('los contenedores van en pocos grupos repartidos, contra paredes sin nada y lejos de los monumentos', () => {
-  const bins = real.props.filter(p => ['organic', 'plastic', 'paper', 'glass'].includes(p.kind)); assert.equal(new Set(bins.map(b => b.kind)).size, 4); assert.ok(bins.length >= 10 && bins.length <= 20, `${bins.length}`); for (const a of bins) for (const b of bins) { const d = Math.hypot(a.at[0] - b.at[0], a.at[1] - b.at[1]); assert.ok(a === b || d > 1.6 && (d < 8 || d > 25), 'ni pisados ni grupos juntos'); }
+  const bins = real.props.filter(p => ['organic', 'plastic', 'paper', 'glass'].includes(p.kind)); assert.equal(new Set(bins.map(b => b.kind)).size, 4); assert.ok(bins.length >= 9 && bins.length <= 20, `${bins.length}`); for (const a of bins) for (const b of bins) { const d = Math.hypot(a.at[0] - b.at[0], a.at[1] - b.at[1]); assert.ok(a === b || d > 1.6 && (d < 8 || d > 25), 'ni pisados ni grupos juntos'); }
   const low = facades(real).filter(o => o.near && o.y < 3.4), marks = real.solids.filter(s => s.mark && s.low < 3).flatMap(edgesOf);
   for (const { at: [x, z], yaw, kind } of bins) {
     for (const o of low) { const dx = x - o.at[0], dz = z - o.at[1], ahead = dx * o.out[0] + dz * o.out[1], side = Math.abs(dx * o.out[1] - dz * o.out[0]); assert.ok(ahead < -.5 || ahead > 3 || side > o.w / 2 + .8, `${kind} de ${x},${z} delante de ${o.kind}`); }

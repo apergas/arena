@@ -15,3 +15,4 @@ Cada paso acaba en algo que se puede jugar, y se para para que el usuario lo pru
 | 7 | Tres personajes. [Diseño](../specs/2026-12-28-personajes.md) y [plan](2026-12-28-plan-7-personajes.md) | `v0.7.0` | Hecho |
 | 8 | Valencia: un segundo mapa, sacado de la ciudad real. [Diseño](../specs/2026-12-28-valencia.md) y [plan](2026-12-28-plan-8-valencia.md) | `v0.8.0` | Hecho |
 | 9 | Relieve en Valencia: fachadas, Palau, l'Almoina y los modelos del usuario (jardín, contenedores y terrazas). [Diseño](../specs/2026-12-28-relieve-valencia.md) y [plan](2026-12-28-plan-9-relieve-valencia.md) | `v0.9.0` | Hecho |
+| 10 | La plaza completa: los modelos de la plaza del usuario sobre el trazado real. [Diseño](../specs/2026-12-29-plaza-completa.md) y [plan](2026-12-29-plan-10-plaza-completa.md) | `v1.0.0` | En curso: tarea 1 hecha, a falta de probarla |

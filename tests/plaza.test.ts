@@ -1,0 +1,60 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { BufferAttribute, BufferGeometry } from 'three';
+import { around, covers } from '../sim/blocks.ts';
+import { wall } from '../sim/game.ts';
+import type { Vec } from '../sim/map.ts';
+import { RUN, TICK, blocked, makeBody, move } from '../sim/move.ts';
+import { makeNav, nearest, survey } from '../sim/nav.ts';
+import { levelAt, makePlace } from '../sim/place.ts';
+import type { Place } from '../sim/place.ts';
+import { makeProbe } from '../view/relief.ts';
+
+const at = (file: string): string => join(import.meta.dirname, '../assets', file), real = JSON.parse(readFileSync(at('valencia.json'), 'utf8')) as Place, arena = makePlace(real), shells = real.shells ?? [];
+interface Gltf { meshes: { name: string; primitives: { attributes: { POSITION: number }; indices: number }[] }[]; accessors: { bufferView: number; count: number }[]; bufferViews: { byteOffset?: number; byteStride?: number }[] }
+const file = readFileSync(at('plaza.glb')), size = file.readUInt32LE(12), glb = JSON.parse(file.subarray(20, 20 + size).toString()) as Gltf, bin = file.subarray(28 + size);
+/** Los triángulos de una zona, tal y como se dibujan. */
+const shape = (k: number): BufferGeometry => { const { attributes, indices } = glb.meshes[k]!.primitives[0]!, p = glb.bufferViews[glb.accessors[attributes.POSITION]!.bufferView]!.byteOffset ?? 0, q = glb.bufferViews[glb.accessors[indices]!.bufferView]!.byteOffset ?? 0, n = glb.accessors[indices]!.count, out = new Float32Array(n * 3); for (let i = 0; i < n; i++) { const v = bin.readUInt32LE(q + i * 4); for (let c = 0; c < 3; c++) out[i * 3 + c] = bin.readFloatLE(p + v * 12 + c * 4); } return new BufferGeometry().setAttribute('position', new BufferAttribute(out, 3)); };
+
+test('a la plaza se baja y se sube corriendo, sin frenarse ni saltar', () => {
+  for (const [from, yaw] of [[[-8, .001, 24], 0], [[-34, .001, -10], -Math.PI / 2], [[18, .001, -10], Math.PI / 2]] as [Vec, number][]) {
+    const b = makeBody([...from]); let low = 0, least = 99;
+    for (let k = 0; k < 1.2 / TICK; k++) { move(b, { forward: 1, side: 0, jump: false, yaw }, arena); low = Math.min(low, b.pos[1]); if (k > 60) least = Math.min(least, Math.hypot(b.vel[0], b.vel[2])); }
+    assert.ok(Math.abs(low + .45) < .02, `baja hasta ${low}`); assert.ok(least > RUN * .8, `al bajar frena hasta ${least}`); least = 99;
+    for (let k = 0; k < 2 / TICK; k++) { move(b, { forward: 1, side: 0, jump: false, yaw: yaw + Math.PI }, arena); if (k > 60 && k < 1.2 / TICK) least = Math.min(least, Math.hypot(b.vel[0], b.vel[2])); }
+    assert.ok(b.pos[1] > -.02, `no sube: ${b.pos}`); assert.ok(least > RUN * .8, `al subir frena hasta ${least}`);
+  }
+});
+
+test('Micalet y cimborrio están en su sitio real', () => {
+  const mid = (r: [number, number][]) => ([0, 1] as const).map(k => (Math.min(...r.map(p => p[k])) + Math.max(...r.map(p => p[k]))) / 2);
+  for (const [zone, x, z] of [['micalet', -36.65, 105.75], ['cimborrio', 21.85, 56.1]] as const) { const [a, b] = mid(shells.filter(s => s.zone === zone).flatMap(s => s.rings[0]!)); assert.ok(Math.hypot(a! - x, b! - z) < .5, `${zone}: ${a}, ${b}`); }
+});
+
+test('ningún edificio del modelo cierra una calle', () => {
+  for (const [x, z] of [[78, -28], [69, -27], [55, 63], [51, 69], [60, -42], [-24, 62]] as const) assert.ok(!blocked([x, .001, z], arena.boxes, arena.blocks), `${x}, ${z}`);
+});
+
+test('a la altura de una persona, nada del modelo sobresale 10 cm de lo que choca, ni se choca con el aire', () => {
+  // Contra las paredes a las que se puede llegar. Lo que se ve puede estar más adentro, en el hueco de una puerta o de un escaparate.
+  const probe = makeProbe(glb.meshes.flatMap((m, k) => ['square', 'micalet', 'cimborrio'].includes(m.name) ? [] : [shape(k)]), 2), nav = makeNav(arena), bad: string[] = [], out = new Map<string, number>(); let seen = 0;
+  for (const s of shells) if (s.low === 0 && !s.walk) for (const r of s.rings) r.forEach((a, i) => {
+    const b = r[(i + 1) % r.length]!, long = Math.hypot(b[0] - a[0], b[1] - a[1]); if (long < .3) return; const n = [(b[1] - a[1]) / long, -(b[0] - a[0]) / long] as const, parts = Math.max(1, Math.floor(long / .5));
+    for (let k = 0; k < parts; k++) for (const y of [1, 1.7]) {
+      const x = a[0] + (b[0] - a[0]) * (k + .5) / parts, z = a[1] + (b[1] - a[1]) * (k + .5) / parts, o: Vec = [x + n[0], y, z + n[1]], p = nav.at[nearest(nav, [o[0], 0, o[2]])]!; if (Math.hypot(p[0] - o[0], p[2] - o[2]) > 1.2 || o[0] > 87 || around(arena.blocks!, o[0], o[2]).some(q => q.low < y && q.high > y && covers(q, o[0], o[2], .05))) continue;
+      const d: Vec = [-n[0], 0, -n[1]], hit = probe(o, d, 0, 3)?.t ?? 9, w = wall(o, d, arena.boxes, 3, arena.blocks).t; seen++; if (w - hit > .1 || hit - w > .6) { bad.push(`${s.zone} ${x.toFixed(1)},${y},${z.toFixed(1)}: se ve a ${hit.toFixed(2)} y choca a ${w.toFixed(2)}`); out.set(s.zone, (out.get(s.zone) ?? 0) + 1); }
+    }
+  });
+  assert.ok(seen > 1200, String(seen)); assert.ok(bad.length < seen * .01, `${bad.length} de ${seen}, ${JSON.stringify([...out])}: ${bad.filter((_, i) => i % Math.ceil(bad.length / 25) === 0).join('\n')}`);
+});
+
+test("a l'Almoina se sube por la rampa sin saltar, se pisa el agua y se sale", () => {
+  const nav = makeNav(arena), near = (x: number, y: number, z: number): number => nearest(nav, [x, y, z]), top = near(63, .57, 0), pool = near(75, .79, 13); assert.ok(Math.abs(nav.at[top]![1] - .57) < .02 && Math.abs(nav.at[pool]![1] - .79) < .02);
+  const walk = { at: nav.at, links: nav.links.map(l => l.filter(k => !k.jump)) }, { cost } = survey(walk, near(-8, 0, 24)); for (const k of [top, pool, near(85, .57, 5)]) assert.ok(Number.isFinite(cost[k]!), `no se llega a ${nav.at[k]}`); assert.ok(Number.isFinite(survey(walk, pool).cost[near(-8, 0, 24)]!));
+});
+
+test('cada cosa está sobre su suelo', () => {
+  for (const p of [...real.spawns, ...real.items]) assert.ok(Math.abs(p.at[1] - levelAt(real, p.at[0], p.at[2])) < .011, p.at.join()); assert.equal(levelAt(real, -8, -5), -.45); assert.equal(levelAt(real, -8, 24), 0);
+});

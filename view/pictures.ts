@@ -66,7 +66,7 @@ export const makeGround = (d: Place, half: number): { tint: T.Texture; mask: T.T
   for (const a of d.areas) if (a.kind === 'garden') { path(m, a.rings); m.fillStyle = '#0f0'; m.fill('evenodd'); path(t, a.rings); t.fillStyle = 'rgb(150,126,92)'; t.fill('evenodd'); }
   // Manchas y desgaste, para que no se note que la piedra se repite.
   for (let i = 0; i < 700; i++) { const x = dice() * N, y = dice() * N, r = (.4 + dice() ** 3 * 9) * k, s = t.createRadialGradient(x, y, 0, x, y, r), v = dice() < .6 ? '20,16,12' : '255,250,240'; s.addColorStop(0, `rgba(${v},${.03 + dice() * .07})`); s.addColorStop(1, `rgba(${v},0)`); t.fillStyle = s; t.fillRect(x - r, y - r, r * 2, r * 2); }
-  t.lineJoin = 'round'; for (const s of d.solids) if (s.low < .1) { path(t, s.rings); for (const [w, a] of [[3.2, .07], [2, .09], [1.1, .12], [.5, .16]] as const) { t.lineWidth = w * k; t.strokeStyle = `rgba(14,12,12,${a})`; t.stroke(); } }
+  t.lineJoin = 'round'; for (const s of [...d.solids, ...d.shells ?? []]) if (s.low < .1) { path(t, s.rings); for (const [w, a] of [[3.2, .07], [2, .09], [1.1, .12], [.5, .16]] as const) { t.lineWidth = w * k; t.strokeStyle = `rgba(14,12,12,${a})`; t.stroke(); } }
   return { tint: texture(t, false), mask: texture(m, false) };
 };
 

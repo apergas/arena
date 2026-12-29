@@ -12,10 +12,19 @@ export type Mark = 'girola' | 'chevet' | 'nave' | 'portal' | 'lintel' | 'cimborr
 export interface Prop { kind: 'bench' | 'table' | 'organic' | 'plastic' | 'paper' | 'glass' | 'awning' | 'girl'; at: [number, number]; yaw: number; style?: 0 | 1; wide?: number }
 /** Una pieza del jardín, con el nombre que lleva en el diseño del usuario. `long` la estira a lo largo. */
 export interface Piece { model: string; at: Vec; yaw: number; long: number }
+/** Lo que choca de un modelo: su contorno entre dos alturas. */
+export interface Shell { zone: Zone; rings: Ring[]; low: number; high: number; kind: Kind; walk: boolean }
+export type Zone = 'cathedral' | 'cimborrio' | 'micalet' | 'basilica' | 'vestuari' | 'west' | 'north' | 'almoina' | 'garden' | 'choir' | 'street';
 export interface Pole { at: [number, number]; kind: 'tree' | 'lamp' }
 export interface Place {
   name: string; centre: { lat: number; lon: number }; half: number; date: string; credit: string; /** Edificios cuya altura no consta. */ guessed: number;
   solids: Solid[]; poles: Pole[]; props: Prop[]; /** El jardín de delante del Palau. */ garden?: Piece[]; /** Los setos de junto a la catedral, iguales a los del jardín. */ hedges?: Piece[]; areas: { rings: Ring[]; kind: 'square' | 'garden' | 'road' | 'water' }[]; spawns: Spawn[]; items: { kind: ItemKind; at: Vec }[];
+  /** Lo que choca de los edificios de la plaza que ha hecho el usuario. */
+  shells?: Shell[];
+  /** El centro hundido: los bordes de cada peldaño, de fuera a dentro, y lo que baja en total. */
+  pit?: { rings: Ring[]; deep: number };
+  /** Un trozo de juego más allá del lado: l'Almoina, hasta el museo. */
+  annex?: { x: [number, number]; z: [number, number] };
 }
 
 /** Grueso y alto de lo que choca de un árbol y de una farola. */
@@ -60,19 +69,37 @@ export const seam = (blocks: Block[]): Block[] => {
 export const plot = ([x, z]: [number, number], yaw: number, a: number, b: number): Ring => { const c = Math.cos(yaw), s = Math.sin(yaw); return [[-a, -b], [a, -b], [a, b], [-a, b]].map(([u, v]): [number, number] => [x + u! * c - v! * s, z + u! * s + v! * c]); };
 const ROUND = (x: number, z: number, r: number): Ring => Array.from({ length: 8 }, (_, k) => [x + r * Math.cos((k + .5) * Math.PI / 4), z + r * Math.sin((k + .5) * Math.PI / 4)]);
 
+const inside = (r: Ring, x: number, z: number): boolean => { let on = false; r.forEach(([a, b], i) => { const [c, e] = r[(i + 1) % r.length]!; if (b > z !== e > z && x < (c - a) * (z - b) / (e - b) + a) on = !on; }); return on; };
+/** A qué altura está el suelo: 0 en la calle, menos en el centro de la plaza y más en la terraza de l'Almoina. */
+export const levelAt = (d: Pick<Place, 'pit' | 'shells'>, x: number, z: number): number => {
+  if (d.pit) { const { rings, deep } = d.pit, n = rings.filter(r => inside(r, x, z)).length; if (n) return -deep * n / rings.length; }
+  let top = 0; for (const s of d.shells ?? []) if (s.walk && s.high > top && inside(s.rings[0]!, x, z) && !s.rings.slice(1).some(h => inside(h, x, z))) top = s.high; return top;
+};
+/** El suelo de la calle. Con el centro hundido, una losa con su hueco, los peldaños y, en el fondo, otra. */
+const ground = (d: Place): Pick<Arena, 'boxes'> & { blocks: Block[] } => {
+  const H = d.half + 1; if (!d.pit) return { boxes: [{ kind: 'floor', min: [-H, -1, -H], max: [H, 0, H] }], blocks: [] };
+  const { rings, deep } = d.pit, x = rings[0]!.map(p => p[0]), z = rings[0]!.map(p => p[1]), square = (a: number, b: number, c: number, e: number): Ring => [[a, c], [b, c], [b, e], [a, e]], blocks = cutBlocks([square(-H, H, -H, H), rings[0]!], -1, 0, 'floor', true);
+  if (d.annex) blocks.push(...cutBlocks([square(H, d.annex.x[1] + 1, d.annex.z[0] - 1, d.annex.z[1] + 1)], -1, 0, 'floor', true));
+  rings.slice(1).forEach((r, i) => blocks.push(...cutBlocks([rings[i]!, r], -1, -deep * (i + 1) / rings.length, 'floor', true)));
+  return { boxes: [{ kind: 'floor', min: [Math.min(...x), -1, Math.min(...z)], max: [Math.max(...x), -deep, Math.max(...z)] }], blocks };
+};
+
 export const makePlace = (d: Place): Arena => {
-  const H = d.half + 1, blocks = d.solids.filter(s => s.play).flatMap(s => cutBlocks(s.rings, s.low, s.high, s.kind, s.walk));
-  for (const { at: [x, z], kind } of d.poles) if (Math.max(Math.abs(x), Math.abs(z)) < H) { const { half: r, high } = POLE[kind]; blocks.push(...cutBlocks([ROUND(x, z, r)], 0, high, kind === 'tree' ? 'trunk' : 'fence', false)); if (kind === 'lamp') blocks.push(...cutBlocks([ROUND(x, z, ARMS.half)], ARMS.low, ARMS.high, 'fence', false)); }
-  const off = ([x, z]: readonly [number, number], yaw: number, u: number, v: number): [number, number] => [x + u * Math.cos(yaw) - v * Math.sin(yaw), z + u * Math.sin(yaw) + v * Math.cos(yaw)], bench = (at: [number, number], yaw: number): void => { blocks.push(...cutBlocks([plot(at, yaw, ...PROP.bench.half)], 0, PROP.bench.high, 'crate', true), ...cutBlocks([plot(off(at, yaw, 0, -.27), yaw, .95, .05)], 0, .88, 'crate', false)); };
+  const H = d.half + 1, far = d.annex?.x[1] ?? 0, base = ground(d), blocks = d.solids.filter(s => s.play).flatMap(s => cutBlocks(s.rings, s.low, s.high, s.kind, s.walk));
+  const near = (r: Ring): boolean => { const m = Math.max(H, far + 1); return r.some(p => Math.abs(p[0]) < m && Math.abs(p[1]) < m); }; for (const s of d.shells ?? []) if (near(s.rings[0]!)) blocks.push(...cutBlocks(s.rings, s.low, s.high, s.kind, s.walk));
+  /** Lo mismo que `cutBlocks`, sobre el suelo que haya en `at`. */
+  const stand = ([x, z]: readonly [number, number], rings: Ring[], low: number, high: number, kind: Kind, walk: boolean): void => { const y = levelAt(d, x, z); blocks.push(...cutBlocks(rings, low + y, high + y, kind, walk)); };
+  for (const { at: [x, z], kind } of d.poles) if (Math.max(Math.abs(x), Math.abs(z)) < H) { const { half: r, high } = POLE[kind]; stand([x, z], [ROUND(x, z, r)], 0, high, kind === 'tree' ? 'trunk' : 'fence', false); if (kind === 'lamp') stand([x, z], [ROUND(x, z, ARMS.half)], ARMS.low, ARMS.high, 'fence', false); }
+  const off = ([x, z]: readonly [number, number], yaw: number, u: number, v: number): [number, number] => [x + u * Math.cos(yaw) - v * Math.sin(yaw), z + u * Math.sin(yaw) + v * Math.cos(yaw)], bench = (at: [number, number], yaw: number): void => { stand(at, [plot(at, yaw, ...PROP.bench.half)], 0, PROP.bench.high, 'crate', true); stand(at, [plot(off(at, yaw, 0, -.27), yaw, .95, .05)], 0, .88, 'crate', false); };
   for (const { kind, at, yaw, wide = 0 } of d.props) {
-    if (kind === 'bench') { bench(at, yaw); continue; } if (kind === 'awning') { for (const [a, b, low, high] of AWNING.steps) blocks.push(...cutBlocks([plot(off(at, yaw, 0, (a + b) / 2), yaw, wide / 2, (b - a) / 2)], low, high, 'hedge', false)); continue; }
-    const { half: [a, b], high, kind: made } = PROP[kind]; blocks.push(...cutBlocks([kind === 'glass' ? ROUND(...at, a) : plot(at, yaw, a, b)], 0, high, made, kind !== 'girl'));
-    if (kind === 'table') { const [x, z] = off(at, yaw, 0, SHADE.off); blocks.push(...cutBlocks([ROUND(x, z, SHADE.half)], SHADE.low, SHADE.high, 'hedge', false), ...cutBlocks([ROUND(x, z, .07)], 0, SHADE.low, 'fence', false)); }
+    if (kind === 'bench') { bench(at, yaw); continue; } if (kind === 'awning') { for (const [a, b, low, high] of AWNING.steps) stand(at, [plot(off(at, yaw, 0, (a + b) / 2), yaw, wide / 2, (b - a) / 2)], low, high, 'hedge', false); continue; }
+    const { half: [a, b], high, kind: made } = PROP[kind]; stand(at, [kind === 'glass' ? ROUND(...at, a) : plot(at, yaw, a, b)], 0, high, made, kind !== 'girl');
+    if (kind === 'table') { const [x, z] = off(at, yaw, 0, SHADE.off); stand(at, [ROUND(x, z, SHADE.half)], SHADE.low, SHADE.high, 'hedge', false); stand(at, [ROUND(x, z, .07)], 0, SHADE.low, 'fence', false); }
   }
   for (const { at: [x, , z], yaw, long } of d.hedges ?? []) blocks.push(...cutBlocks([plot([x, z], yaw, 1.05 * long, HEDGE.thick / 2)], 0, HEDGE.high, 'hedge', true));
   for (const { model, at: [x, , z], yaw, long } of d.garden ?? []) { if (model === 'Banco') bench([x, z], yaw); if (model === 'Parterre') { const [a, b] = HEDGE.half; blocks.push(...cutBlocks([plot([x, z], yaw, a, b), plot([x, z], yaw, a - HEDGE.thick, b - HEDGE.thick)], 0, HEDGE.high, 'hedge', true)); } for (const { half: [a, b], low, high, kind, walk, round } of PIECE[model] ?? []) blocks.push(...cutBlocks([round ? ROUND(x, z, a) : plot([x, z], yaw, a * long, b)], low, high, kind, !!walk)); }
   for (const s of d.solids) if (s.mark === 'plinth') { const x = s.rings[0]!.map(p => p[0]), z = s.rings[0]!.map(p => p[1]), cx = (Math.min(...x) + Math.max(...x)) / 2, cz = (Math.min(...z) + Math.max(...z)) / 2; for (const { from, to, side, high } of RIVER) blocks.push(...cutBlocks([[[cx + from, cz + side[0]], [cx + to, cz + side[0]], [cx + to, cz + side[1]], [cx + from, cz + side[1]]]], s.high, s.high + high, 'fence', false)); }
   // Los balcones van aparte: están por encima de las cabezas y no entran en las juntas.
   const hung = facades(d).filter(o => o.near && o.kind === 'balcony' && Math.max(Math.abs(o.at[0]), Math.abs(o.at[1])) < H).flatMap(o => cutBlocks([ledge(o)], o.y - BALCONY.slab, o.y + BALCONY.rail, 'fence', false));
-  return { boxes: [{ kind: 'floor', min: [-H, -1, -H], max: [H, 0, H] }], blocks: [...seam(blocks), ...hung], pads: [], spawns: d.spawns, items: d.items, half: d.half, top: 90, sky: true };
+  return { boxes: base.boxes, blocks: [...base.blocks, ...seam(blocks), ...hung], pads: [], spawns: d.spawns, items: d.items, half: Math.max(d.half, far), top: 90, sky: true };
 };

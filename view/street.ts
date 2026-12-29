@@ -3,7 +3,7 @@ import * as T from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { BALCONY } from '../sim/facade.ts';
 import type { Opening } from '../sim/facade.ts';
-import { ARMS, AWNING, POLE, SHADE } from '../sim/place.ts';
+import { ARMS, AWNING, POLE, SHADE, levelAt } from '../sim/place.ts';
 import type { Place, Prop } from '../sim/place.ts';
 import type { Kit } from './assets.ts';
 import { herd } from './herd.ts';
@@ -39,17 +39,17 @@ export const makeStreet = (scene: T.Scene, d: Place, openings: Opening[], kit: P
   const hung = openings.filter(o => o.near && o.kind === 'balcony'), mean = 1.6;
   many(balcony(mean), solid, hung, o => ({ x: o.at[0], y: o.y, z: o.at[1], yaw: Math.atan2(o.out[0], o.out[1]), size: [(o.w + .44) / mean, 1, 1] }));
   const near = d.poles.filter(p => Math.max(Math.abs(p.at[0]), Math.abs(p.at[1])) < d.half + 60), spin = ([x, z]: [number, number]): number => Math.abs(x * 7.3 + z * 3.1) % 6.28, trees = near.filter(p => p.kind === 'tree');
-  many(lamp(), solid, near.filter(p => p.kind === 'lamp'), p => ({ x: p.at[0], z: p.at[1], yaw: spin(p.at) }));
+  many(lamp(), solid, near.filter(p => p.kind === 'lamp'), p => ({ x: p.at[0], y: levelAt(d, ...p.at), z: p.at[1], yaw: spin(p.at) }));
   const find = (from: Kit['street'], name: string): T.Mesh => { const o = from.scene.getObjectByName(name); if (!(o instanceof T.Mesh)) throw new Error(`Falta ${name} entre los modelos de la calle`); return o; };
   const put = (name: string, stands: Stand[], shadow = true): void => { const o = find(kit.street, name), look = o.material as T.MeshStandardMaterial; if (look.map) look.map.anisotropy = 8; herd(scene, name, [{ shape: o.geometry, look, until: Infinity }], stands, shadow); };
   // Las plantas guardan su color a la mitad: aquí se dobla.
   const leafy = new T.MeshPhysicalMaterial({ map: (find(kit.plants, 'Seto_0').material as T.MeshStandardMaterial).map, color: new T.Color(2, 2, 2), vertexColors: true, side: T.DoubleSide, roughness: .8, specularIntensity: .2 }); /* La luz de una hoja es la de la copa: da igual por qué cara se mire, y casi sin brillo, o a contraluz la copa entera se vuelve plateada. */ leafy.onBeforeCompile = p => { p.fragmentShader = p.fragmentShader.replace('#include <normal_fragment_begin>', T.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0')); }; const live: NonNullable<ReturnType<typeof herd>>[] = [];
   const grow = (name: string, until: number[], stands: Stand[]): void => { const step = herd(scene, name, until.map((u, k) => ({ shape: find(kit.plants, `${name}_${k}`).geometry, look: leafy, until: u })), stands); if (step) live.push(step); };
   const TREE = [14, 42, Infinity], LOW = [11, Infinity], of = (model: string): Stand[] => (d.garden ?? []).filter(p => p.model === model).map(p => ({ at: p.at, yaw: p.yaw, size: [p.long, 1, 1] }));
-  const wild = trees.map((p, i) => { const k = .95 + spin(p.at) / 6.28 * .3; return { kind: i % 3 ? 'Naranjo_CopaAncha' : 'Naranjo_Alto', at: [p.at[0], 0, p.at[1]] as const, yaw: spin(p.at) * 3, size: [k, k, k] as const }; });
+  const wild = trees.map((p, i) => { const k = .95 + spin(p.at) / 6.28 * .3; return { kind: i % 3 ? 'Naranjo_CopaAncha' : 'Naranjo_Alto', at: [p.at[0], levelAt(d, ...p.at), p.at[1]] as const, yaw: spin(p.at) * 3, size: [k, k, k] as const }; });
   grow('Naranjo_Alto', TREE, wild.filter(t => t.kind === 'Naranjo_Alto')); grow('Naranjo_CopaAncha', TREE, [...wild.filter(t => t.kind !== 'Naranjo_Alto'), ...of('Naranjo_CopaAncha')]); grow('Limonero', TREE, of('Limonero')); for (const k of ['Seto', 'Rosal', 'Flores']) grow(k, LOW, k === 'Seto' ? [...of(k), ...(d.hedges ?? []).map(p => ({ at: p.at, yaw: p.yaw, size: [p.long, 1, 1] as const }))] : of(k));
   for (const k of ['Verja', 'Pilar', 'Farola']) put(k, of(k)); put('Bordillo', of('Canto'), false); put('Tierra', of('Parterre'), false); put('Albero', of('Camino'), false);
-  const props = (kind: Prop['kind'], style?: number): Prop[] => d.props.filter(p => p.kind === kind && (style === undefined || (p.style ?? 0) === style)), stand = (p: Prop, u = 0, v = 0, turn = 0, y = 0): Stand => ({ at: [p.at[0] + u * Math.cos(p.yaw) - v * Math.sin(p.yaw), y, p.at[1] + u * Math.sin(p.yaw) + v * Math.cos(p.yaw)], yaw: p.yaw + turn });
+  const props = (kind: Prop['kind'], style?: number): Prop[] => d.props.filter(p => p.kind === kind && (style === undefined || (p.style ?? 0) === style)), stand = (p: Prop, u = 0, v = 0, turn = 0, y = 0): Stand => ({ at: [p.at[0] + u * Math.cos(p.yaw) - v * Math.sin(p.yaw), y + levelAt(d, ...p.at), p.at[1] + u * Math.sin(p.yaw) + v * Math.cos(p.yaw)], yaw: p.yaw + turn });
   put('Banco', [...props('bench').map(p => stand(p)), ...of('Banco')]); for (const [kind, name] of [['organic', 'Organica'], ['plastic', 'Envases'], ['paper', 'Papel'], ['glass', 'Vidrio']] as const) put(name, props(kind).map(p => stand(p)));
   for (const [style, table, chair] of [[0, 'Mesa_Marmol', 'Silla_Trenzada'], [1, 'Mesa_Teca', 'Silla_Aluminio']] as const) { const list = props('table', style); put(table, list.map(p => stand(p))); put(chair, list.flatMap(p => [stand(p, -.65, 0, -Math.PI / 2), stand(p, .65, 0, Math.PI / 2)])); }
   put('Sombrilla', props('table').map(p => stand(p, 0, SHADE.off))); put('Toldo', props('awning').map(p => ({ ...stand(p, 0, 0, 0, AWNING.y), size: [p.wide! / 4.04, 1, 1] })));
