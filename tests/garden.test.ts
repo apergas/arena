@@ -21,9 +21,14 @@ const glb = (file: string) => { const b = readFileSync(join(import.meta.dirname,
 const inRing = (r: [number, number][], x: number, z: number): boolean => { let on = false; r.forEach(([a, b], i) => { const [c, e] = r[(i + 1) % r.length]!; if (b > z !== e > z && x < (c - a) * (z - b) / (e - b) + a) on = !on; }); return on; };
 
 test('los jardines y los muebles del modelo están enteros', () => {
-  for (const [model, n] of [['Seto', 109], ['Verja', 31], ['Pilar', 33], ['Banco', 3], ['Pino', 1], ['Rosal', 24], ['Limonero', 8], ['Naranjo_CopaAncha', 8], ['Naranjo_Alto', 11], ['Farola_CincoBrazos', 13], ['Terraza_Mesa', 30], ['Terraza_Sombrilla', 15], ['Jardinera_Madera_0', 15], ['Jardinera_Madera_1', 5]] as const) assert.equal(of(model).length, n, model);
+  for (const [model, n] of [['Seto', 128], ['Verja', 31], ['Pilar', 33], ['Banco', 3], ['Pino', 1], ['Rosal', 24], ['Limonero', 8], ['Naranjo_CopaAncha', 14], ['Naranjo_Alto', 11], ['Farola_CincoBrazos', 13], ['Terraza_Mesa', 30], ['Terraza_Sombrilla', 15], ['Jardinera_Madera_0', 15], ['Jardinera_Madera_1', 5]] as const) assert.equal(of(model).length, n, model);
   assert.equal(yard.filter(p => p.model.startsWith('Palmera')).length, 16); assert.equal(yard.filter(p => p.model.startsWith('Terraza_Silla')).length, 60); assert.equal(guards.filter(g => g.kind === 'bars' && g.high < .8).length, 8, 'aparcabicis'); assert.equal(guards.filter(g => g.kind === 'trunk').length, 4, 'el tronco del pino');
-  assert.ok(real.solids.every(s => !['hedge', 'fence'].includes(s.kind) || s.high > 2.4 || !s.play || s.rings[0]!.some(q => q[1] > 48)), 'ya no están los setos ni las vallas bajas de antes');
+  assert.ok(real.solids.every(s => !['hedge', 'fence'].includes(s.kind) || s.high > 2.4 || !s.play), 'ya no están los setos ni las vallas bajas de antes');
+});
+
+test('el seto de la catedral sigue en la calle del Micalet, y por encima se ve y se dispara', () => {
+  const row = of('Seto').filter(p => p.at[2] > 44 && p.at[0] < -5); assert.equal(row.length, 19);
+  for (const [i, p] of row.entries()) if (i > 1 && i < 14) { const [x, , z] = p.at, n = [-Math.sin(p.yaw), Math.cos(p.yaw)] as const, from: [number, number, number] = [x + n[0] * 1.2, 1.4, z + n[1] * 1.2], d: [number, number, number] = [-n[0], 0, -n[1]]; assert.ok(wall(from, d, [], 1.6, arena.blocks).t >= 1.6, `tapa la vista en ${x},${z}`); assert.ok(wall([from[0], .4, from[2]], d, [], 1.6, arena.blocks).t < 1.6, `no choca en ${x},${z}`); }
 });
 
 test('por la verja no se pasa, pero se ve y se dispara', () => {
@@ -89,7 +94,7 @@ test('los modelos de la calle están todos y son ligeros', () => {
 test('las plantas nuevas traen tres detalles, cada uno más ligero', () => {
   const y = glb('yard.glb'), weigh = (name: string, k: number): number => y.nodes.filter(n => n.name.startsWith(`${name}__${k}__`)).reduce((t, n) => t + y.meshes[n.mesh]!.primitives.reduce((s, q) => s + y.accessors[q.indices]!.count / 3, 0), 0);
   for (const n of ['Palmera_1', 'Palmera_2', 'Palmera_3', 'Jardinera_Madera_0', 'Jardinera_Madera_1', 'Pino']) { const [a, b, c] = [0, 1, 2].map(k => weigh(n, k)) as [number, number, number]; assert.ok(c > 500 && c < b * .6 && b < a * .8, `${n}: ${a}, ${b}, ${c}`); }
-  const known = ['mosaic', 'pave', 'setts', 'earth', 'bark', 'leaf', 'slab', 'plaster', 'ashlar', 'stucco', 'wood', 'iron', 'paint', 'glass', 'fall', 'foam', 'gleam']; for (const n of y.nodes) assert.ok(known.includes(n.name.split('_').at(-1)!), n.name);
+  const known = ['losas', 'mosaic', 'pave', 'setts', 'earth', 'bark', 'leaf', 'slab', 'plaster', 'ashlar', 'stucco', 'wood', 'iron', 'paint', 'glass', 'fall', 'foam', 'gleam']; for (const n of y.nodes) assert.ok(known.includes(n.name.split('_').at(-1)!), n.name);
 });
 
 test('pegado a la verja por dentro, un bot encuentra cómo salir', () => {

@@ -1,30 +1,18 @@
-/** Los monumentos que no trae el modelo de la plaza (la nave y la cabecera de la catedral, las capillas y el Palau) y las vallas del borde, levantados sobre su planta real. Las medidas en alto van a ojo por las fotos, salvo las que se citan en docs/plans. Sin pantalla: se prueba en tests/. */
+/** Los monumentos que no trae el modelo de la plaza (el Palau) y las vallas del borde, levantados sobre su planta real. Las medidas en alto van a ojo por las fotos, salvo las que se citan en docs/plans. Sin pantalla: se prueba en tests/. */
 import type * as T from 'three';
 import { edgesOf } from '../sim/facade.ts';
-import type { Edge } from '../sim/facade.ts';
 import type { Vec } from '../sim/map.ts';
 import type { Mark, Place, Solid } from '../sim/place.ts';
-import { CARVED, arch, cornice, frameOf, hoop, inset, makeClay, makeProbe, middle, put, rect } from './relief.ts';
+import { CARVED, arch, cornice, frameOf, hoop, inset, makeClay, makeProbe, put, rect } from './relief.ts';
 import type { Clay, Frame, Look, Skin, Spot } from './relief.ts';
 import { fronted } from './front.ts';
 
-const STONE: Look = { skin: 'ashlar', tone: 0xead7c9 }, PALE: Look = { skin: 'ashlar', tone: 0xebe4d6 }, SHADE: Look = { skin: 'ashlar', tone: 0x9c8f7a }, DEEP: Look = { skin: 'ashlar', tone: 0x4a4238 }, NIGHT: Look = { skin: 'stucco', tone: 0x1d1a17 };
-const ROOF: Look = { skin: 'tile', tone: 0xffffff }, BLUE: Look = { skin: 'glaze', tone: 0x1f3860 }, RIB: Look = { skin: 'glaze', tone: 0xd8d2c2 };
+const PALE: Look = { skin: 'ashlar', tone: 0xebe4d6 }, SHADE: Look = { skin: 'ashlar', tone: 0x9c8f7a }, DEEP: Look = { skin: 'ashlar', tone: 0x4a4238 }, NIGHT: Look = { skin: 'stucco', tone: 0x1d1a17 };
+const ROOF: Look = { skin: 'tile', tone: 0xffffff };
 const carved = (name: Exclude<keyof typeof CARVED, 'size'>, tone = 0xffffff): Look => ({ skin: 'carved', tone, cell: CARVED[name] });
 
 /** Una pared entera, con los huecos que se le quiten. */
 const wall = (c: Clay, look: Look, f: Frame, half: number, y0: number, y1: number, holes: Spot[][] = []): void => c.face(look, f, rect(-half, half, y0, y1), holes);
-/** Las paredes lisas de un cuerpo y su tapa. */
-const shell = (c: Clay, s: Solid, look: Look, top: Look, only: (e: Edge) => boolean = () => true): void => { for (const e of edgesOf(s)) if (e.long > .01 && only(e)) wall(c, look, frameOf(e), e.long / 2, s.low, s.high); c.lid(top, s.rings, s.high); };
-const DOME = Array.from({ length: 9 }, (_, k) => k * Math.PI / 18);
-/** Una cúpula sobre un anillo, con nervios claros y su linterna. */
-const cupola = (c: Clay, ring: Spot[], y: number, high: number, ribs: number, top: number): void => {
-  const steps = DOME.map(a => [Math.max(top, Math.cos(a)), y + high * Math.sin(a)] as const), [x, z] = middle(ring); c.loft(BLUE, c.scaled(ring, steps), true); c.lid(BLUE, [ring.map(([a, b]): Spot => [x + (a - x) * top, z + (b - z) * top])], y + high);
-  for (let k = 0; k < ribs; k++) { const p = ring[Math.floor(k * ring.length / ribs)]!, far = Math.hypot(p[0] - x, p[1] - z), u = [(p[0] - x) / far, (p[1] - z) / far] as const, w = Math.min(.14, far * .04); for (let i = 1; i < steps.length; i++) { const at = (j: number, s: number): Vec => { const [m, h] = steps[j]!; return [x + u[0] * (far * m + .05) - u[1] * s, h + .04, z + u[1] * (far * m + .05) + u[0] * s]; }, a = (DOME[i - 1]! + DOME[i]!) / 2; c.quad(RIB, [at(i - 1, -w), at(i - 1, w), at(i, w), at(i, -w)], [u[0] * Math.cos(a), Math.sin(a), u[1] * Math.cos(a)], [[0, 0], [1, 0], [1, 1], [0, 1]]); } }
-};
-const ball = (c: Clay, look: Look, x: number, y: number, z: number, r: number): void => c.loft(look, c.spun(x, z, [-1, -.7, 0, .7, 1].map(k => [r * Math.sqrt(1 - k * k), y + r * k] as const), 8), true);
-/** Un pináculo: fuste, gabletes y aguja con su bola. */
-const spire = (c: Clay, look: Look, x: number, z: number, r: number, y0: number, y1: number, tip: number): void => { c.loft(look, c.spun(x, z, [[r, y0], [r, y1 - r * .5], [r * 1.35, y1 - r * .2], [r * 1.35, y1], [r * .8, y1 + r * .2], [r * .1, tip]], 8, Math.PI / 8)); ball(c, look, x, tip, z, r * .28); };
 const PALAU: Look = { skin: 'ashlar', tone: 0xe4dfd8 }, WORN: Look = { skin: 'ashlar', tone: 0xbdb3a5 }, IRON: Look = { skin: 'glaze', tone: 0x1b1e1d }, BEAM: Look = { skin: 'glaze', tone: 0x4a3423 };
 /** Una ventana de tres luces góticas entre columnillas, con su marco. */
 const triple = (c: Clay, f: Frame, m: number, w: number, y0: number, y1: number): Spot[] => {
@@ -70,11 +58,6 @@ export interface Landmark { name: string; faces: Map<Skin, T.BufferGeometry> }
 /** Levanta todos los que haya en el mapa. */
 export const raise = (d: Place): Landmark[] => {
   const of = (m: Mark): Solid[] => d.solids.filter(s => s.mark === m), out: Landmark[] = [], make = (name: string, work: (c: Clay) => void): void => { const c = makeClay(); work(c); const faces = c.build(); if (faces.size) out.push({ name, faces }); };
-  make('catedral', c => {
-    for (const s of of('nave')) { shell(c, s, STONE, ROOF); hoop(c, PALE, s, cornice(s.high - .5, .3, .5)); }
-    for (const s of of('chevet')) { shell(c, s, STONE, ROOF); hoop(c, PALE, s, cornice(s.high - .4, .25, .4)); }
-  });
-  make('capillas', c => { for (const s of of('chapel')) { const y = s.high; for (const e of edgesOf(s)) { const f = frameOf(e), half = e.long / 2, path = arch(0, half * .32, y - 1.9, y - .9, half * .32); c.niche(f, path, .25, PALE, carved('casement')); wall(c, STONE, f, half, 0, y, [path]); } hoop(c, PALE, s, cornice(y - .35, .3, .4)); const [x, z] = middle(s.rings[0]!); cupola(c, s.rings[0]!, y, 3.7, 8, .1); spire(c, PALE, x, z, .3, y + 3.6, y + 4.5, y + 5.6); } });
   make('palau', c => { for (const s of of('palace')) palace(c, s); for (const s of of('tower')) tower(c, s); });
   return out;
 };

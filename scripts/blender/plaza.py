@@ -11,33 +11,38 @@ import numpy as np
 from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from glb import OF, SCALE, away, level, load, pieces, read as read_all, ring, turn, write  # noqa: E402
+from glb import OF, SCALE, away, level, load, pieces, read as read_all, ring, turn, where, write  # noqa: E402
 
 SRC, OUT = sys.argv[1:]
-# Centro real, en OpenStreetMap, de las dos torres que el modelo pone en otro sitio.
-REAL = {'Micalet': (-36.63, 105.735), 'Catedral_Cimborrio': (21.85, 56.11)}
+# Centro real, en OpenStreetMap, del cimborrio, que el modelo pone en otro sitio.
+REAL = {'Catedral_Cimborrio': (21.85, 56.11)}
 # Por debajo de esta altura el cimborrio queda dentro de la nave.
 NAVE = 21
 # Cada edificio que se usa, por un punto de dentro, con su zona. Los demás del modelo cierran una calle, quedan fuera del juego o tienen algo mejor en su sitio.
 KEEP = {
     '03_Catedral': [((6.6, 39.9), 'cathedral'), ((22, 29), 'cathedral')],
-    '04_Basilica': [((30, 0), 'basilica')],
+    '04_Basilica': [],
     '05_Casa_del_Vestuario': [((-24, 34), 'vestuari'), ((-50, 36), 'vestuari')],
     '06_Balcones_poniente': [((-68, -6), 'west'), ((-54, -4), 'west'), ((-44, 5), 'west'), ((-45, 22), 'west')],
     '07_Fachadas_norte': [((-74, -60), 'north_1'), ((-56, -58), 'north_1'), ((-40, -57), 'north_1'), ((-20, -72), 'north_2'), ((-10, -67), 'north_2'), ((-2, -68), 'north_2'), ((17, -62), 'north_2'), ((25, -49), 'north_3'), ((34, -45), 'north_3')],
-    '08_Fondos_de_calle': [((-27, 49), 'vestuari')],
     '17_Trasera_Basilica': [((45, -15), 'basilica')],
     '19_Almoina': [((56, -14), 'almoina'), ((61, -25), 'almoina'), ((86, 25.7), 'almoina'), ((80, 25), 'almoina'), ((93, 0), 'almoina'), ((93, 20), 'almoina')],
     '20_Entorno_Almoina': [((44, 38), 'cathedral'), ((78, 35.5), 'street'), ((81, -37), 'north_3')],
+    '22_Capillas_Catedral': [], '23_Fachadas_Micalet': [], '24_Acceso_Reina': [],
 }
-# Mallas que van enteras a una zona, sin repartir por edificios.
+# Mallas de las que valen todos los edificios, con su zona, y mallas que van enteras a una, sin mirar edificios.
+ALL = {
+    'Basilica': 'basilica', 'Cupula_Basilica': 'basilica', 'Fachada_Basilica': 'basilica',
+    'Vestuario_Micalet': 'vestuari', 'Capillas': 'chapels_1', 'Cuerpos_Capillas': 'chapels_2', 'Cierre_Catedral': 'chapels_3',
+    'Casas_Micalet': 'houses_1', 'Sant_Calze': 'houses_2', 'Bordadors': 'houses_3', 'Llegada_Reina': 'reina_1', 'Portada_Reina': 'reina_2',
+}
 WHOLE = {'Catedral_Cimborrio': 'cimborrio', 'Micalet': 'micalet', 'Pasadizo': 'cathedral', 'Catedral_Arcadas': 'cathedral'}
 # La nave del modelo es más corta que la de verdad: se queda la del mapa.
 SKIP = {'Nave_Catedral'}
 
 
 def read(name):
-    return read_all(os.path.join(SRC, 'Piezas', name + '.glb'))
+    return read_all(where(SRC, name))
 
 
 zones, prisms, stood, walls = {}, [], [], []
@@ -59,6 +64,16 @@ for name, keep in KEEP.items():
         if node in REAL:
             box = t.reshape(-1, 3)[:, [0, 2]]
             t = t + np.insert(np.array(REAL[node]) - (box.min(0) + box.max(0)) / 2, 1, 0)
+        # Los alcorques los pone `yard.py`.
+        mine = mat != 'tierra'
+        if node == 'Retornos_Poniente':
+            # De las fachadas de vuelta, las dos que dan a la calle. Las demás miran a patios que en Valencia están construidos.
+            mid = t.mean(1)
+            south, end = (mid[:, 2] > 24.5) & (mid[:, 0] > -56), (mid[:, 0] > -69) & (mid[:, 0] < -64) & (mid[:, 2] > 28.5) & (mid[:, 2] < 43)
+            for zone, on in (('west', south), ('vestuari', end)):
+                add(zone, *(a[on] for a in (t, n, c, uv, mat)))
+            continue
+        t, n, c, uv, mat = (a[mine] for a in (t, n, c, uv, mat))
         if node in WHOLE:
             add(WHOLE[node], t, n, c, uv, mat)
             continue
@@ -74,7 +89,7 @@ for name, keep in KEEP.items():
         for k in np.flatnonzero((lo[:, 1] < .3) & (hi[:, 1] > 4.8) & (np.bincount(label) < 200) & ((hi - lo)[:, [0, 2]].min(1) > 1.4)):
             r = ring(flat[lab3 == k][:, [0, 2]])
             if abs(np.sum(r[:, 0] * np.roll(r[:, 1], -1) - r[:, 1] * np.roll(r[:, 0], -1))) > 24:
-                zone = next((z for at, z in keep if away(r, np.array([at]))[0] < 0), None)
+                zone = ALL.get(node) or next((z for at, z in keep if away(r, np.array([at]))[0] < 0), None)
                 bodies.append((r, zone, hi[k, 1]))
                 # Su color por encima de los bajos, para que las casas de al lado hagan juego.
                 q = t[label == k]
@@ -87,6 +102,10 @@ for name, keep in KEEP.items():
                 # Solo las plantas sin entrantes sirven para saber qué queda dentro.
                 if zone and np.abs(away(r, flat[lab3 == k][:, [0, 2]])).max() < .02:
                     prisms.append((r, hi[k, 1]))
+        # Una pieza sin cuerpos cerrados, como una portada, va entera.
+        if not bodies and node in ALL:
+            add(ALL[node], t, n, c, uv, mat)
+            continue
         mids = (lo + hi)[:, [0, 2]] / 2
         far = np.stack([away(r, mids) for r, _, _ in bodies])
         # Un adorno que toca dos edificios es del que se queda.
@@ -94,7 +113,7 @@ for name, keep in KEEP.items():
         best, near = far.argmin(0), far.min(0)
         # Una pieza puede traer la fachada de un edificio que venía en otra anterior: la trasera de la basílica.
         guest = np.full(count, '', 'U12')
-        if stood:
+        if stood and node not in ALL:
             apart = np.stack([away(r, mids) for r, _ in stood])
             guest = np.where((near > 2.6) & (apart.min(0) < 1.7), np.array([z for _, z in stood])[apart.argmin(0)], '')
             for z in np.unique(guest[guest != '']):
@@ -113,8 +132,8 @@ for name, keep in KEEP.items():
                 t[label == k] = p
             add('terrace', *(a[low[label]] for a in (t, n, c, uv, mat)))
         stood += [(r, z) for r, z, _ in bodies if z]
-        for z in dict.fromkeys(z for _, z in keep):
-            mine = ~low & ~gone & np.isin(best, [i for i, b in enumerate(bodies) if b[1] == z]) & (near < 2.6)
+        for z in [ALL[node]] if node in ALL else dict.fromkeys(z for _, z in keep):
+            mine = ~low & ~gone & np.isin(best, [i for i, b in enumerate(bodies) if b[1] == z]) & ((near < 2.6) | (node in ALL))
             on = mine[label]
             if on.any():
                 add(z, *(a[on] for a in (t, n, c, uv, mat)))
@@ -140,7 +159,9 @@ def stalls(t, mat):
     parts = [(m, q, q.min(0), q.max(0)) for m, q in parts]
     panes = [q for m, q, a, b in parts if m in ('Cristal', 'Vidrio') and a[1] < .35 and b[1] > 3.4]
     for m, q, a, b in parts:
-        if m not in ('Forja', 'Contraventanas') or not (.15 < a[1] < .25 and .28 < b[1] < .36):
+        # En la calle del Micalet los locales vienen de otra forma: un tablero de hierro del suelo al dintel, con las lunas delante.
+        slab = m == 'hierro' and len(q) == 36 and a[1] < .1 and 3.5 < b[1] < 3.8
+        if not slab and (m not in ('Forja', 'Contraventanas') or not (.15 < a[1] < .25 and .28 < b[1] < .36)):
             continue
         flat, mid = q[:, [0, 2]], (q[:, [0, 2]].min(0) + q[:, [0, 2]].max(0)) / 2
         # Lo largo del travesaño, sin contar su grueso: el lado mayor de su caja más ajustada.
@@ -150,14 +171,22 @@ def stalls(t, mat):
         if not mine:
             continue
         out = spin(u)
-        if (np.concatenate(mine)[:, [0, 2]].mean(0) - mid) @ out > 0:
+        if ((np.concatenate(mine)[:, [0, 2]].mean(0) - mid) @ out > 0) != slab:
             out = -out
         along = np.array([out[1], -out[0]])
-        s, d = flat @ along, (flat @ out).max()
+        s, d = flat @ along, ((np.concatenate(mine)[:, [0, 2]] if slab else flat) @ out).max()
         half, middle = np.ptp(s) / 2 + .02, (s.max() + s.min()) / 2
 
         def at(p):
             return np.abs((p[:, [0, 2]].max(0) + p[:, [0, 2]].min(0)) / 2 @ along - middle), (p[:, [0, 2]] @ out).max() - d
+        if slab:
+            # El rótulo va en el faldón del toldo; sin toldo, el local se queda como viene.
+            flap = next(((lo, hi, p) for k, p, lo, hi in parts if k not in ('Lona', 'hierro') and 3.1 < lo[1] < 3.25 and 3.3 < hi[1] < 3.5 and at(p)[0] < .5 and .4 < at(p)[1] < 1.5 and np.ptp(p[:, [0, 2]] @ along) > 1.5), None)
+            if flap:
+                lo, hi, p = flap
+                foot = along * middle + out * d
+                yield dict(at=foot.round(3).tolist(), out=out.round(5).tolist(), w=round(half * 2, 3), h=3.1, sign=dict(d=round(float(at(p)[1]) + .012, 3), y=round(float(lo[1]), 3), h=round(float(hi[1] - lo[1]), 3)))
+            continue
         board = next(((lo, hi, p) for _, p, lo, hi in parts if 3 < lo[1] < 3.5 and 3.7 < hi[1] < 4.1 and at(p)[0] < .5 and abs(at(p)[1]) < .4 and np.ptp(p[:, [0, 2]] @ along) > 1.5), None)
         if board is None or half < .8:
             continue
@@ -207,7 +236,7 @@ def carve(parts, holes):
 
 def relief(piece, name, to, strength):
     """Una imagen del modelo, con el relieve que sugiere: lo claro sobresale."""
-    j, _, picture = load(os.path.join(SRC, 'Piezas', piece + '.glb'))
+    j, _, picture = load(where(SRC, piece))
     im = picture(next(i for i in j['images'] if i['name'] == name))
     y = np.asarray(im, float) @ [.3, .59, .11] / 255
     g = np.stack([(np.roll(y, 1, 1) - np.roll(y, -1, 1)) * strength, (np.roll(y, -1, 0) - np.roll(y, 1, 0)) * strength, np.ones_like(y)], 2)
@@ -247,6 +276,10 @@ for zone, parts in zones.items():
     skin = np.array([OF.get(m, 'paint') for m in mat], 'U8')
     # La piedra lisa hace de sillar en las paredes grandes; en molduras y marcos se queda sin juntas.
     skin[(mat == 'piedra') & (area > 3) & (np.abs(mean[:, 1]) < .2)] = 'ashlar'
+    # Una pared grande sin dibujo es una medianera: revocada, para que no quede como un papel.
+    bare = (skin == 'paint') & (area > 12) & (np.abs(mean[:, 1]) < .2)
+    print(zone, 'medianeras', sorted(set(mat[bare]))) if bare.any() else None
+    skin[bare] = 'stucco'
     e, f = (uv[:, 1] - uv[:, 0]).T, (uv[:, 2] - uv[:, 0]).T
     own = np.isin(mat, list(SCALE)) & (np.abs(turn(e, f)) > area * .3)
     own_uv = uv
@@ -278,4 +311,5 @@ relief('06_Balcones_poniente', 'madera', 'timber', 3)
 relief('01_Pavimento', 'plaza', 'mosaic', 1.2)
 relief('01_Pavimento', 'marfil', 'pave', 1.2)
 relief('02_Escalones_y_calles', 'calle', 'setts', 4)
+relief('21_Carrer_del_Micalet', 'losas', 'losas', 2)
 print(f"{count} triángulos en {len(drawn)} mallas, {len(shops)} locales, {os.path.getsize(OUT) / 1e6:.1f} MB")

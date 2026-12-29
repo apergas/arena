@@ -44,9 +44,15 @@ test('ningún edificio del modelo cierra una calle', () => {
   for (const [x, z] of [[78, -28], [69, -27], [55, 63], [51, 69], [60, -42], [-24, 62]] as const) assert.ok(!blocked([x, .001, z], arena.boxes, arena.blocks), `${x}, ${z}`);
 });
 
+test('de la plaza de la Virgen a la de la Reina se va andando por la calle del Micalet, y también por las de los lados', () => {
+  const nav = makeNav(arena), near = (x: number, z: number): number => nearest(nav, [x, 0, z]), { cost } = survey({ at: nav.at, links: nav.links.map(l => l.filter(k => !k.jump)) }, near(-8, 24));
+  for (const [x, z] of [[-24, 62], [-38, 85], [-48, 105], [-30, 130], [-60, 135], [-50, 56], [-60, 92]] as const) { const k = near(x, z), p = nav.at[k]!; assert.ok(Math.hypot(p[0] - x, p[2] - z) < 2.5 && Number.isFinite(cost[k]!), `no se llega a ${x}, ${z}`); }
+  assert.ok(cost[near(-30, 130)]! < 120 * 20, `se da mucha vuelta: ${cost[near(-30, 130)]}`);
+});
+
 test('a la altura de una persona, nada del modelo sobresale 10 cm de lo que choca, ni se choca con el aire', () => {
   // Contra las paredes a las que se puede llegar. Lo que se ve puede estar más adentro, en el hueco de una puerta o de un escaparate.
-  const probe = makeProbe([...glb.meshes.flatMap((m, k) => /^(square|micalet|cimborrio)_/.test(m.name) ? [] : [shape(k)]), ...shops], 2), nav = makeNav(arena), bad: string[] = [], out = new Map<string, number>(); let seen = 0;
+  const probe = makeProbe([...glb.meshes.flatMap((m, k) => /^(square|cimborrio)_/.test(m.name) ? [] : [shape(k)]), ...shops], 2), nav = makeNav(arena), bad: string[] = [], out = new Map<string, number>(); let seen = 0;
   for (const s of shells) if (s.low === 0 && !s.walk) for (const r of s.rings) r.forEach((a, i) => {
     const b = r[(i + 1) % r.length]!, long = Math.hypot(b[0] - a[0], b[1] - a[1]); if (long < .3) return; const n = [(b[1] - a[1]) / long, -(b[0] - a[0]) / long] as const, parts = Math.max(1, Math.floor(long / .5));
     for (let k = 0; k < parts; k++) for (const y of [1, 1.7]) {
@@ -54,7 +60,8 @@ test('a la altura de una persona, nada del modelo sobresale 10 cm de lo que choc
       const d: Vec = [-n[0], 0, -n[1]], hit = probe(o, d, 0, 3)?.t ?? 9, w = wall(o, d, arena.boxes, 3, arena.blocks).t; seen++; if (w - hit > .1 || hit - w > .6) { bad.push(`${s.zone} ${x.toFixed(1)},${y},${z.toFixed(1)}: se ve a ${hit.toFixed(2)} y choca a ${w.toFixed(2)}`); out.set(s.zone, (out.get(s.zone) ?? 0) + 1); }
     }
   });
-  assert.ok(seen > 1200, String(seen)); assert.ok(bad.length < seen * .01, `${bad.length} de ${seen}, ${JSON.stringify([...out])}: ${bad.filter((_, i) => i % Math.ceil(bad.length / 25) === 0).join('\n')}`);
+  // Los poyos de los portales de la calle del Micalet chocan enteros: por encima, unos palmos de aire.
+  assert.ok(seen > 1200, String(seen)); assert.ok(bad.length < seen * .013, `${bad.length} de ${seen}, ${JSON.stringify([...out])}: ${bad.filter((_, i) => i % Math.ceil(bad.length / 25) === 0).join('\n')}`);
 });
 
 test("a l'Almoina se sube por la rampa sin saltar, se pisa el agua y se sale", () => {
@@ -74,7 +81,7 @@ test('cada cosa está sobre su suelo', () => {
 
 test('cada malla dice de qué es y trae color y dibujo', () => {
   const known = ['ashlar', 'plaster', 'stucco', 'brick', 'tile', 'glaze', 'slab', 'wood', 'iron', 'glass', 'pool', 'paint', 'floor', 'mosaic', 'pave'];
-  for (const m of glb.meshes) { assert.ok(known.includes(m.name.split('_').at(-1)!), m.name); for (const a of ['NORMAL', 'COLOR_0', 'TEXCOORD_0']) assert.ok(a in m.primitives[0]!.attributes, `${m.name} sin ${a}`); } assert.ok(glb.meshes.length < 110, String(glb.meshes.length));
+  for (const m of glb.meshes) { assert.ok(known.includes(m.name.split('_').at(-1)!), m.name); for (const a of ['NORMAL', 'COLOR_0', 'TEXCOORD_0']) assert.ok(a in m.primitives[0]!.attributes, `${m.name} sin ${a}`); } assert.ok(glb.meshes.length < 170, String(glb.meshes.length));
 });
 
 test('los locales del modelo tienen interior, rótulo y nada que los tape', () => {
@@ -93,5 +100,6 @@ test('donde se choca con una fachada se ve una fachada, también en las juntas c
     const x = e.a[0] + (e.b[0] - e.a[0]) * k / e.long, z = e.a[1] + (e.b[1] - e.a[1]) * k / e.long, o: Vec = [x + e.out[0], y, z + e.out[1]]; if (Math.max(Math.abs(x), Math.abs(z)) > 76 || around(arena.blocks!, o[0], o[2]).some(q => q.low < y && q.high > y && covers(q, o[0], o[2], .05))) continue;
     const w = wall(o, [-e.out[0], 0, -e.out[1]], arena.boxes, 1.2, arena.blocks).t; if (w >= 1.2) continue; seen++; if (!probe(o, [-e.out[0], 0, -e.out[1]], 0, w + 3)) bad.push(`${x.toFixed(1)},${y},${z.toFixed(1)}`);
   }
-  assert.ok(seen > 5000, String(seen)); assert.ok(bad.length < seen * .002, `${bad.length} de ${seen}: ${bad.filter((_, i) => i % Math.ceil(bad.length / 20) === 0).join(' ')}`);
+  // Las basas de las jambas, que sobresalen un palmo, chocan como la jamba entera.
+  assert.ok(seen > 5000, String(seen)); assert.ok(bad.length < seen * .003, `${bad.length} de ${seen}: ${bad.filter((_, i) => i % Math.ceil(bad.length / 20) === 0).join(' ')}`);
 });

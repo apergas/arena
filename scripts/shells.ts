@@ -1,5 +1,6 @@
 /** Saca de los modelos de la plaza los contornos con los que se choca: node scripts/shells.ts. Lee `placed.glb`, que deja `scripts/blender/plaza.py`, y escribe `shells.json`; de ahí los toma `scripts/place.ts`. */
-import { readFileSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import type { Shell, Zone } from '../sim/place.ts';
@@ -10,6 +11,8 @@ import type { Grid, Point, Ring } from './outline.ts';
 export interface Shells { shells: Shell[]; prints: { rings: Ring[]; high: number }[]; pit: Ring[] }
 /** Cortes a la altura de una persona, y hasta dónde vale lo que sale de ellos. */
 const BODY = [.2, .6, 1, 1.4, 1.8, 2.3], HEAD = 2.6;
+/** Los portales de la calle del Micalet tienen escalones y basas: lo que no llega a un metro choca solo hasta su altura; los bots andan por los escalones, y no por las basas. Los poyos, entre esos dos tamaños, chocan enteros: quien se subía quedaba encajado entre las jambas. Los cortes van a media altura de cada escalón. */
+const STEPS = [.08, .24, .4, .56, .72, .88], STEPPED: Zone[] = ['vestuari', 'houses', 'reina'], POYO = [.3, 1];
 /** Por encima: de cuánto en cuánto se corta y cuánto abarca cada tramo. */
 const EVERY = .25, SPAN = 3;
 const FINE = .025, COARSE = .05;
@@ -31,13 +34,27 @@ const corners = (lines: [Point, Point][], reach: number) => {
 };
 const bounds = (s: Soup): [number, number, number, number, number] => { const o: [number, number, number, number, number] = [1e9, 1e9, -1e9, -1e9, -1e9]; for (let k = 0; k < s.length; k += 3) { o[0] = Math.min(o[0], s[k]!); o[1] = Math.min(o[1], s[k + 2]!); o[2] = Math.max(o[2], s[k]!); o[3] = Math.max(o[3], s[k + 2]!); o[4] = Math.max(o[4], s[k + 1]!); } return o; };
 
+/** La altura con más suelo entre otras dos: la de la huella de un escalón. */
+const flats = (s: Soup): (a: number, b: number) => number => {
+  const area = new Map<number, number>(); for (let k = 0; k < s.length; k += 9) { const y = s[k + 1]!; if (y < 0 || y > 1.2 || Math.abs(s[k + 4]! - y) > .004 || Math.abs(s[k + 7]! - y) > .004) continue; const v = Math.round(y * 100) / 100; area.set(v, (area.get(v) ?? 0) + Math.abs((s[k + 3]! - s[k]!) * (s[k + 8]! - s[k + 2]!) - (s[k + 6]! - s[k]!) * (s[k + 5]! - s[k + 2]!))); }
+  return (a, b) => { let best = (a + b) / 2, most = 0; for (const [y, m] of area) if (y > a && y <= b && m > most) { most = m; best = y; } return best; };
+};
 const solidAt = (s: Soup, y: number, grid: Grid): { grid: Grid; lines: [Point, Point][] } => { const lines = slice(s, y + 1e-4), a = like(grid); for (const [p, q] of lines) stroke(a, p, q); return { grid: fill(a), lines }; };
 
 /** Todo lo que choca de un grupo de edificios, de abajo arriba. `low`: por debajo ya hay otra cosa. */
 const build = (zone: Zone, s: Soup, low = 0): { shells: Shell[]; prints: Shells['prints'] } => {
   const [x0, z0, x1, z1, top] = bounds(s), shells: Shell[] = [], add = (rings: Ring[], a: number, b: number, kind: Shell['kind']): void => { shells.push({ zone, rings: tidy(rings), low: cm(a), high: cm(b), kind, walk: false }); };
   if (low < HEAD) {
-    const grid = makeGrid(x0, z0, x1, z1, FINE), cuts = BODY.map(y => solidAt(s, y, grid)), all = fill(cuts.map(c => c.grid).reduce((a, b) => mix(a, b, (p, q) => p | q)));
+    const either = (a: Grid, b: Grid): Grid => mix(a, b, (p, q) => p | q), without = (a: Grid, b: Grid): Grid => mix(a, b, (p, q) => p & (1 - q)), grid = makeGrid(x0, z0, x1, z1, FINE), cuts = BODY.map(y => solidAt(s, y, grid)); let all = fill(cuts.map(c => c.grid).reduce(either));
+    if (STEPPED.includes(zone)) {
+      const low = STEPS.map(y => solidAt(s, y, grid)), tall = fill([...cuts.slice(2), ...[1.2, 1.6, 1.7].map(y => solidAt(s, y, grid))].map(c => c.grid).reduce(either)), tops = flats(s); let over = tall, ledges = like(grid);
+      for (let k = STEPS.length - 1; k >= 0; k--) {
+        const here = without(fill(low[k]!.grid), over), wide = split(mix(grow(shrink(here, .12), .16), here, (p, q) => p & q), .05).filter(g => count(g) < POYO[0]! || count(g) > POYO[1]!).reduce(either, like(grid)), top = tops(STEPS[k]!, STEPS[k]! + .16);
+        for (const rings of trace(wide, .04, corners(low[k]!.lines, .035), .05)) shells.push({ zone, rings: tidy(rings), low: 0, high: cm(top), kind: 'stone', walk: size(rings[0]!) > POYO[1]! });
+        over = either(over, wide); ledges = either(ledges, wide);
+      }
+      all = fill(either(tall, without(all, ledges)));
+    }
     for (const rings of trace(all, .04, corners(cuts.flatMap(c => c.lines), .035))) add(rings, 0, HEAD, 'stone');
   }
   const grid = makeGrid(x0, z0, x1, z1, COARSE), foot = like(grid); let was: { grid: Grid; from: number; to: number } | null = null;
@@ -67,6 +84,7 @@ const terrace = (s: Soup): Shell[] => {
   const pin = corners(lines, .035), out: Shell[] = []; for (const [y, g] of [...tops].sort((a, b) => a[0] - b[0])) for (const rings of trace(g, .03, pin, .08)) out.push({ zone: 'almoina', rings: tidy(rings), low: 0, high: y, kind: 'stone', walk: true }); return out;
 };
 
+const size = (r: Ring): number => Math.abs(r.reduce((n, [x, z], i) => { const [p, q] = r[(i + 1) % r.length]!; return n + x * q - p * z; }, 0)) / 2;
 /** El contorno convexo de unos puntos. */
 const wrap = (all: Point[]): Ring => { const list = [...all].sort((a, b) => a[0] - b[0] || a[1] - b[1]), half = (line: Point[]): Point[] => { const h: Point[] = []; for (const v of line) { while (h.length > 1 && (h.at(-1)![0] - h.at(-2)![0]) * (v[1] - h.at(-2)![1]) - (h.at(-1)![1] - h.at(-2)![1]) * (v[0] - h.at(-2)![0]) <= 1e-3) h.pop(); h.push(v); } return h.slice(0, -1); }; return [...half(list), ...half(list.reverse())]; };
 /** Los bordes por los que baja la plaza, de fuera a dentro: el lado de dentro de cada una de las tres losas del escalonado. */
@@ -78,10 +96,11 @@ const steps = (s: Soup): Ring[] => [0, -.15, -.3].map(y => {
 
 const DIR = join(import.meta.dirname, '../assets/source/virgen');
 const work = (name: string, s: Soup): Pick<Shells, 'shells' | 'prints'> => { if (name === 'terrace') return { shells: terrace(s), prints: [] }; const zone = name.split('_')[0] as Zone; return build(zone, s, zone === 'cimborrio' ? 21 : 0); };
-// Cada zona se corta en su propio hilo, de seis en seis.
+// Cada zona se corta en su propio hilo, de ocho en ocho, y solo si ha cambiado: lo de la última vez queda en `cuts.json`, con la huella de su modelo y de estos programas.
 if (!isMainThread) { const name = workerData as string; parentPort!.postMessage(work(name, load(join(DIR, 'placed.glb')).get(name)!)); } else if (import.meta.main) {
-  const all = load(join(DIR, 'placed.glb')), t = Date.now(), names = [...all.keys()].filter(n => n !== 'square').sort((a, b) => all.get(b)!.length - all.get(a)!.length), done = new Map<string, Pick<Shells, 'shells' | 'prints'>>(), left = [...names];
-  await Promise.all(Array.from({ length: 6 }, async () => { for (let name = left.shift(); name; name = left.shift()) done.set(name, await new Promise((ok, no) => { const w = new Worker(new URL(import.meta.url), { workerData: name }); w.once('message', ok); w.once('error', no); })); }));
+  const all = load(join(DIR, 'placed.glb')), t = Date.now(), names = [...all.keys()].filter(n => n !== 'square').sort((a, b) => all.get(b)!.length - all.get(a)!.length), done = new Map<string, Pick<Shells, 'shells' | 'prints'>>(), kept = join(DIR, 'cuts.json'), had = (existsSync(kept) ? JSON.parse(readFileSync(kept, 'utf8')) : {}) as Record<string, { mark: string; cut: Pick<Shells, 'shells' | 'prints'> }>, code = ['shells.ts', 'outline.ts'].map(f => readFileSync(join(import.meta.dirname, f), 'utf8')).join(''), mark = (n: string): string => { const s = all.get(n)!; return createHash('sha256').update(code).update(new Uint8Array(s.buffer, s.byteOffset, s.byteLength)).digest('hex'); }, marks = new Map(names.map(n => [n, mark(n)])), left = names.filter(n => { const h = had[n]; if (h?.mark !== marks.get(n)) return true; done.set(n, h!.cut); return false; });
+  await Promise.all(Array.from({ length: 8 }, async () => { for (let name = left.shift(); name; name = left.shift()) done.set(name, await new Promise((ok, no) => { const w = new Worker(new URL(import.meta.url), { workerData: name }); w.once('message', ok); w.once('error', no); })); }));
+  writeFileSync(kept, JSON.stringify(Object.fromEntries(names.map(n => [n, { mark: marks.get(n)!, cut: done.get(n)! }]))));
   const out: Shells = { shells: [], prints: [], pit: steps(all.get('square')!) }; for (const name of [...names].sort()) { const { shells, prints } = done.get(name)!; out.shells.push(...shells); out.prints.push(...prints); console.log(`${name}: ${shells.length} contornos, ${shells.reduce((n, h) => n + h.rings.reduce((m, r) => m + r.length, 0), 0)} puntos, ${prints.length} plantas`); }
   writeFileSync(join(DIR, 'shells.json'), JSON.stringify(out) + '\n'); console.log(`${out.shells.length} contornos en ${((Date.now() - t) / 1000).toFixed(0)} s; peldaños: ${out.pit.map(r => r.length).join(', ')} esquinas`);
 }

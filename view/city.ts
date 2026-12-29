@@ -6,6 +6,7 @@ import type { Edge, Opening } from '../sim/facade.ts';
 import { wall } from '../sim/game.ts';
 import type { Arena, Vec } from '../sim/map.ts';
 import type { Place, Solid } from '../sim/place.ts';
+import { patches } from '../sim/place.ts';
 import type { Kit } from './assets.ts';
 import { makeSettle, fences, raise } from './landmarks.ts';
 import { LEAF, booths, front, fronted, toneOf } from './front.ts';
@@ -18,6 +19,13 @@ import { makeYard } from './yard.ts';
 
 /** Valencia a mediados de abril, hacia las cinco menos cuarto de la tarde: el sol a 48 grados, al suroeste. Con y hacia arriba y el norte hacia -z. Igual que en scripts/day.py. */
 const SUN = new T.Vector3(-.545, .743, .388).normalize(), HAZE = 0xb9c8d8;
+
+/** La cámara de las sombras, ajustada a la zona de juego vista desde el sol: cada metro lleva los mismos puntos por grande que sea el mapa. */
+const shade = (d: Place): { at: T.Vector3; to: T.Vector3; size: [number, number]; box: { left: number; right: number; top: number; bottom: number; near: number; far: number } } => {
+  const side = new T.Vector3(0, 1, 0).cross(SUN).normalize(), up = SUN.clone().cross(side), all = patches(d).flatMap(p => p.x.flatMap(x => p.z.flatMap(z => [0, 25].map(y => new T.Vector3(x, y, z))))), span = (v: T.Vector3): [number, number] => { const k = all.map(p => p.dot(v)); return [Math.min(...k), Math.max(...k)]; };
+  const [a, b] = span(side), [c, e] = span(up), [f, g] = span(SUN), to = side.clone().multiplyScalar((a + b) / 2).addScaledVector(up, (c + e) / 2).addScaledVector(SUN, f), px = (m: number): number => Math.min(8192, Math.ceil(m * 19.3 / 128) * 128);
+  return { to, at: to.clone().addScaledVector(SUN, g - f + 90), size: [px(b - a), px(e - c)], box: { left: (a - b) / 2, right: (b - a) / 2, top: (e - c) / 2, bottom: (c - e) / 2, near: 10, far: g - f + 100 } };
+};
 
 /** Junta caras sueltas: cada una con su sitio, hacia dónde mira, su trozo de dibujo y su color. */
 const makePile = () => {
@@ -45,7 +53,7 @@ const fit = (o: Opening, house: Solid, leaves: Pile): void => {
 };
 
 export const makeCity = (d: Place, arena: Arena, kit: Kit): { scene: T.Scene; frame: (time: number, camera: T.Camera) => void; sunAt: (p: Vec) => number; settle: ReturnType<typeof makeSettle> } => {
-  const scene = new T.Scene(), { tile, stucco, ashlar, marble, granite, sheet } = kit.maps, REACH = Math.max(d.half, d.annex?.x[1] ?? 0) + 6; scene.fog = new T.Fog(HAZE, 120, 420); scene.environment = kit.day; scene.environmentIntensity = .5;
+  const scene = new T.Scene(), { tile, stucco, ashlar, marble, granite, sheet } = kit.maps, REACH = arena.half + 6; scene.fog = new T.Fog(HAZE, 120, 420); scene.environment = kit.day; scene.environmentIntensity = .5;
   const still = (g: T.BufferGeometry, look: T.Material, cast = true): T.Mesh => { const m = new T.Mesh(g, look); m.matrixAutoUpdate = false; m.castShadow = cast; m.receiveShadow = true; scene.add(m); return m; };
   /** Las medidas de las paredes van en metros: cada textura dice cuántos ocupa. */
   const cover = (s: { map: T.Texture; normal: T.Texture }, metres: number, rough: number, relief: number, aged = false): T.MeshStandardMaterial => { const map = s.map.clone(), normalMap = s.normal.clone(); for (const t of [map, normalMap]) t.repeat.setScalar(1 / metres); const look = new T.MeshStandardMaterial({ map, normalMap, normalScale: new T.Vector2(relief, relief), vertexColors: true, roughness: rough }); if (aged) wear(look); return look; };
@@ -96,7 +104,7 @@ export const makeCity = (d: Place, arena: Arena, kit: Kit): { scene: T.Scene; fr
   const near = [makeStreet(scene, d, openings, kit), yard.step];
 
   scene.add(new T.HemisphereLight(0xe6e2da, 0xc9ad84, .8));
-  const sun = new T.DirectionalLight(0xffe9c4, 3.3), R = d.half * 1.42; sun.position.copy(SUN).multiplyScalar(190); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -.0004; sun.shadow.normalBias = .05; Object.assign(sun.shadow.camera, { left: -R, right: R, top: R, bottom: -R, near: 20, far: 360 }); scene.add(sun);
+  const sun = new T.DirectionalLight(0xffe9c4, 3.3), lens = shade(d); sun.position.copy(lens.at); sun.target.position.copy(lens.to); scene.add(sun.target); sun.castShadow = true; sun.shadow.mapSize.set(...lens.size); sun.shadow.bias = -.0004; sun.shadow.normalBias = .05; Object.assign(sun.shadow.camera, lens.box); scene.add(sun);
   const view = new T.Frustum(), both = new T.Matrix4(), to = SUN.toArray() as Vec, sunAt = (p: Vec): number => wall(p, to, [], 150, arena.blocks).t < 150 ? 0 : 1;
   return { scene, sunAt, settle: (from, p, normal) => { const spot = fountain.settle(from, p); if (spot !== undefined) return spot; const seen = plaza.settle(from, p); return seen === undefined ? settle(from, p, normal) : seen; }, frame: (time, camera) => { camera.updateMatrixWorld(); view.setFromProjectionMatrix(both.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); for (const step of near) step(camera.position, view); fountain.frame(time); } };
 };

@@ -53,7 +53,7 @@ export const makeLeaves = (): { map: T.Texture; rough: T.Texture; bump: T.Textur
 
 /** El suelo visto desde arriba: `tint` lo tiñe, con las franjas de la plaza y la sombra al pie de las paredes; `mask` dice qué hay en cada sitio, mármol en rojo y tierra en verde. */
 export const makeGround = (d: Place, half: number): { tint: T.Texture; mask: T.Texture } => {
-  const N = 2048, k = N / (half * 2), dice = dicer(3), at = (v: number): number => (v + half) * k;
+  const N = Math.min(4096, Math.round(half * 21.8)), k = N / (half * 2), dice = dicer(3), at = (v: number): number => (v + half) * k;
   const path = (g: CanvasRenderingContext2D, rings: [number, number][][]): void => { g.beginPath(); for (const r of rings) { r.forEach(([x, z], i) => { if (i) g.lineTo(at(x), at(z)); else g.moveTo(at(x), at(z)); }); g.closePath(); } };
   const t = canvas(N, N), m = canvas(N, N); t.fillStyle = 'rgb(128,127,125)'; t.fillRect(0, 0, N, N); m.fillStyle = '#000'; m.fillRect(0, 0, N, N);
   for (const a of d.areas) if (a.kind === 'square') { path(m, a.rings); m.fillStyle = '#f00'; m.fill('evenodd'); path(t, a.rings); t.fillStyle = 'rgb(136,121,113)'; t.fill('evenodd'); }

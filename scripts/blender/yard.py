@@ -11,7 +11,7 @@ import sys
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from glb import OF, SHIFT, level, load, parts, pieces, placed, read, ring, write  # noqa: E402
+from glb import OF, SHIFT, level, load, parts, pieces, placed, read, ring, where, write  # noqa: E402
 
 SRC, OUT = sys.argv[1:]
 dice = np.random.default_rng(7)
@@ -23,7 +23,7 @@ stills, models, spots, guards = {}, {}, [], []
 
 
 def path(name):
-    return os.path.join(SRC, 'Piezas', name + '.glb')
+    return where(SRC, name)
 
 
 def skin(mat):
@@ -165,7 +165,7 @@ def plant(name, list_, inst=None):
 
 
 # Lo que se repite: dónde va, y el modelo, si no lo tenía ya el juego.
-for name in ('10_Jardin', '11_Arbolado', '12_Farolas_y_mobiliario', '13_Terrazas', '15_Palmeras_en_maceta', '18_Jardin_Escolania', '19_Almoina'):
+for name in ('10_Jardin', '11_Arbolado', '12_Farolas_y_mobiliario', '13_Terrazas', '15_Palmeras_en_maceta', '18_Jardin_Escolania', '19_Almoina', '24_Acceso_Reina'):
     j, get, picture = load(path(name))
     for node in j['nodes']:
         if 'mesh' not in node or not placed(node):
@@ -293,6 +293,26 @@ for name in ('18_Jardin_Escolania', '19_Almoina'):
         if on.any():
             still('choir' if choir else 'lamps', mat, t[on], n[on], tone, uv[on])
 
+# La calle del Micalet: su pavimento, las farolas y los bolardos, y los alcorques de la plaza de la Reina.
+for node, mat, t, n, tone, uv in read(path('21_Carrer_del_Micalet')):
+    if node == 'Enlosado_Micalet':
+        up = n[:, :, 1].mean(1) > .9
+        still('street', mat, t[up], n[up], tone, uv[up])
+        if mat == 'losas':
+            street = [p[:, [0, 2]].round(2).tolist() for p in t[up]]
+        continue
+    still('lights', mat, t, n, tone, uv)
+    for p in split(t):
+        lo, hi = p.reshape(-1, 3).min(0), p.reshape(-1, 3).max(0)
+        if lo[1] < 1.8 and hi[1] > .4:
+            guard([disc(p)], 0 if lo[1] < .3 else lo[1], hi[1], 'fence')
+for node, mat, t, n, tone, uv in read(path('24_Acceso_Reina')):
+    if mat == 'tierra':
+        still('pits', mat, t, n, tone, uv)
+# El seto que separa las capillas de la catedral de la calle: el modelo no lo trae, y va como estaba.
+for k in range(19):
+    spots.append(dict(model='Seto', at=[round(-7.04 - 1.2322 * k, 3), 0, round(45.08 + 1.6724 * k, 3)] if k < 18 else [-6.18, 0, 44.36], yaw=2.21 if k < 18 else 3.08, size=[.99 if k < 18 else .5, 1, 1]))
+
 # Los surtidores de los lados de la fuente.
 for node, mat, t, n, tone, uv in read(path('14_Fuente_Turia')):
     if node == 'Surtidores':
@@ -301,7 +321,7 @@ for node, mat, t, n, tone, uv in read(path('14_Fuente_Turia')):
 meshes = {f'{z}_{k}': tuple(np.concatenate(a) for a in zip(*v)) for z, d in stills.items() for k, v in d.items()} | {f'{m}__{k}': tuple(np.concatenate(a) for a in zip(*v)) for m, d in models.items() for k, v in d.items()}
 write(OUT, meshes, True)
 with open(os.path.join(SRC, 'yard.json'), 'w') as f:
-    json.dump(dict(spots=spots, guards=guards, sand=sand, road=road), f)
+    json.dump(dict(spots=spots, guards=guards, sand=sand, road=road, street=street), f)
 weigh = {}
 for m, v in meshes.items():
     k = '__'.join(m.split('__')[:2]) if '__' in m else m.split('_')[0]

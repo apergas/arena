@@ -46,6 +46,8 @@ import mosaicMap from '../assets/map/mosaic_map.jpg';
 import mosaicNormal from '../assets/map/mosaic_normal.jpg';
 import paveMap from '../assets/map/pave_map.jpg';
 import paveNormal from '../assets/map/pave_normal.jpg';
+import losasMap from '../assets/map/losas_map.jpg';
+import losasNormal from '../assets/map/losas_normal.jpg';
 import settsMap from '../assets/map/setts_map.jpg';
 import settsNormal from '../assets/map/setts_normal.jpg';
 import ashlarMap from '../assets/map/ashlar_map.jpg';
@@ -82,7 +84,7 @@ import type { Noise } from './takes.ts';
 /** Color, relieve y, en una sola imagen, sombra, brillo y metal. */
 export interface Sheets { map: T.Texture; normal: T.Texture; arm: T.Texture }
 /** Lo de la ciudad no lleva la tercera imagen: su brillo es uno para toda la pared. */
-export type Stone = 'ashlar' | 'brick' | 'granite' | 'marble' | 'mosaic' | 'pave' | 'setts' | 'stucco' | 'tile' | 'timber';
+export type Stone = 'ashlar' | 'brick' | 'granite' | 'losas' | 'marble' | 'mosaic' | 'pave' | 'setts' | 'stucco' | 'tile' | 'timber';
 export interface Kit { /** El mobiliario de la calle y las plantas, del usuario, ya aligerados. */ street: GLTF; plants: GLTF; /** Los jardines, las plantas en maceta y los muebles de la plaza, del usuario. */ yard: GLTF; /** La fuente del Turia, del usuario, ya aligerada. */ fountain: GLTF; /** Los edificios de la plaza y su pavimento, del usuario. */ plaza: GLTF; /** El día en Valencia: la luz que da el cielo y lo que se ve de él. */ day: T.DataTexture; dome: T.Texture; /** Los tres personajes, con un solo esqueleto y las animaciones. */ squad: GLTF; hands: GLTF; /** Las armas largas y los brazos que las sujetan. */ guns: GLTF; sky: T.DataTexture; items: GLTF; /** Cajas, contenedores, plataformas, focos y rejillas. */ props: GLTF; maps: Record<Skin, Sheets> & Record<Stone, Omit<Sheets, 'arm'>>; /** Luz rebotada, ya calculada. */ light: T.Texture; sounds: Sounds }
 export const bytes = (d: Uint8Array<ArrayBuffer>): ArrayBuffer => d.buffer.slice(d.byteOffset, d.byteOffset + d.byteLength);
 const model = (d: Uint8Array<ArrayBuffer>): Promise<GLTF> => new GLTFLoader().parseAsync(bytes(d), '');
@@ -100,7 +102,7 @@ const SHEETS: Record<Skin, [Uint8Array<ArrayBuffer>, Uint8Array<ArrayBuffer>, Ui
   container: [containerMap, containerNormal, containerArm],
   planks: [planksMap, planksNormal, planksArm],
 };
-const STONES: Record<Stone, [Uint8Array<ArrayBuffer>, Uint8Array<ArrayBuffer>]> = { ashlar: [ashlarMap, ashlarNormal], brick: [brickMap, brickNormal], mosaic: [mosaicMap, mosaicNormal], pave: [paveMap, paveNormal], setts: [settsMap, settsNormal], timber: [timberMap, timberNormal], granite: [graniteMap, graniteNormal], marble: [marbleMap, marbleNormal], stucco: [stuccoMap, stuccoNormal], tile: [tileMap, tileNormal] };
+const STONES: Record<Stone, [Uint8Array<ArrayBuffer>, Uint8Array<ArrayBuffer>]> = { ashlar: [ashlarMap, ashlarNormal], brick: [brickMap, brickNormal], mosaic: [mosaicMap, mosaicNormal], pave: [paveMap, paveNormal], setts: [settsMap, settsNormal], losas: [losasMap, losasNormal], timber: [timberMap, timberNormal], granite: [graniteMap, graniteNormal], marble: [marbleMap, marbleNormal], stucco: [stuccoMap, stuccoNormal], tile: [tileMap, tileNormal] };
 const sheets = async (): Promise<Kit['maps']> => Object.fromEntries(await Promise.all(Object.entries({ ...SHEETS, ...STONES }).map(async ([n, [map, normal, arm]]) => [n, { map: await picture(map!, true), normal: await picture(normal!, false), ...(arm && { arm: await picture(arm, false) }) }]))) as Kit['maps'];
 
 const NOISES: Record<Noise, Uint8Array<ArrayBuffer>> = { shot, smg, shotgun, concrete, metal, wood, step_concrete: stepConcrete, step_metal: stepMetal, step_wood: stepWood, land, casing, hurt, die };

@@ -11,14 +11,15 @@ from PIL import Image
 SHIFT = np.array([-8.98, -.45, -8.29])
 # De qué es cada material del modelo. Los que no salen aquí van pintados, sin dibujo.
 SKIN = {
-    'ashlar': ['sillar', 'dorado', 'galeria'], 'slab': ['acera'], 'plaster': ['piedra', 'crema', 'Blanco'],
-    'stucco': ['estucado', 'Marfil', 'Arena', 'Albero', 'Salvia', 'Terracota', 'Gris', 'Azul ceniza'],
-    'brick': ['ladrillo'], 'tile': ['teja'], 'glaze': ['esmalte'], 'wood': ['madera', 'Contraventanas'],
-    'iron': ['hierro', 'Reja', 'Forja', 'Metal', 'Cobre'], 'glass': ['Cristal', 'Vidrio'], 'pool': ['Lucernario'],
+    'ashlar': ['sillar', 'dorado', 'galeria', 'silleria', 'piedra_caliza'], 'slab': ['acera'], 'plaster': ['piedra', 'crema', 'Blanco', 'piedra_gris', 'marques'],
+    'stucco': ['estucado', 'Marfil', 'Arena', 'Albero', 'Salvia', 'Terracota', 'Gris', 'Azul ceniza', 'canela'],
+    'brick': ['ladrillo', 'ladrillo_claro'], 'tile': ['teja'], 'glaze': ['esmalte'], 'wood': ['madera', 'Contraventanas', 'persiana'],
+    'iron': ['hierro', 'Reja', 'Forja', 'Metal', 'Cobre'], 'glass': ['Cristal', 'Vidrio'], 'pool': ['Lucernario'], 'losas': ['losas'],
 }
 OF = {m: k for k, l in SKIN.items() for m in l}
-# Cuánto mide en el modelo un metro de pared en su imagen. Los demás materiales no traen un dibujo que valga, y se miden aquí.
-SCALE = {'sillar': .175, 'dorado': .196, 'galeria': .185, 'acera': .175, 'piedra': 1 / 3, 'crema': .25, 'estucado': 1 / 6, 'ladrillo': .2083, 'teja': .25, 'esmalte': 1 / 6, 'madera': .5}
+# Cuánto mide en el modelo un metro de pared en su imagen. El ladrillo claro, algo menos: el dibujo es el del rojo, que en él saldría grande. Los demás materiales no traen un dibujo que valga, y se miden aquí.
+SCALE = {'sillar': .175, 'dorado': .196, 'galeria': .185, 'acera': .175, 'piedra': 1 / 3, 'crema': .25, 'estucado': 1 / 6, 'ladrillo': .2083, 'teja': .25, 'esmalte': 1 / 6, 'madera': .5,
+         'silleria': .2169, 'piedra_caliza': .2326, 'ladrillo_claro': .157, 'losas': .2315, 'piedra_gris': 1 / 3, 'marques': .2, 'canela': .25, 'persiana': .7353}
 DTYPE, SIZE = {5121: 'u1', 5123: '<u2', 5125: '<u4', 5126: '<f4'}, {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4}
 
 
@@ -52,6 +53,12 @@ def parts(j, get, picture, mesh):
         if t:
             c = c * linear(np.asarray(picture(j['images'][j['textures'][t['index']]['source']]).resize((64, 64), Image.BOX), float) / 255).mean((0, 1))
         yield m['name'], get(p['attributes']['POSITION'])[ix].reshape(-1, 3, 3).astype(float), get(p['attributes']['NORMAL'])[ix].reshape(-1, 3, 3), c, get(p['attributes']['TEXCOORD_0'])[ix].reshape(-1, 3, 2) * (1, -1) / SCALE.get(m['name'], 1)
+
+
+def where(src, name):
+    """Dónde está una pieza: gana la de la ampliación de la calle del Micalet, que trae también algunas de la plaza corregidas."""
+    new = os.path.join(src, '..', 'ampliacion', name + '.glb')
+    return new if os.path.exists(new) else os.path.join(src, 'Piezas', name + '.glb')
 
 
 def placed(node):
