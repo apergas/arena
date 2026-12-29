@@ -44,4 +44,4 @@ dt { font-weight: 700; } dd { color: #c5d0dd; }
 label { display: grid; grid-template-columns: 1fr auto; margin-top: 10px; }
 label input { grid-column: 1 / -1; width: 100%; accent-color: #ffc53d; }
 fieldset { border: 0; padding: 0; display: flex; gap: 18px; flex-wrap: wrap; } legend { margin-bottom: 4px; } fieldset label { display: flex; gap: 6px; margin: 0; } fieldset input { width: auto; }
-fieldset { margin-top: 18px; } fieldset + fieldset { margin-top: 12px; } #credit { margin-top: 14px; font-size: 13px; color: #a9b8c9; } #credit a { color: inherit; }
+fieldset { margin-top: 18px; } fieldset + fieldset { margin-top: 12px; } #credit, #version { margin-top: 14px; font-size: 13px; color: #a9b8c9; } #version { text-align: right; } #credit a { color: inherit; }
