@@ -79,7 +79,7 @@ Mirado en las siete fotos del usuario y en miniaturas de Wikimedia Commons, solo
 
 ### Dos alturas
 
-El centro de la plaza se queda a cota 0. Todo lo demás, incluidas las calles que se conservan, sube 45 cm, con tres peldaños de 15 cm. El juego ya sube solo hasta 55 cm, así que se cruzan corriendo, sin saltar. Las apariciones, los objetos, las marcas de tiro y las sombras se ajustan a la nueva cota.
+El centro de la plaza baja 45 cm respecto a las calles, con tres peldaños de 15 cm. Las calles se quedan a cota 0, así que casas y objetos conservan sus alturas. El juego ya sube solo hasta 55 cm, así que se cruzan corriendo, sin saltar. La fuente y lo que haya en el centro bajan con él.
 
 ### Choques
 
@@ -91,8 +91,8 @@ El centro de la plaza se queda a cota 0. Todo lo demás, incluidas las calles qu
 
 ### Zona de juego
 
-- Se queda en 150 m de lado, con una excepción: la valla que hoy corta l'Almoina a 75 m partiría en dos la lámina de agua. Ahí se amplía hasta la marquesina del museo, unos 10 m más.
-- A la lámina de agua, que es un techo de cristal sobre las ruinas, no se sube: su borde para, pero deja ver y disparar por encima.
+- Se queda en 150 m de lado, con una excepción: la valla que hoy corta l'Almoina a 75 m partiría en dos la lámina de agua. Ahí se amplía hasta la marquesina del museo, unos 12 m más.
+- La lámina de agua se puede pisar, como el vaso de la fuente: es un techo de cristal con un dedo de agua. Su borde levanta 34 cm y se sube andando; pararlo exigiría un muro invisible.
 - Todas las apariciones y todos los objetos se vuelven a repartir con el programa de siempre. Son los mismos y en la misma cantidad.
 
 ### Bordes entre lo nuevo y lo viejo
@@ -140,4 +140,4 @@ Se para tras cada tarea para que el usuario la pruebe.
 1. Se conserva nuestro Palau en lugar del modelo.
 2. Micalet y cimborrio van a su sitio real, aunque se vean más pequeños que en las vistas del archivo.
 3. Las calles sin modelar siguen como están, con los colores ajustados.
-4. L'Almoina se amplía unos 10 m hacia el museo.
+4. L'Almoina se amplía unos 12 m hacia el museo.
