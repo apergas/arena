@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { calm, cutBlocks } from '../sim/blocks.ts';
+import { cutBlocks } from '../sim/blocks.ts';
 import { wall } from '../sim/game.ts';
 import type { Arena, Vec } from '../sim/map.ts';
 import { BODY, RUN, TICK, blocked, makeBody, move } from '../sim/move.ts';
@@ -89,10 +89,4 @@ test('mirar solo las casillas del camino da lo mismo que mirar todos los bloques
     const o: Vec = [dice() * 130 - 65, dice() * 4, dice() * 130 - 65], a = dice() * 6.3, up = k % 5 ? dice() * .4 - .2 : 0, n = Math.hypot(1, up), d: Vec = k % 50 ? [Math.cos(a) / n, up / n, Math.sin(a) / n] : [k % 100 ? 1 : 0, 0, k % 100 ? 0 : -1];
     const all = Math.min(100, ...blocks.map(b => wall(o, d, [], 100, [b]).t)); assert.ok(Math.abs(wall(o, d, [], 100, blocks).t - all) < 1e-9, `${o} ${d}`);
   }
-});
-
-test('simplificar una línea quita los quiebros pequeños sin apartarse más de lo pedido', () => {
-  assert.deepEqual(calm([[0, 0], [2, 0], [2, .2], [3, .2], [3, 0], [6, 0]], .3), [[0, 0], [6, 0]]); assert.deepEqual(calm([[0, 0], [3, 0], [3, 2]], .3), [[0, 0], [3, 0], [3, 2]]);
-  const curve = Array.from({ length: 40 }, (_, k): [number, number] => [Math.cos(k / 13) * 20, Math.sin(k / 13) * 20]), few = calm(curve, .3); assert.ok(few.length > 4 && few.length < 20);
-  for (const [x, z] of curve) assert.ok(few.slice(1).some(([c, f], i) => { const [a, b] = few[i]!, n = Math.hypot(c - a, f - b), u = Math.max(0, Math.min(n, ((x - a) * (c - a) + (z - b) * (f - b)) / n)); return Math.hypot(x - a - (c - a) * u / n, z - b - (f - b) * u / n) <= .3001; }));
 });

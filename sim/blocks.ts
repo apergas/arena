@@ -20,11 +20,6 @@ export const tidy = (ring: Point[]): Point[] => {
   return r;
 };
 
-/** Simplifica una línea abierta: ningún punto de los que quita queda a más de `less` metros de la nueva. */
-export const calm = (line: Point[], less: number): Point[] => {
-  const out = [line[0]!]; for (let i = 0; i < line.length - 1;) { let j = i + 1; for (let k = i + 2; k < line.length; k++) { const a = line[i]!, b = line[k]!, n = Math.hypot(b[0] - a[0], b[1] - a[1]); if (n > 0 && line.slice(i + 1, k).every(p => Math.abs(cross(a, b, p)) / n <= less)) j = k; } out.push(line[j]!); i = j; } return out;
-};
-
 /** Une cada patio al contorno con un corte, para que quede un solo anillo. */
 const bridge = (outer: Point[], holes: Point[][]): Point[] => {
   let ring = outer; const crosses = (a: Point, b: Point, c: Point, d: Point): boolean => { if (same(a, c) || same(a, d) || same(b, c) || same(b, d)) return false; return cross(a, b, c) * cross(a, b, d) <= 0 && cross(c, d, a) * cross(c, d, b) <= 0; };
@@ -66,13 +61,14 @@ const triangles = (ring: Point[]): Point[][] => {
 
 /** Junta trozos vecinos mientras el resultado siga siendo convexo. */
 const merge = (parts: Point[][]): Point[][] => {
-  const all = [...parts];
-  for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
+  const all = [...parts]; let fresh = 0;
+  // Tras juntar dos se vuelve al principio, pero antes de `fresh`, el trozo nuevo, ya se probaron todas las parejas menos las suyas.
+  for (let i = 0; i < all.length; i++) for (let j = i < fresh ? fresh : i + 1; j < (i < fresh ? fresh + 1 : all.length); j++) {
     const a = all[i]!, b = all[j]!; let whole: Point[] | null = null;
     for (let k = 0; k < a.length && !whole; k++) for (let m = 0; m < b.length; m++) if (same(a[k]!, b[(m + 1) % b.length]!) && same(a[(k + 1) % a.length]!, b[m]!)) {
       const ring = [...a.slice(k + 1), ...a.slice(0, k + 1), ...[...b, ...b].slice(m + 2, m + b.length)]; if (ring.every((p, x) => cross(ring[(x + ring.length - 1) % ring.length]!, p, ring[(x + 1) % ring.length]!) >= -1e-9)) whole = ring; break;
     }
-    if (whole) { all[i] = whole; all.splice(j, 1); i = -1; break; }
+    if (whole) { all[i] = whole; all.splice(j, 1); fresh = i; i = -1; break; }
   }
   return all;
 };

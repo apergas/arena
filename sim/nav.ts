@@ -6,15 +6,17 @@ import { blocked, makeBody, move } from './move.ts';
 /** `via` es hacia dónde se anda para dar el paso: en una plataforma o un borde no es donde se acaba. */
 export interface Link { to: number; via: number; cost: number; jump: boolean }
 export interface Nav { at: Vec[]; links: Link[][] }
-const GAP = 1.5, UP = 1.3;
+const GAP = 1.5, UP = 1.3, NUDGE = [[0, 0], [.5, 0], [-.5, 0], [0, .5], [0, -.5]] as const;
 
 export const makeNav = (arena: Arena): Nav => {
   const blocks = arena.blocks ?? [], at: Vec[] = [], cells = new Map<string, number[]>(), n = Math.floor((arena.half - .5) / GAP);
   for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) {
-    const x = i * GAP, z = j * GAP, here: number[] = [];
-    const tops = arena.boxes.filter(b => x > b.min[0] && x < b.max[0] && z > b.min[2] && z < b.max[2] && b.max[1] < arena.top).map(b => b.max[1]).concat(blocks.length ? around(blocks, x, z).filter(b => b.walk && covers(b, x, z, 0)).map(b => b.high) : []);
-    for (const y of new Set(tops)) {
-      const p: Vec = [x, y + .001, z]; if (!blocked(p, arena.boxes, blocks)) { here.push(at.length); at.push(p); }
+    const here: number[] = [];
+    // En la ciudad, si el punto cae en un seto o en una verja se prueba al lado: un pasillo estrecho puede no tener ninguno.
+    for (const [u, v] of blocks.length ? NUDGE : NUDGE.slice(0, 1)) {
+      const x = i * GAP + u, z = j * GAP + v, tops = arena.boxes.filter(b => x > b.min[0] && x < b.max[0] && z > b.min[2] && z < b.max[2] && b.max[1] < arena.top).map(b => b.max[1]).concat(blocks.length ? around(blocks, x, z).filter(b => b.walk && covers(b, x, z, 0)).map(b => b.high) : []);
+      for (const y of new Set(tops)) { const p: Vec = [x, y + .001, z]; if (!blocked(p, arena.boxes, blocks)) { here.push(at.length); at.push(p); } }
+      if (here.length) break;
     }
     cells.set(`${i},${j}`, here);
   }
@@ -66,7 +68,7 @@ export const nearest = (nav: Nav, p: Vec): number => {
 /** El punto más cercano al que se puede ir de verdad desde `p`: en la calle, el más cercano a secas puede estar al otro lado de una verja o de un seto. */
 export const reach = (nav: Nav, arena: Arena, p: Vec): number => {
   const first = nearest(nav, p); if (!arena.blocks?.length || attempt(nav, arena, p, first, false)) return first;
-  const far = (k: number): number => Math.hypot(...nav.at[k]!.map((v, i) => (v - p[i]!) * (i === 1 ? 3 : 1))), list = nav.at.map((_, k) => k).filter(k => k !== first && Math.abs(nav.at[k]![0] - p[0]) < 3 && Math.abs(nav.at[k]![2] - p[2]) < 3).sort((a, b) => far(a) - far(b)).slice(0, 8);
+  const far = (k: number): number => Math.hypot(...nav.at[k]!.map((v, i) => (v - p[i]!) * (i === 1 ? 3 : 1))), list = nav.at.map((_, k) => k).filter(k => k !== first && Math.abs(nav.at[k]![0] - p[0]) < 7 && Math.abs(nav.at[k]![2] - p[2]) < 7).sort((a, b) => far(a) - far(b)).slice(0, 24);
   return list.find(k => attempt(nav, arena, p, k, false)) ?? [first, ...list].find(k => attempt(nav, arena, p, k, true)) ?? first;
 };
 
