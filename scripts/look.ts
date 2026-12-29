@@ -51,8 +51,11 @@ try {
   const page = await browser.newPage({ viewport: { width: 1600, height: 900 } });
   page.on('pageerror', e => fail(e.message));
   page.on('console', m => {
-    // El fallo que se provoca a propósito también sale en la consola.
-    if ((m.type() === 'error' || m.type() === 'warning') && !m.text().includes('No se ha podido cargar'))
+    // El fallo que se provoca a propósito también sale en la consola, y la música que aún no puede sonar.
+    if (
+      (m.type() === 'error' || m.type() === 'warning') &&
+      !/No se ha podido cargar|AudioContext was not allowed/.test(m.text())
+    )
       fail(m.text());
   });
   const opened = Date.now();

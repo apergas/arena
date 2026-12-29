@@ -59,7 +59,7 @@ export interface Lobby {
   /** Para las pruebas: lo más alto que suena ahora mismo. */
   meter(): number;
 }
-/** Suena siempre que no se está jugando. El navegador no deja hacerlo hasta la primera pulsación. */
+/** Suena siempre que no se está jugando, desde que se abre. Si el navegador no lo permite, empieza con la primera pulsación, sea donde sea. */
 export const makeLobby = (): Lobby => {
   // Se prepara ya, para que esté lista al pulsar. Si no se puede, hay menú sin música.
   const tune = read().catch(() => null);
@@ -108,15 +108,18 @@ export const makeLobby = (): Lobby => {
       follow();
     });
   };
-  addEventListener('pointerdown', open);
-  addEventListener('keydown', open);
+  open();
+  // Safari solo da por buena la pulsación entera; los demás, en cuanto se aprieta.
+  for (const kind of ['pointerdown', 'click', 'keydown'])
+    addEventListener(kind, () => {
+      if (ctx!.state !== 'running' && !quiet()) follow();
+    });
   document.addEventListener('pointerlockchange', follow);
   document.addEventListener('visibilitychange', follow);
   // Vale para el ratón y para el teclado: al pulsar una etiqueta, el aviso llega también a su botón redondo.
   document.addEventListener('click', e => {
     const b = (e.target as Element).closest<HTMLElement>('button, input[type=radio]');
     if (!b) return;
-    open();
     const c = ctx!;
     void c.resume().then(() => clack(c, all, b.matches('.back, .home') ? 0.8 : b.matches('input') ? 1.25 : 1));
   });
