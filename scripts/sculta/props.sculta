@@ -1,6 +1,6 @@
 # Lo que viste la nave: cajas, contenedores, plataformas, focos, rejillas y abrazaderas.
 # Metros, z hacia arriba. Cada caja mide justo lo que su caja de sim/map.ts: nada sobresale.
-# El nombre es <modelo>_<parte>; view/props.ts junta las partes y les pone la piel.
+# El nombre es <modelo>_<parte>; view/hall/props.ts junta las partes y les pone la piel.
 units("m")
 def board(l,w,t)=box(l,w,t) | bevel(all,0.004,1)
 

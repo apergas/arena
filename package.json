@@ -1,6 +1,6 @@
 {
   "name": "arena",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "private": true,
   "type": "module",
   "engines": {
@@ -10,13 +10,15 @@
     "build": "node scripts/build.ts",
     "start": "node scripts/build.ts --abrir",
     "typecheck": "tsc --noEmit",
-    "check": "npm run typecheck && node --test tests/*.test.ts"
+    "format": "prettier --write . --log-level warn",
+    "check": "prettier --check . && npm run typecheck && node --test tests/*.test.ts"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
     "@types/three": "^0.188.0",
     "esbuild": "^0.28.2",
     "playwright": "^1.66.0",
+    "prettier": "3.10.3",
     "three": "^0.188.0",
     "typescript": "^7.1.2"
   }

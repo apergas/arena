@@ -1,0 +1,7 @@
+# Se formatea el código. Los recursos los hacen programas y los documentos se escriben a mano.
+assets/
+dist/
+docs/
+graphify-out/
+*.md
+package-lock.json
