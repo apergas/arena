@@ -1,8 +1,8 @@
 /** Reloj, marcador, clasificación y final. */
 import { accuracy, ranking } from '../sim/match.ts';
 import type { Match } from '../sim/match.ts';
+import { $ } from './dom.ts';
 
-const $ = (q: string): HTMLElement => document.querySelector<HTMLElement>(q)!;
 export const COLORS = ['#6db3f5', '#ff8a4f', '#bd8cff', '#4fd08d'];
 const rows = (m: Match): HTMLElement => {
   const t = document.createElement('table'), line = (cells: string[], tag: 'th' | 'td', color = ''): void => { const r = t.insertRow(); cells.forEach((c, i) => { const e = document.createElement(tag); e.textContent = c; if (tag === 'th') e.setAttribute('scope', 'col'); if (color && i === 1) e.style.color = color; r.append(e); }); if (cells[1] === 'Tú') r.className = 'me'; };
