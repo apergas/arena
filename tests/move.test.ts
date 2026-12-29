@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { makeArena } from '../sim/map.ts';
 import type { Arena, Vec } from '../sim/map.ts';
-import { BODY, HOP_MAX, MAX, RUN, TICK, blocked, makeBody, move } from '../sim/move.ts';
+import { BODY, CREEP, HOP_MAX, MAX, RUN, TICK, blocked, makeBody, move } from '../sim/move.ts';
 import type { Body, Input } from '../sim/move.ts';
 
 const arena = makeArena(), still: Input = { forward: 0, side: 0, jump: false, yaw: 0 };
@@ -73,4 +73,20 @@ test('moviéndose a lo loco nadie se sale, se queda dentro de una caja ni se ata
     }
   }
   assert.ok([0, 3, 6].every(h => heights.has(h)), `alturas pisadas: ${[...heights]}`);
+});
+
+test('agachado va más despacio, y al soltar se levanta', () => {
+  const b = run(makeBody([0, 0, 0]), flat, 1, () => ({ forward: 1, duck: true })); assert.equal(b.low, true); near(speed(b), RUN * CREEP, .3);
+  run(b, flat, .5, () => ({ forward: 1 })); assert.equal(b.low, false); near(speed(b), RUN, .5);
+});
+
+test('agachado cabe donde de pie no, y allí no puede levantarse ni saltar', () => {
+  const roof: Arena = { ...flat, boxes: [...flat.boxes, { kind: 'wall', min: [-5, 1.4, -6], max: [5, 3, -2] }] };
+  const up = run(makeBody([0, 0, 0]), roof, 2, () => ({ forward: 1 })); assert.ok(up.pos[2] > -2);
+  const b = run(makeBody([0, 0, 0]), roof, .9, () => ({ forward: 1, duck: true })); assert.ok(b.pos[2] < -2.5 && b.pos[2] > -6, String(b.pos[2]));
+  run(b, roof, .3, () => ({ jump: true })); assert.equal(b.low, true); near(b.pos[1], 0, .01); run(b, roof, 2, () => ({ forward: 1 })); assert.equal(b.low, false); assert.ok(b.pos[2] < -6);
+});
+
+test('encadenar saltos con la tecla de agacharse no deja ir agachado a toda velocidad', () => {
+  const b = run(makeBody([0, 0, 0]), flat, .5, () => ({ forward: 1 })); run(b, flat, 2, () => ({ forward: 1, jump: true, duck: true })); assert.equal(b.low, false);
 });

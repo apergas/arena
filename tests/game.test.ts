@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { SKILL, makeMind } from '../sim/bot.ts';
 import type { Level } from '../sim/bot.ts';
-import { HEALTH, RESPAWN, advance, makeGame, sees } from '../sim/game.ts';
+import { HEALTH, RESPAWN, advance, eyeOf, makeGame, sees } from '../sim/game.ts';
 import type { Fighter, Game, Intent } from '../sim/game.ts';
 import { makeArena } from '../sim/map.ts';
 import type { Vec } from '../sim/map.ts';
@@ -73,4 +73,12 @@ test('el bot recorre el mapa entero y encuentra a quien se esconde', () => {
 
 test('entre bots gana el más difícil', () => {
   for (const [a, b] of [['hard', 'normal'], ['normal', 'easy']] as const) { const g = makeGame(arena, nav, [{ name: 'A', level: a }, { name: 'B', level: b }], 9, null); run(g, 400); const [x, y] = g.fighters as [Fighter, Fighter]; console.log(`${a} ${x.kills} - ${y.kills} ${b}`); assert.ok(x.kills > y.kills && x.kills + y.kills >= 10); }
+});
+
+test('agachado baja la vista, un tiro a la altura de la cabeza pasa por encima y una caja baja lo tapa', () => {
+  const { g, me, it } = range(); it.big = false; it.look = Math.PI; run(g, .1); const high = eyeOf(it)[1];
+  it.body.low = true; assert.ok(Math.abs(high - eyeOf(it)[1] - .6) < 1e-9); run(g, .02, () => ({ tap: true })); assert.equal(it.health, HEALTH);
+  it.body.low = false; run(g, .5); it.body.low = false; run(g, .02, () => ({ tap: true })); assert.ok(it.health < HEALTH);
+  const cover = { ...g, arena: { ...arena, boxes: [...arena.boxes, { kind: 'low' as const, min: [-1, 3, 3] as [number, number, number], max: [1, 4.2, 3.5] as [number, number, number] }] } };
+  it.health = HEALTH; assert.equal(sees(cover, it, me), true); me.body.low = true; assert.equal(sees(cover, it, me), false);
 });

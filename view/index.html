@@ -45,14 +45,12 @@
       <h1 tabindex="-1">Opciones</h1>
       <button class="plain" data-page="controls">Controles</button>
       <button class="plain" data-page="tuning">Otras opciones</button>
-      <fieldset><legend>Mapa</legend>
-        <label><input type="radio" name="map" value="hall">Arena</label><label><input type="radio" name="map" value="valencia">Valencia</label>
-      </fieldset>
+      <fieldset id="map"><legend>Mapa</legend></fieldset>
       <fieldset><legend>Dificultad de los bots <small>(se cambia entre partidas)</small></legend>
         <label><input type="radio" name="level" value="easy">Fácil</label><label><input type="radio" name="level" value="normal">Normal</label><label><input type="radio" name="level" value="hard">Difícil</label>
       </fieldset>
-      <fieldset><legend>Modo de juego</legend>
-        <p id="goal">Todos contra todos. Gana quien llegue a 15 bajas o vaya primero a los 5 minutos.</p>
+      <fieldset id="mode"><legend>Modo de juego</legend>
+        <p id="goal"></p>
       </fieldset>
       <button class="back" data-page="home">Volver</button>
     </section>
@@ -63,6 +61,7 @@
         <dt>Ratón</dt><dd>Mirar</dd>
         <dt>Clic</dt><dd>Disparar. Pulsando varias veces vas más rápido que manteniendo</dd>
         <dt>Espacio</dt><dd>Saltar. Mantenlo pulsado para encadenar saltos y coger velocidad</dd>
+        <dt>Control o C</dt><dd>Agacharte, mientras lo mantienes: vas más despacio y las cajas bajas te cubren</dd>
         <dt>Q o rueda</dt><dd>Alternar entre la pistola y la otra arma</dd>
         <dt>E</dt><dd>Cambiar tu arma por la que tienes a los pies</dd>
         <dt>Tab</dt><dd>Clasificación, mientras lo mantienes</dd>

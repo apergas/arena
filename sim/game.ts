@@ -7,6 +7,8 @@ import type { Item, ItemKind } from './items.ts';
 import type { Arena, Block, Box, Vec } from './map.ts';
 import { BODY, TICK, makeBody, move } from './move.ts';
 import type { Body, Input } from './move.ts';
+import { MODES } from './modes.ts';
+import type { Mode } from './modes.ts';
 import type { Nav } from './nav.ts';
 import { WEAPONS, makeArms, ready, rest, spend, stray, toggle } from './weapons.ts';
 import type { Arms, Weapon } from './weapons.ts';
@@ -19,7 +21,7 @@ const NECK = 1.42, FACE = .24;
 export const BIG = { tall: 1.12, wide: 1.25, /** Donde empieza la cabeza, con sitio para el balanceo de la carrera. */ neck: 1.56 };
 
 export interface Intent extends Input { /** Hacia dónde mira; `yaw` es hacia dónde anda. */ look: number; pitch: number; hold: boolean; tap: boolean; /** Alternar de arma y cambiarla por la que hay a los pies: valen un solo paso. */ swap?: boolean; take?: boolean }
-export interface Fighter { id: number; name: string; mind: Mind | null; /** Con el tamaño de BIG. */ big: boolean; body: Body; before: Vec; look: number; pitch: number; health: number; armour: number; /** Tiros hechos y acertados, para la puntería. */ shots: number; hits: number; arms: Arms; /** Lo que falta para volver; 0 si vive. */ dead: number; kills: number; deaths: number }
+export interface Fighter { id: number; name: string; mind: Mind | null; /** Con el tamaño de BIG. */ big: boolean; body: Body; before: Vec; look: number; pitch: number; health: number; armour: number; /** Tiros hechos y acertados, para la puntería. */ shots: number; hits: number; arms: Arms; /** Lo que falta para volver; 0 si vive, infinito si ya no vuelve. */ dead: number; kills: number; deaths: number }
 /** Dónde acaba un tiro y a quién da. */
 export interface Ray { to: Vec; normal: Vec | null; hit: number | null; head: boolean }
 export type Happening =
@@ -28,10 +30,12 @@ export type Happening =
   | { type: 'kill'; who: number; victim: number; head: boolean }
   | { type: 'take'; who: number; kind: ItemKind }
   | { type: 'spawn'; who: number };
-export interface Game { arena: Arena; nav: Nav; fighters: Fighter[]; items: Item[]; news: Happening[]; seed: number }
+export interface Game { mode: Mode; arena: Arena; nav: Nav; fighters: Fighter[]; items: Item[]; news: Happening[]; seed: number }
 
 export const random = (g: { seed: number }): number => { g.seed = (g.seed + 0x6d2b79f5) | 0; let t = Math.imul(g.seed ^ (g.seed >>> 15), 1 | g.seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-export const eyeOf = (f: Fighter): Vec => [f.body.pos[0], f.body.pos[1] + BODY.eye, f.body.pos[2]];
+/** Lo que ha bajado por agacharse. */
+export const dropOf = (f: Fighter): number => f.body.low ? BODY.duck : 0;
+export const eyeOf = (f: Fighter): Vec => [f.body.pos[0], f.body.pos[1] + BODY.eye - dropOf(f), f.body.pos[2]];
 export const facing = (yaw: number, pitch: number): Vec => [-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch)];
 
 /** Distancia a la que un rayo entra en una caja, y por qué cara. */
@@ -69,16 +73,16 @@ const clear = (a: Vec, b: Vec, { boxes, blocks }: Arena): boolean => { const d =
   let free = true; if (blocks?.length) along(blocks, a, u, n, b => { if (b.kind === 'bars') return n; const e = pierce(a, u, b, n); if (!e || e.t >= n) return n; free = false; return -1; }); return free;
 };
 /** Si de los ojos de uno al pecho o a la cabeza del otro no hay nada en medio. */
-export const sees = (g: Game, a: Fighter, b: Fighter): boolean => { const [x, y, z] = b.body.pos, o = eyeOf(a); return clear(o, [x, y + 1.1, z], g.arena) || clear(o, [x, y + 1.65, z], g.arena); };
+export const sees = (g: Game, a: Fighter, b: Fighter): boolean => { const [x, y, z] = b.body.pos, o = eyeOf(a), top = y - dropOf(b); return clear(o, [x, top + 1.1, z], g.arena) || clear(o, [x, top + 1.65, z], g.arena); };
 
 const appear = (g: Game, f: Fighter): void => {
   // Lo más lejos posible de los demás, con algo de azar para que no sea siempre el mismo sitio.
   let best = g.arena.spawns[0]!, top = -1;
   for (const s of g.arena.spawns) { let d = 60; for (const o of g.fighters) if (o !== f && !o.dead) d = Math.min(d, Math.hypot(...s.at.map((v, i) => v - o.body.pos[i]!))); d += random(g) * 14; if (d > top) { top = d; best = s; } }
-  f.body = makeBody(best.at); f.before = [...best.at]; f.look = best.yaw; f.pitch = 0; f.health = HEALTH; f.armour = 0; f.dead = 0; f.arms = makeArms(); if (f.mind) f.mind = makeMind(f.mind.level); g.news.push({ type: 'spawn', who: f.id });
+  f.body = makeBody(best.at); f.before = [...best.at]; f.look = best.yaw; f.pitch = 0; f.health = HEALTH; f.armour = 0; f.dead = 0; f.arms = g.mode.arms?.(f) ?? makeArms(); if (f.mind) f.mind = makeMind(f.mind.level); g.news.push({ type: 'spawn', who: f.id });
 };
-export const makeGame = (arena: Arena, nav: Nav, bots: { name: string; level: Level }[], seed: number, player: string | null = 'Tú'): Game => {
-  const g: Game = { arena, nav, fighters: [], items: makeItems(arena.items), news: [], seed };
+export const makeGame = (arena: Arena, nav: Nav, bots: { name: string; level: Level }[], seed: number, player: string | null = 'Tú', mode: Mode = MODES.deathmatch): Game => {
+  const g: Game = { mode, arena, nav, fighters: [], items: makeItems(arena.items).filter(i => mode.has?.(i.kind) ?? true), news: [], seed };
   const add = (name: string, mind: Mind | null): void => { const f: Fighter = { id: g.fighters.length, name, mind, big: mind !== null, body: makeBody([0, 0, 0]), before: [0, 0, 0], look: 0, pitch: 0, health: HEALTH, armour: 0, shots: 0, hits: 0, arms: makeArms(), dead: 1, kills: 0, deaths: 0 }; appear(g, f); g.fighters.push(f); };
   if (player !== null) add(player, null); for (const b of bots) add(b.name, makeMind(b.level));
   return g;
@@ -91,8 +95,8 @@ export const hurt = (f: Fighter, damage: number): void => { const soak = Math.mi
 const trace = (g: Game, f: Fighter, o: Vec, d: Vec): Ray => {
   const stop = wall(o, d, g.arena.boxes, REACH, g.arena.blocks); let t = stop.t, hit: Fighter | null = null, head = false;
   for (const e of g.fighters) if (e !== f && !e.dead) {
-    const [x, y, z] = e.body.pos, tall = e.big ? BIG.tall : 1, wide = e.big ? BIG.wide : 1, w = BODY.half * wide, face = FACE * wide, neck = y + (e.big ? BIG.neck : NECK);
-    const a = enter(o, d, [x - w, y, z - w], [x + w, neck, z + w]), b = enter(o, d, [x - face, neck, z - face], [x + face, y + (BODY.height + .04) * tall, z + face]);
+    const [x, y, z] = e.body.pos, tall = e.big ? BIG.tall : 1, wide = e.big ? BIG.wide : 1, w = BODY.half * wide, face = FACE * wide, top = y - dropOf(e), neck = top + (e.big ? BIG.neck : NECK);
+    const a = enter(o, d, [x - w, y, z - w], [x + w, neck, z + w]), b = enter(o, d, [x - face, neck, z - face], [x + face, top + (BODY.height + .04) * tall, z + face]);
     if (a && a.t < t) { t = a.t; hit = e; head = false; } if (b && b.t < t) { t = b.t; hit = e; head = true; }
   }
   return { to: o.map((v, i) => v + d[i]! * t) as Vec, normal: hit ? null : stop.normal, hit: hit?.id ?? null, head };
@@ -106,7 +110,7 @@ const shoot = (g: Game, f: Fighter): void => {
   // Los perdigones se suman: la armadura para dos tercios del golpe entero, no de cada uno.
   for (const [id, damage] of harm) {
     const e = g.fighters[id]!; hurt(e, damage); if (e.health > 0) continue;
-    e.health = 0; e.dead = RESPAWN; e.deaths++; f.kills++; g.news.push({ type: 'kill', who: f.id, victim: id, head: skull });
+    e.health = 0; e.deaths++; f.kills++; e.dead = g.mode.out?.(e) ? Infinity : RESPAWN; g.news.push({ type: 'kill', who: f.id, victim: id, head: skull }); g.mode.killed?.(g, f, e);
   }
 };
 
@@ -121,4 +125,5 @@ export const advance = (g: Game, player: Intent | null): void => {
     for (const kind of collect(g.items, f, want.take)) g.news.push({ type: 'take', who: f.id, kind });
     if (ready(f.arms, want)) shoot(g, f);
   }
+  g.mode.step?.(g);
 };
