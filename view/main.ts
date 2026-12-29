@@ -1,7 +1,7 @@
 /** Une el menú, los controles, las reglas y el dibujo, y lleva el reloj del juego. */
 import * as T from 'three';
 import type { Vec } from '../sim/map.ts';
-import { MAPS } from '../sim/maps.ts';
+import { MAPS, navOf } from '../sim/maps.ts';
 import type { MapName } from '../sim/maps.ts';
 import { MODES } from '../sim/modes.ts';
 import { dropOf } from '../sim/game.ts';
@@ -9,7 +9,6 @@ import type { Fighter, Happening } from '../sim/game.ts';
 import { GIVES, makeItems, offer } from '../sim/items.ts';
 import { makeMatch, play } from '../sim/match.ts';
 import { BODY, TICK, makeBody } from '../sim/move.ts';
-import { makeNav } from '../sim/nav.ts';
 import { isGun } from '../sim/weapons.ts';
 import { loadKit } from './assets.ts';
 import { makeBoard } from './board.ts';
@@ -44,7 +43,7 @@ addEventListener('resize', resize); tune();
 /** Cada mapa, con su escena y sus caminos. Se hace la primera vez que se elige. */
 const makeWorld = (name: MapName) => {
   const arena = MAPS[name].make(), { scene, frame, sunAt, settle, spot } = DRAW[name](arena, kit);
-  return { name, arena, scene, frame, spot, nav: makeNav(arena), fight: makeFight(scene, camera, kit, arena, sunAt, settle), shelf: makeShelf(scene, makeItems(arena.items), kit) };
+  return { name, arena, scene, frame, spot, nav: navOf(name, arena), fight: makeFight(scene, camera, kit, arena, sunAt, settle), shelf: makeShelf(scene, makeItems(arena.items), kit) };
 };
 const worlds = new Map<MapName, ReturnType<typeof makeWorld>>(), enter = (name: MapName) => { let w = worlds.get(name); if (!w) worlds.set(name, w = makeWorld(name)); return w; };
 let world = enter(menu.map);

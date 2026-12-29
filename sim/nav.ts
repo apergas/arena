@@ -37,6 +37,14 @@ export const makeNav = (arena: Arena): Nav => {
   return blocks.length && arena.spawns.length ? prune(nav, arena.spawns[0]!.at) : nav;
 };
 
+/** Los caminos, listos para guardar: tres números por punto y, de cada uno, cuatro por paso. */
+export interface Packed { at: number[]; links: number[][] }
+export const pack = (nav: Nav): Packed => ({ at: nav.at.flat(), links: nav.links.map(l => l.flatMap(k => [k.to, k.via, k.cost, Number(k.jump)])) });
+export const unpack = ({ at, links }: Packed): Nav => ({
+  at: Array.from({ length: at.length / 3 }, (_, i): Vec => [at[i * 3]!, at[i * 3 + 1]!, at[i * 3 + 2]!]),
+  links: links.map(l => Array.from({ length: l.length / 4 }, (_, i): Link => ({ to: l[i * 4]!, via: l[i * 4 + 1]!, cost: l[i * 4 + 2]!, jump: l[i * 4 + 3] === 1 }))),
+});
+
 /** Deja solo los puntos a los que se llega: en una ciudad hay parterres y patios cerrados, y nadie debe intentar ir. */
 const prune = (nav: Nav, from: Vec): Nav => {
   const { cost } = survey(nav, nearest(nav, from)), name = new Map<number, number>(); nav.at.forEach((_, i) => { if (Number.isFinite(cost[i]!)) name.set(i, name.size); });
