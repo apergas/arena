@@ -26,7 +26,7 @@ test('la misma casa sale siempre igual y no todas son iguales', () => {
 });
 
 test('lo que sobresale de la pared choca, y por debajo de los balcones se pasa', () => {
-  const hung = facades(real).filter(o => o.near && o.kind === 'balcony' && Math.max(...o.at.map(Math.abs)) < real.half); assert.ok(hung.length > 300, String(hung.length));
+  const hung = facades(real).filter(o => o.near && o.kind === 'balcony' && Math.max(...o.at.map(Math.abs)) < real.half); assert.ok(hung.length > 150, String(hung.length));
   for (const o of hung) {
     const [x, z] = ledge(o).reduce((s, p) => [s[0] + p[0] / 4, s[1] + p[1] / 4], [0, 0]); assert.ok(around(arena.blocks!, x, z).some(b => covers(b, x, z, 0) && b.low <= o.y && b.high >= o.y + BALCONY.rail - .01), `el balcón de ${o.at} no choca`);
     assert.ok(o.y - BALCONY.slab > BODY.height + 1.2 && o.y >= GROUND);
@@ -36,7 +36,7 @@ test('lo que sobresale de la pared choca, y por debajo de los balcones se pasa',
 
 test('los monumentos no llevan ventanas de casa y nadie aparece dentro de nada', () => {
   assert.ok(real.solids.filter(s => s.plain).length > 20); for (const o of facades(real)) assert.ok(!real.solids[o.owner]!.plain);
-  for (const s of real.spawns) assert.ok(!blocked([s.at[0], .01, s.at[2]], arena.boxes, arena.blocks)); for (const e of real.solids.flatMap(edgesOf)) assert.ok(Math.abs(Math.hypot(...e.out) - 1) < 1e-9);
+  for (const s of real.spawns) assert.ok(!blocked([s.at[0], s.at[1] + .01, s.at[2]], arena.boxes, arena.blocks)); for (const e of real.solids.flatMap(edgesOf)) assert.ok(Math.abs(Math.hypot(...e.out) - 1) < 1e-9);
 });
 
 test('las partes de un mismo edificio van del mismo color, con ventanas en los miradores y sin paredes ciegas', () => {

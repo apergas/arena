@@ -6,16 +6,26 @@ import type { Edge, Opening } from '../sim/facade.ts';
 import { wall } from '../sim/game.ts';
 import type { Arena, Vec } from '../sim/map.ts';
 import type { Place, Solid } from '../sim/place.ts';
+import { patches } from '../sim/place.ts';
 import type { Kit } from './assets.ts';
-import { makeSettle, museum, raise } from './landmarks.ts';
-import { LEAF, front, fronted, toneOf } from './front.ts';
+import { makeSettle, fences, raise } from './landmarks.ts';
+import { LEAF, booths, front, fronted, toneOf } from './front.ts';
 import { makeCarved, makeGround, makeLeaves } from './pictures.ts';
 import type { Skin } from './relief.ts';
 import { makeFountain } from './fountain.ts';
+import { looks, makePlaza } from './plaza.ts';
 import { makeStreet, paint } from './street.ts';
+import { makeYard } from './yard.ts';
 
 /** Valencia a mediados de abril, hacia las cinco menos cuarto de la tarde: el sol a 48 grados, al suroeste. Con y hacia arriba y el norte hacia -z. Igual que en scripts/day.py. */
 const SUN = new T.Vector3(-.545, .743, .388).normalize(), HAZE = 0xb9c8d8;
+
+/** La cámara de las sombras, ajustada a la zona de juego vista desde el sol: cada metro lleva los mismos puntos por grande que sea el mapa. */
+const shade = (d: Place): { at: T.Vector3; to: T.Vector3; size: [number, number]; box: { left: number; right: number; top: number; bottom: number; near: number; far: number } } => {
+  const side = new T.Vector3(0, 1, 0).cross(SUN).normalize(), up = SUN.clone().cross(side), all = patches(d).flatMap(p => p.x.flatMap(x => p.z.flatMap(z => [0, 25].map(y => new T.Vector3(x, y, z))))), span = (v: T.Vector3): [number, number] => { const k = all.map(p => p.dot(v)); return [Math.min(...k), Math.max(...k)]; };
+  const [a, b] = span(side), [c, e] = span(up), [f, g] = span(SUN), to = side.clone().multiplyScalar((a + b) / 2).addScaledVector(up, (c + e) / 2).addScaledVector(SUN, f), px = (m: number): number => Math.min(8192, Math.ceil(m * 19.3 / 128) * 128);
+  return { to, at: to.clone().addScaledVector(SUN, g - f + 90), size: [px(b - a), px(e - c)], box: { left: (a - b) / 2, right: (b - a) / 2, top: (e - c) / 2, bottom: (c - e) / 2, near: 10, far: g - f + 100 } };
+};
 
 /** Junta caras sueltas: cada una con su sitio, hacia dónde mira, su trozo de dibujo y su color. */
 const makePile = () => {
@@ -43,7 +53,7 @@ const fit = (o: Opening, house: Solid, leaves: Pile): void => {
 };
 
 export const makeCity = (d: Place, arena: Arena, kit: Kit): { scene: T.Scene; frame: (time: number, camera: T.Camera) => void; sunAt: (p: Vec) => number; settle: ReturnType<typeof makeSettle> } => {
-  const scene = new T.Scene(), { tile, stucco, ashlar, marble, granite, sheet } = kit.maps, REACH = d.half + 6; scene.fog = new T.Fog(HAZE, 120, 420); scene.environment = kit.day; scene.environmentIntensity = .5;
+  const scene = new T.Scene(), { tile, stucco, ashlar, marble, granite, sheet } = kit.maps, REACH = arena.half + 6; scene.fog = new T.Fog(HAZE, 120, 420); scene.environment = kit.day; scene.environmentIntensity = .5;
   const still = (g: T.BufferGeometry, look: T.Material, cast = true): T.Mesh => { const m = new T.Mesh(g, look); m.matrixAutoUpdate = false; m.castShadow = cast; m.receiveShadow = true; scene.add(m); return m; };
   /** Las medidas de las paredes van en metros: cada textura dice cuántos ocupa. */
   const cover = (s: { map: T.Texture; normal: T.Texture }, metres: number, rough: number, relief: number, aged = false): T.MeshStandardMaterial => { const map = s.map.clone(), normalMap = s.normal.clone(); for (const t of [map, normalMap]) t.repeat.setScalar(1 / metres); const look = new T.MeshStandardMaterial({ map, normalMap, normalScale: new T.Vector2(relief, relief), vertexColors: true, roughness: rough }); if (aged) wear(look); return look; };
@@ -57,13 +67,11 @@ export const makeCity = (d: Place, arena: Arena, kit: Kit): { scene: T.Scene; fr
   // El cielo va detrás de todo y no se aleja nunca lo bastante para que se note.
   const dome = new T.Mesh(new T.SphereGeometry(300, 48, 16, 0, Math.PI * 2, 0, Math.PI / 2).scale(-1, 1, 1), new T.MeshBasicMaterial({ map: kit.dome, fog: false, toneMapped: false, depthTest: false, depthWrite: false })); dome.position.y = -6; dome.renderOrder = -10; dome.frustumCulled = false; scene.add(dome); scene.background = new T.Color(HAZE);
 
-  const plaster = makePile(), stone = makePile(), leaves = makePile(), panels = makePile(), metal = makePile(), roofs: T.BufferGeometry[] = [], flats: T.BufferGeometry[] = [], tops: T.BufferGeometry[] = [], decks: Solid[] = [], tint = new T.Color();
+  const plaster = makePile(), stone = makePile(), leaves = makePile(), panels = makePile(), metal = makePile(), roofs: T.BufferGeometry[] = [], flats: T.BufferGeometry[] = [], tops: T.BufferGeometry[] = [], tint = new T.Color();
   for (const s of d.solids) {
     if (s.mark) continue; const raised = fronted(s);
     const seed = seedOf(s), house = s.kind === 'house', built = house || s.kind === 'stone', basin = s.plain && s.high < 1, tone = house ? toneOf(s).tone : basin ? 0xd2c4ba : 0xe3dccd, shade = house ? toneOf(s).shade : 1, statue = s.kind === 'fence' && s.rings[0]!.length > 6, site = s.kind === 'fence' && s.high > 3;
     const pile = house ? plaster : built || statue ? stone : site ? panels : metal, colour = built ? tone : statue ? 0xa99c8c : 0xffffff;
-    // Una terraza a la que se sube: murete de piedra y suelo de losas.
-    const terrace = built && !s.plain && s.low === 0 && s.high <= 1.6 && s.walk && edgesOf(s).reduce((n, e) => n + e.long, 0) > 30 && Math.min(...s.rings[0]!.map((_, i, l) => Math.hypot(l[i]![0] - l[(i + 2) % l.length]![0], l[i]![1] - l[(i + 2) % l.length]![1]))) > 1.5; if (terrace) { decks.push(s); continue; }
     if (!raised) for (const e of edgesOf(s)) { if (e.long < .02) continue; const half = e.long / 2; panel(pile, middle(e), e.out, -half, half, s.low, s.high, 0, tint.set(colour).multiplyScalar(shade)); }
     const tiled = house && s.high > 4 && mix(seed, 9) < .6; (tiled ? roofs : built ? flats : tops).push(cap(s.rings, s.high, tiled ? 0xffffff : built ? basin ? 0xd2c4ba : house ? 0xb58a6c : 0xc9b793 : 0x6b6f68)); if (s.low > 0) flats.push(cap(s.rings, s.low, 0xb7a688, true));
   }
@@ -78,8 +86,8 @@ export const makeCity = (d: Place, arena: Arena, kit: Kit): { scene: T.Scene; fr
     marble: cover(marble, 3, .5, .6), leaf: new T.MeshStandardMaterial({ map, roughnessMap: rough, normalMap: bump, vertexColors: true, roughness: 1 }), trim: new T.MeshStandardMaterial({ vertexColors: true, roughness: .75 }), inside: new T.MeshStandardMaterial({ vertexColors: true, roughness: .85, emissive: 0xffd9a0, emissiveIntensity: .03 }),
     // El cristal deja ver lo de detrás y devuelve el cielo.
     glass: new T.MeshStandardMaterial({ color: 0x8fa6b3, metalness: .95, roughness: .05, transparent: true, opacity: .3, depthWrite: false, envMap: kit.day, envMapIntensity: .6 }) };
-  const fronts = front(d), hall = museum(d, decks); for (const l of [...landmarks, ...fronts, hall]) for (const [skin, g] of l.faces) { const m = still(g, clays[skin], skin !== 'glass' && skin !== 'inside'); m.name = l.name; if (skin === 'glass') m.receiveShadow = false; }
-  const fountain = makeFountain(scene, d, kit.fountain.scene, stucco.normal, kit.day), settle = makeSettle(d, [...landmarks, hall], fronts);
+  const fronts = front(d), shops = booths(d), border = fences(d); for (const l of [...landmarks, ...fronts, ...shops, border]) for (const [skin, g] of l.faces) { const m = still(g, clays[skin], skin !== 'glass' && skin !== 'inside'); m.name = l.name; if (skin === 'glass') m.receiveShadow = false; }
+  const stuffs = looks(kit.maps, cover, kit.day), yard = makeYard(scene, d, kit.yard.scene, stuffs, still), fountain = makeFountain(scene, d, kit.fountain.scene, yard.jets, stucco.normal, kit.day), settle = makeSettle(d, [...landmarks, border], fronts), plaza = makePlaza(d, kit.plaza.scene, stuffs, shops.flatMap(l => [...l.faces].filter(([skin]) => skin !== 'glass').map(([, g]) => g)), still);
 
   // Un solo suelo con tres piedras: así no parpadea nada donde se juntan.
   const ground = makeGround(d, REACH), floor = new T.MeshStandardMaterial({ map: granite.map, normalMap: granite.normal, roughness: .8 });
@@ -91,11 +99,12 @@ export const makeCity = (d: Place, arena: Arena, kit: Kit): { scene: T.Scene; fr
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(mix(roughness, .3 + .25 * glint, kindOf.r), .95, kindOf.g);')
       .replace('#include <normal_fragment_maps>', 'vec3 bump = mix(texture2D(normalMap, vPlace / 2.4).xyz, texture2D(marbleNormal, vPlace / 3.0).xyz, kindOf.r) * 2.0 - 1.0; bump.xy *= 1.0 - kindOf.g; normal = normalize((viewMatrix * vec4(bump.x, bump.z, bump.y, 0.0)).xyz);');
   };
-  still(new T.PlaneGeometry(700, 700).rotateX(-Math.PI / 2), floor, false);
-  const near = makeStreet(scene, d, openings, kit);
+  // Con el centro hundido, al suelo de la calle se le abre su hueco.
+  still(cap([[[-350, -350], [350, -350], [350, 350], [-350, 350]], ...(d.pit ? [d.pit.rings[0]!] : [])], 0, 0xffffff), floor, false);
+  const near = [makeStreet(scene, d, openings, kit), yard.step];
 
   scene.add(new T.HemisphereLight(0xe6e2da, 0xc9ad84, .8));
-  const sun = new T.DirectionalLight(0xffe9c4, 3.3), R = d.half * 1.42; sun.position.copy(SUN).multiplyScalar(190); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -.0004; sun.shadow.normalBias = .05; Object.assign(sun.shadow.camera, { left: -R, right: R, top: R, bottom: -R, near: 20, far: 360 }); scene.add(sun);
-  const to = SUN.toArray() as Vec, sunAt = (p: Vec): number => wall(p, to, [], 150, arena.blocks).t < 150 ? 0 : 1;
-  return { scene, sunAt, settle: (from, p, normal) => { const spot = fountain.settle(from, p); return spot === undefined ? settle(from, p, normal) : spot; }, frame: (time, camera) => { near(camera); fountain.frame(time); } };
+  const sun = new T.DirectionalLight(0xffe9c4, 3.3), lens = shade(d); sun.position.copy(lens.at); sun.target.position.copy(lens.to); scene.add(sun.target); sun.castShadow = true; sun.shadow.mapSize.set(...lens.size); sun.shadow.bias = -.0004; sun.shadow.normalBias = .05; Object.assign(sun.shadow.camera, lens.box); scene.add(sun);
+  const view = new T.Frustum(), both = new T.Matrix4(), to = SUN.toArray() as Vec, sunAt = (p: Vec): number => wall(p, to, [], 150, arena.blocks).t < 150 ? 0 : 1;
+  return { scene, sunAt, settle: (from, p, normal) => { const spot = fountain.settle(from, p); if (spot !== undefined) return spot; const seen = plaza.settle(from, p); return seen === undefined ? settle(from, p, normal) : seen; }, frame: (time, camera) => { camera.updateMatrixWorld(); view.setFromProjectionMatrix(both.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); for (const step of near) step(camera.position, view); fountain.frame(time); } };
 };

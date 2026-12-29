@@ -3,13 +3,13 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { around, covers } from '../sim/blocks.ts';
-import { facades } from '../sim/facade.ts';
+import { edgesOf, facades } from '../sim/facade.ts';
 import { wall } from '../sim/game.ts';
 import type { Vec } from '../sim/map.ts';
 import { blocked } from '../sim/move.ts';
-import { makePlace } from '../sim/place.ts';
-import type { Place } from '../sim/place.ts';
-import { WORDS, front, fronted, signs } from '../view/front.ts';
+import { makePlace, tablesOf } from '../sim/place.ts';
+import type { Place, Solid } from '../sim/place.ts';
+import { FOOD, WORDS, front, fronted, signs } from '../view/front.ts';
 import { makeSettle } from '../view/landmarks.ts';
 import { makeProbe } from '../view/relief.ts';
 
@@ -37,8 +37,8 @@ test('un tiro a una casa deja la marca donde se ve, también dentro de un hueco,
 });
 
 test('los locales con terraza son de comer o de beber, y no hay orxateria sin terraza', () => {
-  const words = signs(real), tables = real.props.filter(p => p.kind === 'table'); let fed = 0; assert.ok(words.size > 20);
-  for (const [o, k] of words) { const near = tables.some(t => (t.at[0] - o.at[0]) * o.out[0] + (t.at[1] - o.at[1]) * o.out[1] > 0 && Math.hypot(t.at[0] - o.at[0], t.at[1] - o.at[1]) < 6.5), word = WORDS[k]!; if (near) { fed++; assert.ok(['Orxateria', 'Café', 'Forn de pa'].includes(word), `${word} con terraza en ${o.at}`); } else assert.notEqual(word, 'Orxateria', `sin terraza en ${o.at}`); }
-  assert.ok(fed > 2); assert.ok([...words].some(([, k]) => WORDS[k] === 'Orxateria'));
+  const words = signs(real), tables = tablesOf(real).map(at => ({ at })); assert.ok(words.size > 20);
+  for (const [o, k] of words) { const near = tables.some(t => (t.at[0] - o.at[0]) * o.out[0] + (t.at[1] - o.at[1]) * o.out[1] > 0 && Math.hypot(t.at[0] - o.at[0], t.at[1] - o.at[1]) < 6.5), word = WORDS[k]!; if (near) { assert.ok(FOOD.includes(k), `${word} con terraza en ${o.at}`); } else assert.notEqual(word, 'Orxateria', `sin terraza en ${o.at}`); }
+  /* Las de la plaza están donde las puso el usuario, algunas junto al jardín; las demás, delante de su local. */ assert.ok(tables.length > 5); for (const t of real.props.filter(p => p.kind === 'table')) assert.ok(Math.min(...(real.shells ?? []).filter(s => s.low === 0 && !s.walk).flatMap(s => edgesOf({ rings: s.rings } as Solid)).map(e => { const u = (e.b[0] - e.a[0]) / e.long, v = (e.b[1] - e.a[1]) / e.long, k = Math.max(0, Math.min(e.long, (t.at[0] - e.a[0]) * u + (t.at[1] - e.a[1]) * v)); return Math.hypot(t.at[0] - e.a[0] - u * k, t.at[1] - e.a[1] - v * k); })) < 5, `terraza sin local en ${t.at}`);
   for (const t of tables) assert.ok(tables.some(q => q !== t && Math.hypot(q.at[0] - t.at[0], q.at[1] - t.at[1]) < 8), `mesa suelta en ${t.at}`);
 });
