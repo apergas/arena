@@ -1,6 +1,6 @@
 # Arena
 
-Juego de disparos en primera persona, rápido y arcade, en el navegador, sin conexión y contra bots. Nombre provisional. Los nueve primeros pasos están hechos: una partida completa contra tres bots, con pistola, ametralladora, escopeta, botiquines y armadura, en dos mapas: una nave industrial y la plaza de la Virgen de Valencia. El diseño está en [docs/specs/2026-12-27-arena.md](docs/specs/2026-12-27-arena.md) y el estado de cada paso, en [docs/plans/README.md](docs/plans/README.md).
+Juego de disparos en primera persona, rápido y arcade, en el navegador, sin conexión y contra bots. Nombre provisional. Los diez pasos están hechos: una partida completa contra tres bots, con pistola, ametralladora, escopeta, botiquines y armadura, en dos mapas: una nave industrial y la plaza de la Virgen de Valencia. El diseño está en [docs/specs/2026-12-27-arena.md](docs/specs/2026-12-27-arena.md) y el estado de cada paso, en [docs/plans/README.md](docs/plans/README.md).
 
 ## Jugar
 
@@ -43,8 +43,8 @@ node scripts/matches.ts normal   # veinte partidas enteras de cuatro bots: que a
 ## Cómo está hecho
 
 - `sim/`: las reglas, sin pantalla. `map.ts`, la nave; `place.ts`, Valencia, desde `assets/valencia.json`, que prepara `scripts/place.ts`; `blocks.ts`, los muros en cualquier ángulo; `facade.ts`, dónde van ventanas y balcones; `move.ts`, el movimiento y los choques; `game.ts`, disparos, daño y muertes; `weapons.ts`, las armas, sus balas y el cambio de una a otra; `items.ts`, botiquines, armadura y armas del mapa; `match.ts`, fases, reloj y quién gana; `bot.ts`, lo que decide el bot; `nav.ts`, por dónde puede ir. Los números que cambian el tacto están al principio de `move.ts`; los de cada arma, en `WEAPONS` (`weapons.ts`); el tamaño de los bots, en `BIG` (`game.ts`), y los de cada dificultad, en `SKILL` (`bot.ts`).
-- `view/`: dibujo con Three.js, teclado, ratón, marcador, menú y sonidos. Las formas redondas (`round.ts`) van dentro de las cajas rectas con las que se choca. Valencia se dibuja con código: `city.ts`, la ciudad; `front.ts`, las casas de cerca, con los huecos hundidos en la pared; `street.ts`, lo que hay en la calle; `herd.ts`, los modelos repetidos y su detalle según la distancia, y `landmarks.ts`, los monumentos.
-- `scripts/`: empaquetar, probar y preparar los recursos (modelos, texturas, luz y sonidos) desde `assets/source/`. Soldado, brazos, armas, luz, mobiliario, plantas y la fuente salen de Blender (`scripts/blender/`); cajas, plataformas, focos, botiquín y chaleco, de Sculta: `node scripts/sculta.ts` los rehace desde `scripts/sculta/`. Si cambian, hay que poner su huella nueva en `assets/LICENCIAS.md`.
+- `view/`: dibujo con Three.js, teclado, ratón, marcador, menú y sonidos. Las formas redondas (`round.ts`) van dentro de las cajas rectas con las que se choca. En Valencia, la plaza son modelos: `plaza.ts`, los edificios y el pavimento; `yard.ts`, los jardines, las palmeras y los muebles, y `fountain.ts`, la fuente. Lo de alrededor se dibuja con código: `city.ts`, la ciudad; `front.ts`, las casas de cerca, con los huecos hundidos en la pared, y los locales; `street.ts`, lo que hay en la calle; `herd.ts`, los modelos repetidos y su detalle según la distancia, y `landmarks.ts`, los monumentos que no trae el modelo.
+- `scripts/`: empaquetar, probar y preparar los recursos (modelos, texturas, luz y sonidos) desde `assets/source/`. Soldado, brazos, armas, luz, mobiliario, plantas y la fuente salen de Blender (`scripts/blender/`); la plaza y sus jardines, de `plaza.py` y `yard.py`, en la misma carpeta, que solo necesitan Python; cajas, plataformas, focos, botiquín y chaleco, de Sculta: `node scripts/sculta.ts` los rehace desde `scripts/sculta/`. Si cambian, hay que poner su huella nueva en `assets/LICENCIAS.md`.
 
 Identificadores en inglés; pantalla y documentos en español.
 
@@ -68,7 +68,7 @@ El mapa de Valencia sale de datos de [OpenStreetMap](https://www.openstreetmap.o
 
 ## Versiones
 
-La etiqueta anotada `vX.Y.Z` es la referencia de cada versión. Cada paso que se puede jugar es una versión: mientras sea 0.x, sube Y con cada capacidad nueva y Z con cada corrección.
+La etiqueta anotada `vX.Y.Z` es la referencia de cada versión. Cada paso que se puede jugar es una versión: sube Y con cada capacidad nueva y Z con cada corrección.
 
 | Versión | Qué se puede jugar |
 |---|---|
@@ -85,6 +85,7 @@ La etiqueta anotada `vX.Y.Z` es la referencia de cada versión. Cada paso que se
 | `v0.9.1` | Lo mismo, con las tiendas, las terrazas y los setos corregidos |
 | `v0.9.2` | Lo mismo, con la fuente del Turia nueva |
 | `v0.9.3` | Lo mismo, con el ratón menos sensible de partida |
+| `v1.0.0` | La plaza de la Virgen completa, con sus edificios, su suelo, sus jardines y l'Almoina |
 
 Cómo sale una versión:
 

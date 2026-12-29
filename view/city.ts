@@ -7,7 +7,7 @@ import { wall } from '../sim/game.ts';
 import type { Arena, Vec } from '../sim/map.ts';
 import type { Place, Solid } from '../sim/place.ts';
 import type { Kit } from './assets.ts';
-import { makeSettle, museum, raise } from './landmarks.ts';
+import { makeSettle, fences, raise } from './landmarks.ts';
 import { LEAF, booths, front, fronted, toneOf } from './front.ts';
 import { makeCarved, makeGround, makeLeaves } from './pictures.ts';
 import type { Skin } from './relief.ts';
@@ -59,13 +59,11 @@ export const makeCity = (d: Place, arena: Arena, kit: Kit): { scene: T.Scene; fr
   // El cielo va detrás de todo y no se aleja nunca lo bastante para que se note.
   const dome = new T.Mesh(new T.SphereGeometry(300, 48, 16, 0, Math.PI * 2, 0, Math.PI / 2).scale(-1, 1, 1), new T.MeshBasicMaterial({ map: kit.dome, fog: false, toneMapped: false, depthTest: false, depthWrite: false })); dome.position.y = -6; dome.renderOrder = -10; dome.frustumCulled = false; scene.add(dome); scene.background = new T.Color(HAZE);
 
-  const plaster = makePile(), stone = makePile(), leaves = makePile(), panels = makePile(), metal = makePile(), roofs: T.BufferGeometry[] = [], flats: T.BufferGeometry[] = [], tops: T.BufferGeometry[] = [], decks: Solid[] = [], tint = new T.Color();
+  const plaster = makePile(), stone = makePile(), leaves = makePile(), panels = makePile(), metal = makePile(), roofs: T.BufferGeometry[] = [], flats: T.BufferGeometry[] = [], tops: T.BufferGeometry[] = [], tint = new T.Color();
   for (const s of d.solids) {
     if (s.mark) continue; const raised = fronted(s);
     const seed = seedOf(s), house = s.kind === 'house', built = house || s.kind === 'stone', basin = s.plain && s.high < 1, tone = house ? toneOf(s).tone : basin ? 0xd2c4ba : 0xe3dccd, shade = house ? toneOf(s).shade : 1, statue = s.kind === 'fence' && s.rings[0]!.length > 6, site = s.kind === 'fence' && s.high > 3;
     const pile = house ? plaster : built || statue ? stone : site ? panels : metal, colour = built ? tone : statue ? 0xa99c8c : 0xffffff;
-    // Una terraza a la que se sube: murete de piedra y suelo de losas.
-    const terrace = built && !s.plain && s.low === 0 && s.high <= 1.6 && s.walk && edgesOf(s).reduce((n, e) => n + e.long, 0) > 30 && Math.min(...s.rings[0]!.map((_, i, l) => Math.hypot(l[i]![0] - l[(i + 2) % l.length]![0], l[i]![1] - l[(i + 2) % l.length]![1]))) > 1.5; if (terrace) { decks.push(s); continue; }
     if (!raised) for (const e of edgesOf(s)) { if (e.long < .02) continue; const half = e.long / 2; panel(pile, middle(e), e.out, -half, half, s.low, s.high, 0, tint.set(colour).multiplyScalar(shade)); }
     const tiled = house && s.high > 4 && mix(seed, 9) < .6; (tiled ? roofs : built ? flats : tops).push(cap(s.rings, s.high, tiled ? 0xffffff : built ? basin ? 0xd2c4ba : house ? 0xb58a6c : 0xc9b793 : 0x6b6f68)); if (s.low > 0) flats.push(cap(s.rings, s.low, 0xb7a688, true));
   }
@@ -80,8 +78,8 @@ export const makeCity = (d: Place, arena: Arena, kit: Kit): { scene: T.Scene; fr
     marble: cover(marble, 3, .5, .6), leaf: new T.MeshStandardMaterial({ map, roughnessMap: rough, normalMap: bump, vertexColors: true, roughness: 1 }), trim: new T.MeshStandardMaterial({ vertexColors: true, roughness: .75 }), inside: new T.MeshStandardMaterial({ vertexColors: true, roughness: .85, emissive: 0xffd9a0, emissiveIntensity: .03 }),
     // El cristal deja ver lo de detrás y devuelve el cielo.
     glass: new T.MeshStandardMaterial({ color: 0x8fa6b3, metalness: .95, roughness: .05, transparent: true, opacity: .3, depthWrite: false, envMap: kit.day, envMapIntensity: .6 }) };
-  const fronts = front(d), shops = booths(d), hall = museum(d, decks); for (const l of [...landmarks, ...fronts, ...shops, hall]) for (const [skin, g] of l.faces) { const m = still(g, clays[skin], skin !== 'glass' && skin !== 'inside'); m.name = l.name; if (skin === 'glass') m.receiveShadow = false; }
-  const stuffs = looks(kit.maps, cover, kit.day), yard = makeYard(scene, d, kit.yard.scene, stuffs, still), fountain = makeFountain(scene, d, kit.fountain.scene, yard.jets, stucco.normal, kit.day), settle = makeSettle(d, [...landmarks, hall], fronts), plaza = makePlaza(d, kit.plaza.scene, stuffs, shops.flatMap(l => [...l.faces].filter(([skin]) => skin !== 'glass').map(([, g]) => g)), still);
+  const fronts = front(d), shops = booths(d), border = fences(d); for (const l of [...landmarks, ...fronts, ...shops, border]) for (const [skin, g] of l.faces) { const m = still(g, clays[skin], skin !== 'glass' && skin !== 'inside'); m.name = l.name; if (skin === 'glass') m.receiveShadow = false; }
+  const stuffs = looks(kit.maps, cover, kit.day), yard = makeYard(scene, d, kit.yard.scene, stuffs, still), fountain = makeFountain(scene, d, kit.fountain.scene, yard.jets, stucco.normal, kit.day), settle = makeSettle(d, [...landmarks, border], fronts), plaza = makePlaza(d, kit.plaza.scene, stuffs, shops.flatMap(l => [...l.faces].filter(([skin]) => skin !== 'glass').map(([, g]) => g)), still);
 
   // Un solo suelo con tres piedras: así no parpadea nada donde se juntan.
   const ground = makeGround(d, REACH), floor = new T.MeshStandardMaterial({ map: granite.map, normalMap: granite.normal, roughness: .8 });

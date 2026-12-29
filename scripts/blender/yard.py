@@ -226,6 +226,7 @@ for node, mat, t, n, tone, uv in read(path('12_Farolas_y_mobiliario')):
             guard([disc(p)], lo[1], hi[1], 'fence')
 
 # El acceso del norte: la calzada curva con sus bordes y sus pasos, los aparcabicis, las señales y los bolardos.
+TIGHT = (40.72, -38.67)
 road = []
 for node, mat, t, n, tone, uv in read(path('16_Acceso_norte')):
     flat = np.ptp(t[:, :, 1], axis=1) < .01
@@ -238,6 +239,9 @@ for node, mat, t, n, tone, uv in read(path('16_Acceso_norte')):
         if mat != 'Forja':
             continue
         t, n, uv = (a[~ground] for a in (t, n, uv))
+    # Un bolardo cae pegado a la esquina de una casa real y deja un bolsillo del que no se sale: se quita.
+    away = np.hypot(*(t[:, :, [0, 2]].mean(1) - TIGHT).T) > .4
+    t, n, uv = t[away], n[away], uv[away]
     still('signs', mat, t, n, tone, uv)
     for p in split(t):
         lo, hi = p.reshape(-1, 3).min(0), p.reshape(-1, 3).max(0)
