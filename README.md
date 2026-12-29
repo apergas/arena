@@ -102,6 +102,7 @@ La etiqueta anotada `vX.Y.Z` es la referencia de cada versión. Cada paso que se
 | `v1.1.0` | Un segundo modo, último en pie, y agacharse |
 | `v1.1.1` | Lo mismo, con la caída de los bots corregida |
 | `v1.1.2` | Lo mismo, con Valencia más rápida de cargar |
+| `v1.2.0` | Entrada y portada al instante, carga solo del mapa elegido, y música y botones con sonido en el menú |
 
 Cómo sale una versión:
 
