@@ -56,7 +56,8 @@ export const makeFight = (scene: T.Scene, camera: T.PerspectiveCamera, kit: Kit,
     frame(fighters: Fighter[], me: number, at: (f: Fighter) => Vec, dt: number, yaw: number, pitch: number, speed: number, ground: boolean, dip: number): void {
       for (const f of fighters) if (f.id !== me) {
         const c = crew(f.id);
-        if (f.dead) { if (!c.gone[c.on] && c.pair[c.on].root.visible) { c.pair[c.on].die(); c.gone[c.on] = CORPSE; } }
+        // Se cae una sola vez, aunque siga muerto cuando se acabe la cuenta: sin vidas, en pausa o al final de la partida.
+        if (f.dead) { if (!c.pair[c.on].fallen && c.pair[c.on].root.visible) { c.pair[c.on].die(); c.gone[c.on] = CORPSE; } }
         else { if (c.gone[c.on]) { c.on = c.on ? 0 : 1; c.gone[c.on] = 0; } const s = c.pair[c.on]; if (!s.root.visible || s.fallen) { s.rise(); s.root.visible = true; } }
         if (f.body.ground) { if (c.fall < -6 && !f.dead) this.land(f.body.pos, Math.min(1, -c.fall / 18)); c.fall = 0; } else c.fall = f.body.vel[1];
         c.pair.forEach((s, k) => { const mine = k === c.on; if (c.gone[k]) { c.gone[k] = Math.max(0, c.gone[k]! - dt); if (!c.gone[k] && !(mine && f.dead)) s.root.visible = false; } if (s.root.visible) s.frame(f, mine && !f.dead ? at(f) : null, dt); });
