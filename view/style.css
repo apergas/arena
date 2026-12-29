@@ -6,7 +6,7 @@ html,
 body {
   height: 100%;
   overflow: hidden;
-  background: #aebccb;
+  background: #101824;
   color: #f3f6fa;
   font:
     16px/1.5 system-ui,
@@ -300,15 +300,137 @@ body.playing.dead #dead {
 body.dead #cross {
   display: none;
 }
+/* La portada: una imagen fija de cada mapa. Con una partida empezada se ve la partida. */
+.cover {
+  position: fixed;
+  inset: 0;
+  background: center / cover no-repeat;
+  opacity: 0;
+  transition: opacity 0.35s;
+}
+.cover.on {
+  opacity: 1;
+}
+body.begun .cover,
+body:not(.begun) #screen {
+  visibility: hidden;
+}
 #menu {
   position: fixed;
   inset: 0;
   display: grid;
-  place-items: center;
-  background: #10182499;
+  place-items: center start;
+  padding: 24px clamp(20px, 6vw, 110px);
+  background: linear-gradient(90deg, #101824d9, #10182459 45%, transparent 70%);
   overflow: auto;
 }
-body.playing #menu {
+#menu main {
+  width: min(420px, 100%);
+  background: #162131eb;
+}
+#pick {
+  color: #c5d0dd;
+}
+#load {
+  position: fixed;
+  inset: auto 0 0;
+  display: none;
+  padding: 120px clamp(20px, 6vw, 110px) 52px;
+  background: linear-gradient(transparent, #101824e6 60%);
+}
+body.loading #load {
+  display: block;
+}
+#load h1 {
+  margin-bottom: 14px;
+  font-size: clamp(44px, 6vw, 76px);
+  text-shadow: 0 2px 12px #0008;
+}
+#load p {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+}
+#bar {
+  height: 8px;
+  border-radius: 4px;
+  background: #ffffff2e;
+  overflow: hidden;
+}
+#bar i {
+  display: block;
+  height: 100%;
+  background: #ffc53d;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.3s ease-out;
+}
+#load button {
+  display: none;
+  width: auto;
+  min-width: 220px;
+  margin-top: 20px;
+}
+#load.ready .go,
+#load.bad .home {
+  display: inline-block;
+}
+#load.ready #bar {
+  visibility: hidden;
+}
+#load.bad #bar i {
+  background: #ff8a7a;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cover,
+  #bar i {
+    transition: none;
+  }
+}
+/* La entrada: ocupa toda la pantalla, y al pulsar deja paso al menú. */
+#enter {
+  position: fixed;
+  inset: 0;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding-bottom: 11vh;
+  border-radius: 0;
+  background: linear-gradient(transparent 40%, #101824e6);
+  color: #f3f6fa;
+  text-shadow: 0 2px 12px #000a;
+}
+#enter:focus-visible {
+  outline: none;
+}
+body.intro #enter {
+  display: flex;
+}
+#enter b {
+  font-size: clamp(64px, 12vw, 150px);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0.02em;
+}
+#enter span {
+  font-size: 22px;
+  animation: pulse 2s ease-in-out infinite;
+}
+@keyframes pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #enter span {
+    animation: none;
+  }
+}
+body:is(.playing, .loading, .intro) #menu {
   display: none;
 }
 body:not(.playing)
@@ -352,8 +474,8 @@ h1:focus {
   outline: none;
 }
 #note {
-  min-height: 24px;
-  margin: 6px 0;
+  min-height: 14px;
+  margin: 6px 0 0;
   color: #ffd469;
   font-size: 14px;
 }

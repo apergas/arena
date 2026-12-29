@@ -7,9 +7,9 @@ import { makePicker } from './takes.ts';
 import type { Noise } from './takes.ts';
 
 export type Sounds = Record<Noise, AudioBuffer[]> & {
-  ambient: AudioBuffer;
-  /** La calle, y el agua de la fuente. */ plaza: AudioBuffer;
-  water: AudioBuffer;
+  /** Los fondos: cada mapa trae los suyos. */ ambient?: AudioBuffer;
+  /** La calle, y el agua de la fuente. */ plaza?: AudioBuffer;
+  water?: AudioBuffer;
 };
 /** Dónde se está: en la nave, o al aire libre con una fuente. */
 export type Spot = { water: Vec } | null;
@@ -30,9 +30,9 @@ let ctx: AudioContext | null = null,
   loud = 0.8,
   ear: Vec = [0, 0, 0];
 const live = new Set<AudioBufferSourceNode>();
-/** Guarda las grabaciones y lo deja todo montado y en silencio: montarlo cuesta 0,2 s, y al empezar a jugar se notaría como un tirón. */
+/** Guarda las grabaciones, que se suman a las que hubiera, y lo deja todo montado y en silencio: montarlo cuesta 0,2 s, y al empezar a jugar se notaría como un tirón. */
 export const fill = (s: Sounds): void => {
-  kit = s;
+  kit = { ...kit, ...s };
   build();
 };
 
@@ -84,7 +84,8 @@ const settle = (): void => {
   beds = [];
   hall.buffer = spot ? slap(c) : echo(c);
   wet.gain.value = spot ? 0.5 : 0.18;
-  const bed = (sound: AudioBuffer, db: number, at?: Vec): void => {
+  const bed = (sound: AudioBuffer | undefined, db: number, at?: Vec): void => {
+    if (!sound) return;
     const s = c.createBufferSource(),
       g = c.createGain();
     s.buffer = sound;

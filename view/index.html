@@ -8,7 +8,8 @@
       /*CSS*/
     </style>
   </head>
-  <body>
+  <body class="intro">
+    <!--COVERS-->
     <canvas id="screen"></canvas>
     <div id="cross"></div>
     <div id="speed">
@@ -42,17 +43,21 @@
       <main>
         <section id="home">
           <h1 tabindex="-1">Arena</h1>
-          <button id="play" disabled>Cargando…</button>
+          <button id="play">Jugar</button>
           <button id="leave" class="plain">Dejar esta partida</button>
           <button class="plain" data-page="options">Opciones</button>
           <p id="note" role="status"></p>
+          <p id="pick"></p>
           <p id="version"><!--VERSION--></p>
         </section>
         <section id="options" hidden>
           <h1 tabindex="-1">Opciones</h1>
           <button class="plain" data-page="controls">Controles</button>
           <button class="plain" data-page="tuning">Otras opciones</button>
-          <fieldset id="map"><legend>Mapa</legend></fieldset>
+          <fieldset id="map">
+            <legend>Mapa</legend>
+            <!--MAPS-->
+          </fieldset>
           <fieldset>
             <legend>Dificultad de los bots <small>(se cambia entre partidas)</small></legend>
             <label><input type="radio" name="level" value="easy" />Fácil</label
@@ -102,12 +107,22 @@
           /></label>
           <label>Campo de visión <output></output><input id="fov" type="range" min="80" max="120" step="1" /></label>
           <label>Volumen <output></output><input id="volume" type="range" min="0" max="100" step="1" /></label>
+          <label>Música del menú <output></output><input id="music" type="range" min="0" max="100" step="1" /></label>
           <button class="back" data-page="options">Volver</button>
         </section>
       </main>
     </div>
-    <script type="module">
-      /*JS*/
+    <button id="enter"><b>Arena</b><span>Pulsa cualquier tecla</span></button>
+    <div id="load">
+      <h1></h1>
+      <p role="status"><span id="what"></span><span id="part"></span></p>
+      <div id="bar"><i></i></div>
+      <button class="go">Pulsa para empezar</button>
+      <button class="home">Volver al menú</button>
+    </div>
+    <script>
+      /*COVER*/
     </script>
+    <!--BLOCKS-->
   </body>
 </html>

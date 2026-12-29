@@ -5,6 +5,8 @@ Los originales se descargan en `assets/source/`, que no se guarda en git. Aquí 
 | Fichero | Hecho con | Autor | Licencia | Descargado | Huella |
 |---|---|---|---|---|---|
 | `squad.glb` | Tres personajes hechos por el usuario con otra IA, y esqueleto y movimientos de [Soldier](https://grab3d.com/models/characters/soldier/) y [Universal Animation Library, versión Standard](https://quaternius.itch.io/universal-animation-library), con `scripts/blender/squad.py` | Usuario, Grab3D y Quaternius | Propio y CC0 1.0 | 2026-12-28 | 553840613711364a |
+| `cover/hall.webp` | Imagen de la portada, hecha con el propio juego, con `scripts/covers.ts` | Proyecto Arena | Propio | 2026-12-29 | a0284f39cf4e9f85 |
+| `cover/valencia.webp` | Imagen de la portada, hecha con el propio juego, desde el mapa de Valencia, con `scripts/covers.ts` | Proyecto Arena | Propio (mapa: © OpenStreetMap contributors, ODbL) | 2026-12-29 | e6f2a3eb6db09af5 |
 | `street.glb` | Contenedores, terraza, bancos, pilares y verja, modelados por el usuario, con `scripts/blender/street.py` | Usuario | Propio | 2026-12-28 | f6696532f1db976a |
 | `plants.glb` | Naranjos, limonero, seto y rosal, modelados por el usuario, con `scripts/blender/plants.py` | Usuario | Propio | 2026-12-28 | 8778aa1cc9169d44 |
 | `hands.glb` | Pistola propia y brazos del mismo [Soldier](https://grab3d.com/models/characters/soldier/), con `scripts/blender/hands.py` | Proyecto Arena y Grab3D | Propio y CC0 1.0 | 2026-12-27 | ae1c82932336d2fc |
@@ -77,6 +79,7 @@ Los originales se descargan en `assets/source/`, que no se guarda en git. Aquí 
 | `map/brick_normal.jpg` | El ladrillo de los modelos de la plaza, en relieve, diseño del usuario, con `scripts/blender/plaza.py` | Usuario | Propio | 2026-12-29 | b69b4a3f40aedd14 |
 | `map/timber_map.jpg` | La madera de los modelos de la plaza, diseño del usuario, con `scripts/blender/plaza.py` | Usuario | Propio | 2026-12-29 | 5ece74198c6c90f2 |
 | `map/timber_normal.jpg` | La madera de los modelos de la plaza, en relieve, diseño del usuario, con `scripts/blender/plaza.py` | Usuario | Propio | 2026-12-29 | c26fb89230759064 |
+| `sound/menu.ogg` | Música de la portada y el menú, compuesta con código, con `scripts/music.ts` | Proyecto Arena | Propio | 2026-12-29 | 61094410cb5f09d1 |
 | `sound/plaza.ogg` | [Pedestrian plaza #2](https://bigsoundbank.com/pedestrian-plaza-2-s0602.html), los primeros 24 s, con `scripts/loops.ts` | Joseph Sardin, BigSoundBank | CC0 1.0 | 2026-12-28 | 15b16e1b8bc6e47e |
 | `sound/water.ogg` | [Fountain of a Japanese Temple](https://bigsoundbank.com/detail-0913-fountain-of-a-japanese-temple.html), los primeros 10 s, con `scripts/loops.ts` | Joseph Sardin, BigSoundBank | CC0 1.0 | 2026-12-28 | b9fb04e94d053315 |
 

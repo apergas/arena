@@ -7,7 +7,7 @@ import { wall } from '../../sim/game.ts';
 import type { Arena, Vec } from '../../sim/map.ts';
 import type { Place, Solid } from '../../sim/place.ts';
 import { patches } from '../../sim/place.ts';
-import type { Kit } from '../assets.ts';
+import type { CityKit } from '../assets.ts';
 import { makeSettle, fences, raise } from './landmarks.ts';
 import { LEAF, booths, front, fronted, toneOf } from './front.ts';
 import { makeCarved, makeGround, makeLeaves } from './pictures.ts';
@@ -163,7 +163,7 @@ const fit = (o: Opening, house: Solid, leaves: Pile): void => {
 export const makeCity = (
   d: Place,
   arena: Arena,
-  kit: Kit,
+  kit: CityKit,
 ): {
   scene: T.Scene;
   frame: (time: number, camera: T.Camera) => void;

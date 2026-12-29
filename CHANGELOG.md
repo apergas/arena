@@ -1,5 +1,12 @@
 # Cambios
 
+## 1.2.0 (2026-12-29)
+
+- **Entrada** al abrir: «Pulsa cualquier tecla», y salen el menú y su música a la vez.
+- **Portada al instante**: una imagen de cada mapa, con el menú a la izquierda, que responde desde el primer momento.
+- **Se carga al pulsar Jugar**, y solo el mapa elegido, con una barra de progreso. Con Esc se vuelve al menú.
+- **Música en el menú**, que calla al jugar, y un golpe al pulsar cada botón. La música tiene su propio volumen en «Otras opciones».
+
 ## 1.1.2 (2026-12-29)
 
 - **Valencia carga antes**, alrededor de un segundo menos: los caminos de los bots vienen ya calculados.

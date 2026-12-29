@@ -1,19 +1,9 @@
 /** Recorta los sonidos de fondo de Valencia sin volver a comprimirlos: node scripts/loops.ts assets/source/ambient assets/sound */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { sum } from './ogg.ts';
 
 const [source, out] = process.argv.slice(2) as [string, string];
-/** Cada página de un Ogg lleva su suma de control. */
-const TABLE = Uint32Array.from({ length: 256 }, (_, i) => {
-  let r = i << 24;
-  for (let k = 0; k < 8; k++) r = r & 0x80000000 ? (r << 1) ^ 0x04c11db7 : r << 1;
-  return r >>> 0;
-});
-const sum = (b: Buffer): number => {
-  let c = 0;
-  for (const v of b) c = ((c << 8) ^ TABLE[(c >>> 24) ^ v]!) >>> 0;
-  return c;
-};
 /** Los primeros `secs` segundos, hasta el final de una página, que se marca como la última. */
 const trim = (d: Buffer, secs: number): Buffer => {
   let at = 0;
