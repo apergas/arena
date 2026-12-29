@@ -11,6 +11,7 @@ export interface Options {
   sens: number;
   fov: number;
   volume: number;
+  /** Solo la música del menú; el volumen general también le afecta. */ music: number;
 }
 export interface Menu {
   readonly options: Options;
@@ -54,6 +55,7 @@ const SHOWN: Record<keyof Options, (v: number) => string> = {
   sens: v => v.toFixed(2).replace('.', ','),
   fov: v => `${v}°`,
   volume: v => `${v} %`,
+  music: v => `${v} %`,
 };
 
 /** Los que hay en el menú con ese nombre. Los mapas los pone `scripts/build.ts`: así el menú no carga con sus datos. */
@@ -61,7 +63,12 @@ const radios = (name: string): HTMLInputElement[] => [...document.querySelectorA
 
 /** `tune`: ha cambiado una barra. `choose`: otro mapa, otra dificultad u otro modo. `renew`: partida nueva, sin empezarla. */
 export const makeMenu = (on: { tune(): void; choose(): void; renew(): void; play(): void }): Menu => {
-  const options: Options = { sens: saved('sens', 3.5), fov: saved('fov', 100), volume: saved('volume', 80) };
+  const options: Options = {
+    sens: saved('sens', 3.5),
+    fov: saved('fov', 100),
+    volume: saved('volume', 80),
+    music: saved('music', 60),
+  };
   let level = savedOne<Level>('level', SKILL, 'normal'),
     map = savedOne<MapName>(
       'map',
@@ -70,7 +77,7 @@ export const makeMenu = (on: { tune(): void; choose(): void; renew(): void; play
     ),
     mode = savedOne<ModeName>('mode', MODES, 'deathmatch');
 
-  for (const k of ['sens', 'fov', 'volume'] as const) {
+  for (const k of ['sens', 'fov', 'volume', 'music'] as const) {
     const input = $<HTMLInputElement>(`#${k}`),
       out = input.parentElement!.querySelector('output')!;
     const show = (): void => {

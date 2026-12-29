@@ -56,7 +56,22 @@ try {
       fail(m.text());
   });
   const opened = Date.now();
-  await page.goto(url);
+  await page.goto(url, { waitUntil: 'commit' });
+  /** Lo más alto que suena en el menú en los próximos milisegundos. */
+  const lobby = (ms: number) =>
+    page.evaluate(
+      ms =>
+        new Promise<number>(ok => {
+          const { lobby } = window as unknown as { lobby: { meter(): number } };
+          let top = 0;
+          const id = setInterval(() => (top = Math.max(top, lobby.meter())), 15);
+          setTimeout(() => {
+            clearInterval(id);
+            ok(top);
+          }, ms);
+        }),
+      ms,
+    );
   // La portada responde enseguida, con todas sus opciones.
   await page.click('[data-page=options]');
   if (!(await page.isVisible('#options'))) fail('la portada no responde');
@@ -68,6 +83,23 @@ try {
   await page.click('#options .back');
   await page.waitForTimeout(500);
   await page.screenshot({ path: join(dir, 'portada.png') });
+  await page.waitForTimeout(2000);
+  const music = await lobby(1000);
+  // Sin música quedan los botones.
+  await page.click('[data-page=options]');
+  await page.click('[data-page=tuning]');
+  await page.locator('#music').fill('0');
+  await page.waitForTimeout(300);
+  const none = await lobby(300),
+    pressing = lobby(300);
+  await page.click('#tuning .back');
+  const clack = await pressing;
+  if (!(music > 0.02 && music < 0.4 && none < 1e-4 && clack > 0.05 && clack < 0.8))
+    fail(`en el menú, música a ${music.toFixed(3)}, sin ella ${none.toFixed(4)} y un botón a ${clack.toFixed(3)}`);
+  await page.click('[data-page=tuning]');
+  await page.locator('#music').fill('60');
+  await page.click('#tuning .back');
+  await page.click('#options .back');
   // A mitad de carga se puede volver al menú, y luego cargar otra vez.
   await page.click('#play');
   await page.keyboard.press('Escape');
@@ -175,6 +207,8 @@ try {
   const shot = (name: string) => page.screenshot({ path: join(dir, `${name}.png`) });
   if ((await page.textContent('#count')) !== '3') fail('no sale la cuenta atrás');
   await shot('salida');
+  await page.waitForTimeout(700);
+  if (await lobby(300)) fail('la música del menú sigue al jugar');
   await calm();
   await go([-20, 0, 14.9], -Math.PI / 2);
   await page.keyboard.down('KeyW');
