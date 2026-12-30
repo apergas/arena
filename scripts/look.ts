@@ -393,7 +393,7 @@ try {
   if (left > 53 || left < 44) fail(`tras una ráfaga quedan ${left}`);
   await go([16.5, 0.01, 6], 0, 0);
   await page.waitForTimeout(300);
-  if ((await page.textContent('#offer')) !== 'E: cambiar por escopeta') fail('no sale el aviso de cambiar');
+  if ((await page.textContent('#offer')) !== 'E: cambiar por SPAS-12') fail('no sale el aviso de cambiar');
   await shot('aviso-cambiar');
   await page.keyboard.press('KeyE');
   await page.waitForTimeout(500);
