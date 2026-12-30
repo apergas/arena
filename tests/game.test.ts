@@ -170,7 +170,7 @@ test('el bot tarda en reaccionar y mata a quien se queda quieto, antes cuanto mÃ
 });
 
 test('el bot recorre el mapa entero y encuentra a quien se esconde', () => {
-  const g = makeGame(arena, nav, [{ name: 'Bot', level: 'normal' }], 5),
+  const g = makeGame(arena, nav, [{ name: 'Bot', level: 'normal' }], 1),
     [me, it] = g.fighters as [Fighter, Fighter];
   me.dead = 1e9;
   const cells = new Set<string>(),

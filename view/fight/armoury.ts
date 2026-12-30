@@ -72,4 +72,18 @@ export const LOOK: Record<Weapon, Look> = {
     // La mano está hecha para el guardamanos de la ametralladora: el de la escopeta queda algo más adelante y más abajo.
     pump: { hand: new T.Vector3(0, -0.012, -0.038), wait: 0.35 },
   },
+  // Provisional: el modelo y el sonido de la ametralladora.
+  ak: {
+    name: 'AK-47',
+    model: 'Smg',
+    prefix: 'Smg',
+    moving: 'SmgBolt',
+    rest: new T.Vector3(0.13, -0.15, -0.3),
+    back: 0.035,
+    turn: 0.03,
+    calm: 18,
+    flash: 1.2,
+    travel: slide(0.06, 0.06),
+    sound: ['smg', 0.6, 1.1],
+  },
 };
