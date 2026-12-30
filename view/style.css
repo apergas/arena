@@ -171,17 +171,6 @@ body {
   font-size: 16px;
   opacity: 0.8;
 }
-#offer:not(:empty) {
-  position: fixed;
-  left: 50%;
-  bottom: 150px;
-  translate: -50% 0;
-  padding: 6px 14px;
-  border-radius: 8px;
-  background: #101824cc;
-  font-size: 20px;
-  font-weight: 700;
-}
 #take {
   position: fixed;
   left: 50%;
@@ -433,8 +422,7 @@ body.intro #enter {
 body:is(.playing, .loading, .intro) #menu {
   display: none;
 }
-body:not(.playing)
-  :is(#cross, #speed, #mark, #from, #health, #arms, #offer, #top, #count, #take, #table, #feed, #dead) {
+body:not(.playing) :is(#cross, #speed, #mark, #from, #health, #arms, #top, #count, #take, #table, #feed, #dead) {
   display: none;
 }
 main {

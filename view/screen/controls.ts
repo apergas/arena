@@ -31,10 +31,10 @@ export const makeControls = (
     hold = false,
     tap = 0,
     swap = false,
-    grasp = false,
+    shed = false,
     wheel = 0;
   const drop = (): void => {
-    hold = swap = grasp = false;
+    hold = swap = shed = false;
     tap = 0;
   };
   const release = (): void => {
@@ -87,7 +87,7 @@ export const makeControls = (
     if (e.code === 'Tab') document.body.classList.add('tab');
     if (!e.repeat) {
       if (e.code === 'KeyQ') swap = true;
-      if (e.code === 'KeyE') grasp = true;
+      if (e.code === 'KeyE') shed = true;
     }
     keys.add(e.code);
   });
@@ -142,10 +142,10 @@ export const makeControls = (
       hold,
       tap: tap > 0,
       swap,
-      take: grasp,
+      drop: shed,
     }),
     spend: fired => {
-      swap = grasp = false;
+      swap = shed = false;
       tap = fired ? 0 : Math.max(0, tap - TICK);
     },
   };
