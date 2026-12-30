@@ -6,7 +6,7 @@ import type { MapName } from '../sim/maps.ts';
 import { MODES } from '../sim/modes.ts';
 import { dropOf } from '../sim/game.ts';
 import type { Fighter, Happening } from '../sim/game.ts';
-import { GIVES, makeItems, offer } from '../sim/items.ts';
+import { GIVES, makeItems } from '../sim/items.ts';
 import { makeMatch, play } from '../sim/match.ts';
 import type { Match } from '../sim/match.ts';
 import type { Nav } from '../sim/nav.ts';
@@ -196,7 +196,7 @@ export const makeGame = (menu: Menu): Game => {
       sound.die(place(n.victim));
     } else if (n.type === 'take') {
       if (n.who === me.id) {
-        hud.take(n.kind);
+        hud.take(n.kind, n.ammo);
         sound.take(!isGun(n.kind) && GIVES[n.kind].armour > 0);
       }
     } else if (n.who === me.id) {
@@ -267,10 +267,10 @@ export const makeGame = (menu: Menu): Game => {
     camera.rotation.set(rise, aim, me.dead ? 0.25 : 0);
     sound.listen(camera.position.toArray(), yaw);
     const s = Math.hypot(me.body.vel[0], me.body.vel[2]);
-    hud.frame(me, s, playing ? offer(game.items, me) : null);
+    hud.frame(me, s);
     const { fight, shelf, frame, scene } = world;
     fight.frame(game.fighters, me.id, between, dt, yaw, pitch, s, me.body.ground, dip);
-    shelf(game.items, time);
+    shelf(game.items, game.drops, time);
     board.frame(match);
     frame(time, camera);
     renderer.render(scene, camera);

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { SKILL, makeMind } from '../sim/bot.ts';
 import { advance, makeGame } from '../sim/game.ts';
 import type { Fighter, Game, Happening, Intent } from '../sim/game.ts';
-import { GUN_BACK, makeItems, offer } from '../sim/items.ts';
+import { GUN_BACK, makeItems } from '../sim/items.ts';
 import { makeArena } from '../sim/map.ts';
 import type { Vec } from '../sim/map.ts';
 import { TICK, makeBody } from '../sim/move.ts';
@@ -161,22 +161,12 @@ test('la misma arma suma balas hasta el máximo, y con el máximo se queda', () 
   assert.equal(it.wait, 0);
 });
 
-test('una distinta solo se coge pidiéndola, y la de antes desaparece', () => {
+test('una distinta no se coge al pasar', () => {
   const { g, me } = range('smg'),
-    it = item(g, 'shotgun'),
-    many = g.items.length;
+    it = item(g, 'shotgun');
   over(me, it.at);
   run(g, 0.2);
-  assert.equal(me.arms.gun, 'smg');
-  assert.equal(offer(g.items, me), it);
-  run(g, TICK, { take: true });
-  assert.deepEqual([me.arms.gun, me.arms.ammo, me.arms.held], ['shotgun', 8, 'shotgun']);
-  assert.equal(offer(g.items, me), null);
-  assert.ok(it.wait > 0);
-  assert.equal(g.items.length, many);
-  put(me, [0, 3.01, 4]);
-  run(g, TICK, { take: true });
-  assert.equal(me.arms.gun, 'shotgun');
+  assert.deepEqual([me.arms.gun, me.arms.ammo, it.wait], ['smg', 60, 0]);
 });
 
 test('alternar tarda lo suyo y no salta la espera del último tiro', () => {

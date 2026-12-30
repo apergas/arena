@@ -156,15 +156,21 @@ const hold = (a: Arms, w: Weapon): void => {
   a.busy = SWAP;
   steady(a);
 };
-/** La coge: suma balas a la misma; si no, ocupa el hueco y la empuña. */
-export const equip = (a: Arms, gun: Gun): void => {
+/** La coge con esas balas: las suma a la misma; si no, ocupa el hueco y la empuña. */
+export const equip = (a: Arms, gun: Gun, ammo = WEAPONS[gun].load): void => {
   if (a.gun === gun) {
-    a.ammo = Math.min(WEAPONS[gun].most, a.ammo + WEAPONS[gun].load);
+    a.ammo = Math.min(WEAPONS[gun].most, a.ammo + ammo);
     return;
   }
   a.gun = gun;
-  a.ammo = WEAPONS[gun].load;
+  a.ammo = ammo;
   hold(a, gun);
+};
+/** Se queda sin ella y empuña la pistola. */
+export const leave = (a: Arms): void => {
+  a.gun = null;
+  a.ammo = 0;
+  hold(a, 'pistol');
 };
 /** Alterna entre la pistola y la otra. A mitad de un cambio no hace nada. */
 export const toggle = (a: Arms): void => {
@@ -199,10 +205,7 @@ export const spend = (a: Arms): number => {
   if (kick) a.kick = kickAt(kick, a.heat + 1);
   a.since = 0;
   a.last = a.held;
-  if (a.held !== 'pistol' && !--a.ammo) {
-    a.gun = null;
-    hold(a, 'pistol');
-  }
+  if (a.held !== 'pistol' && !--a.ammo) leave(a);
   return wide;
 };
 /** Una dirección al azar a menos de `wide` radianes de `d`. */

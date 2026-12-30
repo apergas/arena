@@ -59,24 +59,18 @@ interface Taker {
 /** Si le sirve de algo y se coge al pasar. */
 export const wants = (kind: ItemKind, who: { health: number; armour: number; arms: Arms }): boolean =>
   isGun(kind) ? fits(who.arms, kind) : kind === 'armour' ? who.armour < ARMOUR : who.health < FULL;
-export const near = (i: Item, p: Vec): boolean =>
-  Math.hypot(i.at[0] - p[0], i.at[2] - p[2]) < REACH && Math.abs(i.at[1] - p[1]) < TALL;
+export const near = (at: Vec, p: Vec): boolean =>
+  Math.hypot(at[0] - p[0], at[2] - p[2]) < REACH && Math.abs(at[1] - p[1]) < TALL;
 /** Pasa el tiempo de los que faltan. */
 export const restock = (items: Item[], dt: number): void => {
   for (const i of items) if (i.wait) i.wait = Math.max(0, i.wait - dt);
 };
-/** El arma que tiene a los pies y solo se coge pidiéndolo, porque lleva otra distinta. */
-export const offer = (items: Item[], who: Taker): Item | null =>
-  who.dead || !who.arms.gun
-    ? null
-    : (items.find(i => !i.wait && isGun(i.kind) && i.kind !== who.arms.gun && near(i, who.body.pos)) ?? null);
-/** Coge lo que tenga a los pies y le sirva. Con `ask`, también cambia su arma por la que haya. */
-export const collect = (items: Item[], who: Taker, ask = false): ItemKind[] => {
+/** Coge lo que tenga a los pies y le sirva. */
+export const collect = (items: Item[], who: Taker): ItemKind[] => {
   const got: ItemKind[] = [];
   if (who.dead) return got;
-  const other = ask ? offer(items, who) : null;
   for (const i of items)
-    if (!i.wait && near(i, who.body.pos) && (i === other || wants(i.kind, who))) {
+    if (!i.wait && near(i.at, who.body.pos) && wants(i.kind, who)) {
       if (isGun(i.kind)) {
         equip(who.arms, i.kind);
         i.wait = GUN_BACK;

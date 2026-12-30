@@ -30,7 +30,11 @@ type Mob = {
 };
 type Hook = {
   match: { phase: string; left: number; rules: { goal: number } };
-  game: { fighters: Mob[]; items: { kind: string; wait: number; at: number[] }[] };
+  game: {
+    fighters: Mob[];
+    items: { kind: string; wait: number; at: number[] }[];
+    drops: { kind: string; ammo: number; body: { pos: number[] } }[];
+  };
   me: Mob;
   camera: { position: { y: number; clone(): object }; rotation: { x: number } };
   yaw: number;
@@ -393,13 +397,26 @@ try {
   if (left > 53 || left < 44) fail(`tras una ráfaga quedan ${left}`);
   await go([16.5, 0.01, 6], 0, 0);
   await page.waitForTimeout(300);
-  if ((await page.textContent('#offer')) !== 'E: cambiar por SPAS-12') fail('no sale el aviso de cambiar');
-  await shot('aviso-cambiar');
+  if (/E:/.test(await page.evaluate(() => document.body.innerText))) fail('sale un aviso de la E');
   await page.keyboard.press('KeyE');
   await page.waitForTimeout(500);
   await is('shotgun 8 shotgun', 'con E');
   await clear('la escopeta');
-  if (await page.textContent('#offer')) fail('el aviso no se quita');
+  // La soltada queda delante, con sus balas, y se vuelve a coger cuando se suelta la otra.
+  const lying = () =>
+    page.evaluate(() =>
+      (window as unknown as { arena: Hook }).arena.game.drops.map(d => ({
+        kind: d.kind,
+        ammo: d.ammo,
+        at: d.body.pos,
+      })),
+    );
+  await page.waitForTimeout(800);
+  const [left1] = await lying();
+  if (left1?.kind !== 'smg' || left1.ammo > left) fail(`en el suelo queda ${JSON.stringify(left1)}`);
+  await go([16.5, 0.01, 6.6], 0, -0.6);
+  await page.waitForTimeout(200);
+  await shot('soltada');
   await go([0, 0.01, 14], Math.PI, 0);
   await page.waitForTimeout(100);
   await page.mouse.down();
@@ -413,7 +430,7 @@ try {
   await page.mouse.up();
   await page.waitForTimeout(400);
   await shot('escopeta-bombeo');
-  // La AK: se cambia con E, la vista sube al mantener y vuelve al soltar.
+  // La AK: sobre ella, la E suelta la que se lleva y la coge; la vista sube al mantener y vuelve al soltar.
   await go([1.5, 3.01, 3.5], 0, -0.25);
   await page.waitForTimeout(300);
   await shot('ak-mapa');
