@@ -6,7 +6,9 @@ import { drop, gather, settle } from './drops.ts';
 import type { Drop } from './drops.ts';
 import { FULL, collect, makeItems, restock } from './items.ts';
 import type { Item, ItemKind } from './items.ts';
-import type { Arena, Block, Box, Vec } from './map.ts';
+import type { Arena, Block, Box, Spawn, Vec } from './map.ts';
+import type { MissionState } from './mission.ts';
+import type { Order } from './missions.ts';
 import { BODY, TICK, makeBody, move } from './move.ts';
 import type { Body, Input } from './move.ts';
 import { MODES } from './modes.ts';
@@ -40,12 +42,15 @@ export interface Fighter {
   id: number;
   name: string;
   mind: Mind | null;
+  /** Los del mismo bando no se atacan ni se oyen, y las balas los atraviesan. Fuera de la campaña, cada uno es el suyo. */
+  side: number;
   /** Con el tamaño de BIG. */ big: boolean;
   body: Body;
   before: Vec;
   look: number;
   pitch: number;
   health: number;
+  /** Con cuánta vida aparece. */ full: number;
   armour: number;
   /** Tiros hechos y acertados, para la puntería. */ shots: number;
   hits: number;
@@ -53,6 +58,8 @@ export interface Fighter {
   /** Lo que falta para volver; 0 si vive, infinito si ya no vuelve. */ dead: number;
   kills: number;
   deaths: number;
+  /** Nova, Kilo o Brasa en la campaña: no buscan botiquines. */ boss?: boolean;
+  /** Lo que le han mandado, en la campaña. Sin orden va por su cuenta. */ order?: Order;
 }
 /** Dónde acaba un tiro y a quién da. */
 export interface Ray {
@@ -66,7 +73,10 @@ export type Happening =
   | { type: 'shot'; who: number; weapon: Weapon; from: Vec; rays: Ray[] }
   | { type: 'kill'; who: number; victim: number; head: boolean }
   | { type: 'take'; who: number; kind: ItemKind; /** Las balas, si estaba soltada. */ ammo?: number }
-  | { type: 'spawn'; who: number };
+  | { type: 'spawn'; who: number }
+  /** En la campaña: se ha cumplido un objetivo, o hablan por radio. */
+  | { type: 'goal'; goal: number }
+  | { type: 'radio'; text: string };
 export interface Game {
   mode: Mode;
   arena: Arena;
@@ -76,6 +86,7 @@ export interface Game {
   drops: Drop[];
   news: Happening[];
   seed: number;
+  /** Solo en la campaña. */ mission?: MissionState;
 }
 
 export const random = (g: { seed: number }): number => {
@@ -200,6 +211,19 @@ export const sees = (g: Game, a: Fighter, b: Fighter): boolean => {
   return clear(o, [x, top + 1.1, z], g.arena) || clear(o, [x, top + 1.65, z], g.arena);
 };
 
+/** Lo pone en un sitio, vivo y como nuevo. */
+export const place = (g: Game, f: Fighter, { at, yaw }: Spawn): void => {
+  f.body = makeBody(at);
+  f.before = [...at];
+  f.look = yaw;
+  f.pitch = 0;
+  f.health = f.full;
+  f.armour = 0;
+  f.dead = 0;
+  f.arms = g.mode.arms?.(f) ?? makeArms();
+  if (f.mind) f.mind = makeMind(f.mind.level);
+  g.news.push({ type: 'spawn', who: f.id });
+};
 const appear = (g: Game, f: Fighter): void => {
   // Lo más lejos posible de los demás, con algo de azar para que no sea siempre el mismo sitio.
   let best = g.arena.spawns[0]!,
@@ -214,16 +238,7 @@ const appear = (g: Game, f: Fighter): void => {
       best = s;
     }
   }
-  f.body = makeBody(best.at);
-  f.before = [...best.at];
-  f.look = best.yaw;
-  f.pitch = 0;
-  f.health = HEALTH;
-  f.armour = 0;
-  f.dead = 0;
-  f.arms = g.mode.arms?.(f) ?? makeArms();
-  if (f.mind) f.mind = makeMind(f.mind.level);
-  g.news.push({ type: 'spawn', who: f.id });
+  place(g, f, best);
 };
 export const makeGame = (
   arena: Arena,
@@ -248,12 +263,14 @@ export const makeGame = (
       id: g.fighters.length,
       name,
       mind,
+      side: g.fighters.length,
       big: mind !== null,
       body: makeBody([0, 0, 0]),
       before: [0, 0, 0],
       look: 0,
       pitch: 0,
       health: HEALTH,
+      full: HEALTH,
       armour: 0,
       shots: 0,
       hits: 0,
@@ -284,7 +301,7 @@ const trace = (g: Game, f: Fighter, o: Vec, d: Vec): Ray => {
     hit: Fighter | null = null,
     head = false;
   for (const e of g.fighters)
-    if (e !== f && !e.dead) {
+    if (e.side !== f.side && !e.dead) {
       const [x, y, z] = e.body.pos,
         tall = e.big ? BIG.tall : 1,
         wide = e.big ? BIG.wide : 1,
@@ -333,7 +350,7 @@ const shoot = (g: Game, f: Fighter): void => {
   f.shots++;
   if (harm.size) f.hits++;
   g.news.push({ type: 'shot', who: f.id, weapon, from: o, rays });
-  for (const e of g.fighters) if (e !== f && !e.dead && e.mind) hear(e, f, harm.has(e.id));
+  for (const e of g.fighters) if (e.side !== f.side && !e.dead && e.mind) hear(e, f, harm.has(e.id));
   // Los perdigones se suman: la armadura para dos tercios del golpe entero, no de cada uno.
   for (const [id, damage] of harm) {
     const e = g.fighters[id]!;

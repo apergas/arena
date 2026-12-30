@@ -75,4 +75,5 @@ writeFileSync(out, html);
 console.log(
   `${out} · ${(html.length / 1e6).toFixed(1)} MB; portada, ${(html.indexOf('id="game"') / 1e6).toFixed(1)} MB`,
 );
-if (process.argv.includes('--abrir')) spawnSync(process.platform === 'darwin' ? 'open' : 'xdg-open', [out]);
+const opener: Partial<Record<NodeJS.Platform, string>> = { darwin: 'open', win32: 'explorer' };
+if (process.argv.includes('--abrir')) spawnSync(opener[process.platform] ?? 'xdg-open', [out]);
