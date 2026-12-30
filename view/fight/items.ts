@@ -1,7 +1,9 @@
-/** Dibuja botiquines, armadura y armas: flotan y giran, y dejan la base cuando faltan. */
+/** Dibuja botiquines, armadura y armas: flotan y giran, y dejan la base cuando faltan. Las armas soltadas, tumbadas en el suelo. */
 import * as T from 'three';
+import type { Drop } from '../../sim/drops.ts';
 import type { Aid, Item, ItemKind } from '../../sim/items.ts';
 import { isGun } from '../../sim/weapons.ts';
+import type { Gun } from '../../sim/weapons.ts';
 import type { Kit } from '../assets.ts';
 import { gunOf } from './hands.ts';
 import { partsOf } from '../hall/props.ts';
@@ -66,7 +68,11 @@ const wrap = (shape: T.BufferGeometry): void => {
   shape.setAttribute('uv', new T.BufferAttribute(uv, 2));
 };
 
-export const makeShelf = (scene: T.Scene, items: Item[], kit: Kit): ((items: Item[], time: number) => void) => {
+export const makeShelf = (
+  scene: T.Scene,
+  items: Item[],
+  kit: Kit,
+): ((items: Item[], drops: Drop[], time: number) => void) => {
   const weave = cloth(),
     models = Object.fromEntries(
       Object.entries(PAINT).map(([model, paint]) => [
@@ -123,8 +129,34 @@ export const makeShelf = (scene: T.Scene, items: Item[], kit: Kit): ((items: Ite
     scene.add(body, base);
     return { at: i.at.join(), body, base };
   });
+  /** Las soltadas de cada clase que se han dibujado alguna vez: se reutilizan. */
+  const flat = new Map<Gun, T.Object3D[]>();
+  const lay = (kind: Gun): T.Object3D => {
+    const o = make(kind),
+      side = new T.Group();
+    side.add(...o.children);
+    side.rotation.z = Math.PI / 2;
+    o.add(side);
+    // Apoyada en el suelo.
+    o.updateMatrixWorld(true);
+    side.position.y = -new T.Box3().setFromObject(o).min.y / o.scale.y;
+    scene.add(o);
+    return o;
+  };
   // Un modo puede no poner todos los del mapa: los que faltan no se dibujan.
-  return (now, time) =>
+  return (now, drops, time) => {
+    for (const pile of flat.values()) for (const o of pile) o.visible = false;
+    const used = new Map<Gun, number>();
+    for (const { kind, body, look } of drops) {
+      const k = used.get(kind) ?? 0,
+        pile = flat.get(kind) ?? [];
+      used.set(kind, k + 1);
+      flat.set(kind, pile);
+      const o = (pile[k] ??= lay(kind));
+      o.visible = true;
+      o.position.set(...body.pos);
+      o.rotation.y = look + 0.9;
+    }
     all.forEach(({ at, body, base }, k) => {
       const i = now.find(o => o.at.join() === at);
       base.visible = !!i;
@@ -137,4 +169,5 @@ export const makeShelf = (scene: T.Scene, items: Item[], kit: Kit): ((items: Ite
       body.rotation.y = time * 1.6 + k;
       base.material.opacity = i.wait ? 0.22 : 0.8;
     });
+  };
 };

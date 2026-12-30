@@ -2,6 +2,8 @@
 import { along } from './blocks.ts';
 import { hear, makeMind, think } from './bot.ts';
 import type { Level, Mind } from './bot.ts';
+import { drop, gather, settle } from './drops.ts';
+import type { Drop } from './drops.ts';
 import { FULL, collect, makeItems, restock } from './items.ts';
 import type { Item, ItemKind } from './items.ts';
 import type { Arena, Block, Box, Vec } from './map.ts';
@@ -31,8 +33,8 @@ export interface Intent extends Input {
   pitch: number;
   hold: boolean;
   tap: boolean;
-  /** Alternar de arma y cambiarla por la que hay a los pies: valen un solo paso. */ swap?: boolean;
-  take?: boolean;
+  /** Alternar de arma y soltar la que lleva: valen un solo paso. */ swap?: boolean;
+  drop?: boolean;
 }
 export interface Fighter {
   id: number;
@@ -63,7 +65,7 @@ export type Happening =
   /** Un disparo, aunque lance varios perdigones. */
   | { type: 'shot'; who: number; weapon: Weapon; from: Vec; rays: Ray[] }
   | { type: 'kill'; who: number; victim: number; head: boolean }
-  | { type: 'take'; who: number; kind: ItemKind }
+  | { type: 'take'; who: number; kind: ItemKind; /** Las balas, si estaba soltada. */ ammo?: number }
   | { type: 'spawn'; who: number };
 export interface Game {
   mode: Mode;
@@ -71,6 +73,7 @@ export interface Game {
   nav: Nav;
   fighters: Fighter[];
   items: Item[];
+  drops: Drop[];
   news: Happening[];
   seed: number;
 }
@@ -236,6 +239,7 @@ export const makeGame = (
     nav,
     fighters: [],
     items: makeItems(arena.items).filter(i => mode.has?.(i.kind) ?? true),
+    drops: [],
     news: [],
     seed,
   };
@@ -345,9 +349,15 @@ const shoot = (g: Game, f: Fighter): void => {
   }
 };
 
+/** Coge lo que tenga a los pies, sea del mapa o soltado. */
+const pick = (g: Game, f: Fighter): void => {
+  for (const kind of collect(g.items, f)) g.news.push({ type: 'take', who: f.id, kind });
+  for (const got of gather(g.drops, f)) g.news.push({ type: 'take', who: f.id, ...got });
+};
 /** Un paso de 1/120 s. `player` es lo que hace la persona; los bots lo deciden solos. */
 export const advance = (g: Game, player: Intent | null): void => {
   restock(g.items, TICK);
+  settle(g.drops, g.arena, g.fighters);
   for (const f of g.fighters) {
     f.before = [...f.body.pos];
     if (f.dead) {
@@ -357,7 +367,7 @@ export const advance = (g: Game, player: Intent | null): void => {
     }
     const want = f.mind ? think(g, f) : player;
     if (!want) {
-      for (const kind of collect(g.items, f)) g.news.push({ type: 'take', who: f.id, kind });
+      pick(g, f);
       continue;
     }
     f.look = want.look;
@@ -365,7 +375,8 @@ export const advance = (g: Game, player: Intent | null): void => {
     rest(f.arms);
     if (want.swap) toggle(f.arms);
     move(f.body, want, g.arena);
-    for (const kind of collect(g.items, f, want.take)) g.news.push({ type: 'take', who: f.id, kind });
+    if (want.drop) drop(g.drops, f);
+    pick(g, f);
     if (ready(f.arms, want)) shoot(g, f);
   }
   g.mode.step?.(g);

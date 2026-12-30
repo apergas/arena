@@ -172,7 +172,7 @@ export const think = (g: Game, me: Fighter): Intent => {
   const goal = g.items[m.fetch];
   if (goal) {
     if (!wants(goal.kind, me)) m.fetch = -1;
-    else if (goal.wait && near(goal, p)) {
+    else if (goal.wait && near(goal.at, p)) {
       m.gone.set(m.fetch, FORGET);
       m.fetch = -1;
     }

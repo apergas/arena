@@ -21,7 +21,7 @@ También se puede abrir `dist/arena.html` directamente: no necesita servidor ni 
 | Ratón | Mirar |
 | Clic | Disparar; con la pistola, pulsar varias veces va más rápido que mantener |
 | Q o rueda | Alternar entre la pistola y la otra arma |
-| E | Cambiar la otra arma por la del mapa que tienes al lado |
+| E | Soltar el arma, que se queda en el suelo con sus balas; con el hueco libre, se coge otra al pasar por encima |
 | Espacio | Saltar; mantenido, encadena saltos y coge velocidad |
 | Control o C | Agacharse, mientras se mantiene: se va más despacio y las cajas bajas cubren. En Windows, mejor C: Control y W cierran la pestaña |
 | Tab | Clasificación, mientras se mantiene |
