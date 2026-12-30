@@ -32,7 +32,7 @@ const slide =
 
 export const LOOK: Record<Weapon, Look> = {
   pistol: {
-    name: 'pistola',
+    name: 'Desert Eagle',
     model: 'Gun',
     prefix: '',
     moving: 'Slide',
@@ -45,7 +45,7 @@ export const LOOK: Record<Weapon, Look> = {
     sound: ['shot', 0.75, 1.3],
   },
   smg: {
-    name: 'ametralladora',
+    name: 'UMP',
     model: 'Smg',
     prefix: 'Smg',
     moving: 'SmgBolt',
@@ -58,7 +58,7 @@ export const LOOK: Record<Weapon, Look> = {
     sound: ['smg', 0.5, 0.95],
   },
   shotgun: {
-    name: 'escopeta',
+    name: 'SPAS-12',
     model: 'Shotgun',
     prefix: 'Shotgun',
     moving: 'ShotgunPump',

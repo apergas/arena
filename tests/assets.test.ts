@@ -117,6 +117,6 @@ test('las armas largas traen sus piezas y no pesan de más', () => {
       j.nodes.some(x => x.name === n),
       `falta ${n}`,
     );
-  assert.ok(j.meshes.flatMap(m => m.primitives).reduce((n, p) => n + j.accessors[p.indices]!.count / 3, 0) <= 45000);
+  assert.ok(j.meshes.flatMap(m => m.primitives).reduce((n, p) => n + j.accessors[p.indices]!.count / 3, 0) <= 55000);
   assert.ok(b.length < 5e6);
 });
