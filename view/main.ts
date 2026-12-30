@@ -11,7 +11,7 @@ import { makeMatch, play } from '../sim/match.ts';
 import type { Match } from '../sim/match.ts';
 import type { Nav } from '../sim/nav.ts';
 import { BODY, TICK, makeBody } from '../sim/move.ts';
-import { isGun } from '../sim/weapons.ts';
+import { isGun, kicked } from '../sim/weapons.ts';
 import { makeBoard } from './screen/board.ts';
 import { makeControls } from './screen/controls.ts';
 import { $ } from './screen/dom.ts';
@@ -133,6 +133,7 @@ export const makeGame = (menu: Menu): Game => {
     eye = 0,
     dip = 0,
     stoop = 0,
+    kick: [number, number] = [0, 0],
     time = 0,
     frames = 0;
   const enter = (to: World): void => {
@@ -260,7 +261,10 @@ export const makeGame = (menu: Menu): Game => {
     stoop += (dropOf(me) - stoop) * (1 - Math.exp(-dt * 16));
     const down = me.dead ? 1.2 : 0;
     camera.position.set(p[0], eye + BODY.eye - stoop - dip - down, p[2]);
-    camera.rotation.set(pitch, yaw, me.dead ? 0.25 : 0);
+    // La mira enseña adónde irá el siguiente tiro, y llega en un par de imágenes.
+    for (const i of [0, 1] as const) kick[i] += (me.arms.kick[i] - kick[i]) * (1 - Math.exp(-dt * 40));
+    const [aim, rise] = kicked(kick, yaw, pitch);
+    camera.rotation.set(rise, aim, me.dead ? 0.25 : 0);
     sound.listen(camera.position.toArray(), yaw);
     const s = Math.hypot(me.body.vel[0], me.body.vel[2]);
     hud.frame(me, s, playing ? offer(game.items, me) : null);

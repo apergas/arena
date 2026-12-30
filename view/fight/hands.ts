@@ -238,7 +238,8 @@ export const makeHands = (kit: Kit, eye: T.PerspectiveCamera): Hands => {
       camera.updateProjectionMatrix();
       scene.updateMatrixWorld(true);
       let near = Infinity;
-      now.gun.traverse(o => {
+      // Sin el fogonazo oculto, que cuelga del arma con un giro al azar.
+      now.gun.traverseVisible(o => {
         const at = (o as T.Mesh).isMesh ? (o as T.Mesh).geometry.attributes.position! : null;
         if (at)
           for (let k = 0; k < at.count; k++) {

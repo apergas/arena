@@ -1,4 +1,4 @@
-"""Hace lo que se ve en primera persona: la pistola, de diseño propio, y los brazos del soldado agarrándola.
+"""Hace lo que se ve en primera persona: la Desert Eagle, de modelado propio, y los brazos del soldado agarrándola.
 blender -b --factory-startup -P scripts/blender/hands.py -- assets/source assets/source/soldier/soldier.glb assets/hands.glb
 Antes hay que pasar soldier.py, que deja la malla sin aligerar. Se modela con el cañón hacia +y, que en el juego es hacia delante."""
 import os
@@ -8,54 +8,60 @@ import bpy
 from mathutils import Vector
 
 sys.path.insert(0, os.path.dirname(__file__))
-from shop import SIDE, black, box, bright, count, cut, dress, final, handle, join, new, pick, polymer, rod, scene, sheet, sheets, shine, slab, sleeves, steel, unwrap, white
+from shop import SIDE, black, box, bright, chrome, count, cut, dress, final, handle, join, new, pick, polymer, rod, scene, sheet, sheets, shine, slab, sleeves, steel, unwrap, white
 
 SRC, SOLDIER, OUT = sys.argv[sys.argv.index('--') + 1:]
 ARMS = 16500
 # Dónde queda la pistola respecto a la muñeca derecha, con el soldado apuntando.
 HOLD = Vector((-.012, .060, .051))
 
-# Corredera: perfil con los hombros rebajados, estrías inclinadas y ventana de expulsión.
-top = [(-.0128, .0125), (.0128, .0125), (.0128, .0335), (.0088, .0405), (-.0088, .0405), (-.0128, .0335)]
-bm = bmesh.new()
-a = [bm.verts.new((x, -.030, z)) for x, z in top]
-b = [bm.verts.new((x, .152, z)) for x, z in top]
-bm.faces.new(a)
-bm.faces.new(b[::-1])
-for k in range(6):
-    n = (k + 1) % 6
-    bm.faces.new((a[n], a[k], b[k], b[n]))
-slide = new('Slide', bm, steel, .0007)
-tools = [rod('t', (0, .10, .0262), (0, .2, .0262), .0079, black, 28, 0), box('t', .002, .03, .052, .088, .0245, .06, black, 0), box('t', -.03, .03, .1515, .16, .0, .0165, black, 0)]
-for x in (-.0137, .0137):
-    for k in range(8):
-        y = -.0235 + k * .0042
-        tools.append(slab('t', [(y, .008), (y + .0019, .008), (y + .0079, .045), (y + .006, .045)], .0017, black, 0, x))
-    for k in range(5):
-        y = .119 + k * .0042
-        tools.append(slab('t', [(y, .0185), (y + .0019, .0185), (y + .0054, .045), (y + .0035, .045)], .0017, black, 0, x))
-cut(slide, *tools)
+# Desert Eagle: el cañón es fijo y va arriba, con su raíl; la corredera es el bloque de atrás y dos costados que llegan casi a la boca.
+AXIS = .0345
+
+
+def prism(name, outline, y0, y1, skin, soft=.0008):
+    """Contorno de frente, en (x, z), alargado de `y0` a `y1`."""
+    bm = bmesh.new()
+    a, b = ([bm.verts.new((x, y, z)) for x, z in outline] for y in (y0, y1))
+    bm.faces.new(a)
+    bm.faces.new(b[::-1])
+    for k in range(len(outline)):
+        n = (k + 1) % len(outline)
+        bm.faces.new((a[n], a[k], b[k], b[n]))
+    return new(name, bm, skin, soft)
+
+
+slide = prism('Slide', [(-.0158, .0110), (.0158, .0110), (.0158, .0320), (.0098, .0480), (-.0098, .0480), (-.0158, .0320)], -.046, .052, chrome, .0010)
+cut(slide, box('t', .0, .03, .030, .06, .0300, .06, black, 0), *[slab('t', [(y, .0135), (y + .0018, .0135), (y + .0068, .046), (y + .0050, .046)], .0022, black, 0, x) for x in (-.0165, .0165) for y in (-.0420 + k * .0044 for k in range(9))])
+sides = [slab('side', [(.050, .0110), (.050, .0290), (.196, .0290), (.198, .0260), (.190, .0110)], .0030, chrome, .0008, x) for x in (-.0128, .0128)]
 moving = [
-    slide,
-    slab('front', [(.138, .0402), (.147, .0402), (.147, .0452), (.1405, .0452)], .0017, steel, .0003),
-    slab('rear', [(-.026, .0402), (-.013, .0402), (-.017, .0462), (-.026, .0462)], .0085, steel, .0004),
-    rod('extractor', (.0116, .09, .029), (.0116, .106, .029), .0022, bright, 10, 0),
+    slide, *sides,
+    slab('rear', [(-.044, .0475), (-.028, .0475), (-.031, .0545), (-.044, .0545)], .0092, steel, .0005),
+    # Seguro: disco y palanca.
+    *[rod('safety', (s * .0150, -.016, .0290), (s * .0182, -.016, .0290), .0062, bright, 20, .0006) for s in (-1, 1)],
+    *[slab('lever', [(-.017, .0320), (-.013, .0270), (.004, .0225), (.006, .0260)], .0011, bright, .0004, s * .0178) for s in (-1, 1)],
 ]
-cut(moving[2], box('t', -.0021, .0021, -.05, 0, .0428, .06, black, 0))
-for x, y, z in ((-.0052, -.0262, .0445), (.0052, -.0262, .0445), (0, .1382, .0436)):
+cut(moving[3], box('t', -.0021, .0021, -.06, 0, .0508, .06, black, 0))
+for x, y, z in ((-.0054, -.0442, .0526), (.0054, -.0442, .0526)):
     moving.append(rod('dot', (x, y - .0002, z), (x, y + .0006, z), .00125, white, 12, 0))
 
-barrel = rod('barrel', (0, .02, .0262), (0, .157, .0262), .0073, bright, 28, .0005)
-cut(barrel, rod('t', (0, .13, .0262), (0, .2, .0262), .0046, black, 24, 0))
+barrel = prism('barrel', [(-.0096, .0220), (.0096, .0220), (.0150, .0300), (.0150, .0350), (.0088, .0475), (-.0088, .0475), (-.0150, .0350), (-.0150, .0300)], .054, .208, chrome, .0010)
+# El morro cae hacia atrás por abajo, en cuña.
+cut(barrel, slab('t', [(.2085, .06), (.2085, .0400), (.1980, .0150), (.23, .0150), (.23, .06)], .03, black, 0), rod('t', (0, .17, AXIS), (0, .23, AXIS), .0064, black, 28, 0),
+    *[box('t', -.03, .03, y, y + .0030, .0462, .06, black, 0) for y in (.070 + k * .0085 for k in range(13))])
 # Armazón, guardamonte y empuñadura en una pieza.
-frame = slab('frame', [(-.034, .0045), (-.028, .0125), (.143, .0125), (.143, -.001), (.139, -.0045), (.084, -.0045), (.030, -.0065), (-.022, -.0065)], .0118, polymer, .0012)
-cut(frame, *[box('t', -.03, .03, y, y + .0045, -.01, -.0012, black, 0) for y in (.103, .114, .125)])
+frame = slab('frame', [(-.052, .0060), (-.046, .0125), (.189, .0125), (.182, -.0010), (.172, -.0050), (.084, -.0050), (.030, -.0065), (-.022, -.0065), (-.040, -.0040)], .0140, chrome, .0014)
 hold, trigger = handle()
+for o in (hold[0], hold[4], trigger):
+    o.data.materials[0] = chrome
 still = [frame, *hold, barrel,
-         box('stop', -.0146, -.0118, .012, .044, .0046, .0092, steel, .0006), box('lock', -.0132, .0132, .074, .081, .0022, .0068, steel, .0005),
-         rod('release', (-.0162, .0225, -.017), (-.012, .0225, -.017), .0042, polymer, 16, .0008),
-         rod('pin1', (-.0123, .0635, .0045), (.0123, .0635, .0045), .0018, bright, 12, .0002), rod('pin2', (-.0123, -.008, .0035), (.0123, -.008, .0035), .0016, bright, 12, .0002),
-         box('inside', -.0095, .0095, -.026, .12, .0118, .0185, black, 0), box('chamber', -.0088, .0098, .05, .09, .0195, .0332, bright, .0005)]
+         rod('bore', (0, .06, AXIS), (0, .200, AXIS), .0062, black, 20, 0), box('core', -.0098, .0098, .040, .184, .0118, .0240, steel, .0005),
+         slab('front', [(.186, .0465), (.202, .0465), (.202, .0530), (.194, .0530)], .0018, steel, .0003), rod('dot', (0, .1905, .0512), (0, .1930, .0512), .00125, white, 12, 0),
+         # Martillo, cola sobre la mano, retenes y pasadores.
+         slab('hammer', [(-.040, .0060), (-.052, .0080), (-.055, .0220), (-.063, .0400), (-.058, .0440), (-.049, .0330), (-.0465, .0200)], .0042, chrome, .0008), slab('tail', [(-.034, .0040), (-.050, .0085), (-.068, .0065), (-.067, .0035), (-.052, -.0010), (-.034, -.0070)], .0100, chrome, .0018),
+         box('stop', -.0166, -.0138, .004, .044, .0050, .0096, bright, .0007), rod('release', (-.0168, .0225, -.017), (-.012, .0225, -.017), .0046, chrome, 18, .0008),
+         *[rod('pin', (-.0147, y, z), (.0147, y, z), r, bright, 16, .0003) for y, z, r in ((.0635, .0030, .0026), (.082, .0040, .0034), (-.008, .0030, .0020))],
+         box('inside', -.0100, .0100, -.040, .048, .0118, .0200, black, 0), box('chamber', -.0090, .0120, .028, .056, .0240, .0420, bright, .0005)]
 
 
 slide, gun, trigger = join('Slide', moving), join('Gun', still), join('Trigger', [trigger])
@@ -79,7 +85,7 @@ final('gun', colour, orm, normal, pieces)
 dress(arms, ARMS)
 arms.vertex_groups.clear()
 
-for name, at in (('Muzzle', (0, .160, .0262)), ('Eject', (.013, .070, .034)), ('Grip', -HOLD)):
+for name, at in (('Muzzle', (0, .210, AXIS)), ('Eject', (.016, .044, .040)), ('Grip', -HOLD)):
     e = bpy.data.objects.new(name, None)
     e.location = at
     scene.collection.objects.link(e)

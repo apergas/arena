@@ -1,5 +1,12 @@
 # Cambios
 
+## 1.3.0 (2026-12-30)
+
+- **AK-47**, un arma nueva: mata en dos tiros, o en uno a la cabeza, de cerca y de lejos. Hay una sola por mapa: en la losa del centro de la nave y en la plaza de Valencia.
+- **Retroceso** en la AK-47: si mantienes el disparo, la mira sube y se va a los lados, siempre igual. Se compensa con el ratón; de lejos, mejor tiro a tiro.
+- **UMP, SPAS-12 y Desert Eagle**: la ametralladora, la escopeta y la pistola pasan a ser armas reales, con modelo y nombre nuevos. Su daño y su ritmo no cambian.
+- En la nave, la armadura se aparta un poco del centro para dejar sitio a la AK-47.
+
 ## 1.2.0 (2026-12-29)
 
 - **Entrada** al abrir: «Pulsa cualquier tecla», y salen el menú y su música a la vez.

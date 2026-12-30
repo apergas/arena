@@ -804,6 +804,8 @@ export const convert = (all: Element[], plan: Plan): Place => {
   };
 };
 
+/** Cerca de dónde va la AK-47. */
+const AK: Vec = [0, 0, 31.5];
 /** Los suelos llanos donde se pone algo: el centro de la plaza, la calle y la terraza de l'Almoina. */
 const FLAT = [-0.45, 0, 0.57];
 /** Reparte apariciones y objetos: siempre lo más lejos posible, andando, de lo ya puesto. */
@@ -878,6 +880,8 @@ export const furnish = (d: Place): { place: Place; reach: number } => {
       'small',
     ] as ItemKind[]
   ).map(kind => ({ kind, at: at(next()) }));
+  // Una sola, donde menos ventaja da: lejos de lo demás y a parecida distancia de todas las apariciones.
+  items.push({ kind: 'ak', at: at(put(nearest(nav, AK))) });
   return { place: { ...d, spawns, items }, reach: first.filter(Number.isFinite).length / nav.at.length };
 };
 

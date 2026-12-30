@@ -8,7 +8,7 @@ import { makeArena } from '../sim/map.ts';
 import type { Vec } from '../sim/map.ts';
 import { TICK, makeBody } from '../sim/move.ts';
 import { makeNav } from '../sim/nav.ts';
-import { SWAP, WEAPONS, equip, makeArms, spend, stray } from '../sim/weapons.ts';
+import { SWAP, WEAPONS, equip, isGun, kickAt, kicked, makeArms, spend, stray } from '../sim/weapons.ts';
 import type { Gun } from '../sim/weapons.ts';
 
 const arena = makeArena(),
@@ -54,7 +54,7 @@ const item = (g: Game, kind: Gun) => g.items.find(i => i.kind === kind)!;
 const over = (f: Fighter, at: Vec): void => put(f, [at[0], at[1] + 0.01, at[2]]);
 
 test('cada arma dispara a su ritmo, se pulse o se mantenga', () => {
-  for (const gun of ['smg', 'shotgun'] as const)
+  for (const gun of ['smg', 'shotgun', 'ak'] as const)
     for (const how of [{ tap: true }, { hold: true }]) {
       const { g, me } = range(gun);
       me.arms.ammo = 1000;
@@ -216,7 +216,7 @@ test('al morir se pierde el arma', () => {
 
 test('las armas están a seis metros o más de donde se aparece', () => {
   for (const i of makeItems())
-    if (i.kind === 'smg' || i.kind === 'shotgun')
+    if (isGun(i.kind))
       for (const s of arena.spawns)
         assert.ok(Math.hypot(...i.at.map((v, k) => v - s.at[k]!)) >= 6, `${i.at} y ${s.at}`);
 });
@@ -292,4 +292,132 @@ test('el bot dispara la ametralladora a ráfagas de cuatro a ocho', () => {
     else bursts[bursts.length - 1]!++;
   const good = bursts.filter(n => n >= 4 && n <= 8).length;
   assert.ok(bursts.length > 8 && good >= bursts.length * 0.7, bursts.join(' '));
+});
+
+const deg = Math.PI / 180;
+/** Hacia dónde sale un tiro: grados hacia arriba y hacia la derecha de -z. */
+const way = (s: Shot): [up: number, right: number] => {
+  const [x, y, z] = s.rays[0]!.to.map((v, i) => v - s.from[i]!) as Vec;
+  return [Math.atan2(y, Math.hypot(x, z)) / deg, Math.atan2(x, -z) / deg];
+};
+/** Las balas de la AK, sin que se acaben. */
+const rifle = (...at: Vec[]) => {
+  const r = range('ak', ...at);
+  r.me.arms.ammo = 1000;
+  return r;
+};
+
+test('la AK mata en dos tiros al cuerpo o uno a la cabeza; con armadura, tres o uno', () => {
+  for (const [pitch, armour, want] of [
+    [-0.15, 0, 2],
+    [-0.15, 50, 3],
+    [0, 0, 1],
+    [0, 50, 1],
+  ] as const) {
+    const {
+      g,
+      me,
+      them: [it],
+    } = rifle([0, 3.01, 1]);
+    it!.health = 100;
+    it!.armour = armour;
+    let n = 0;
+    // Cada tiro, con la mira ya en su sitio.
+    for (; !it!.dead && n < 9; n++) {
+      run(g, TICK, { pitch, tap: true });
+      run(g, 0.5, { pitch });
+    }
+    assert.equal(n, want, `${pitch} con ${armour} de armadura`);
+    assert.equal(me.kills, 1);
+  }
+});
+
+test('el retroceso de la AK pasa por los puntos de su patrón y el vaivén no da saltos', () => {
+  const path = WEAPONS.ak.kick!;
+  for (const [shot, up, right] of path) {
+    const [u, r] = kickAt(path, shot);
+    assert.ok(Math.abs(u - up * deg) < 1e-9 && Math.abs(r - right * deg) < 1e-9, `tiro ${shot}`);
+  }
+  for (let n = 15; n < 60; n++) {
+    const a = kickAt(path, n),
+      b = kickAt(path, n + 1);
+    assert.ok(Math.hypot(a[0] - b[0], a[1] - b[1]) < 0.9 * deg, `del ${n} al ${n + 1}`);
+    assert.deepEqual(
+      kickAt(path, n + 10).map(v => v.toFixed(9)),
+      a.map(v => v.toFixed(9)),
+    );
+  }
+});
+
+test('con el gatillo apretado, los tiros de la AK siguen el patrón; el primero, exacto', () => {
+  const { g } = rifle();
+  run(g, 3, { hold: true });
+  const all = shots(g).map(way);
+  assert.ok(all.length > 20, String(all.length));
+  assert.ok(Math.hypot(...all[0]!) < 1e-6);
+  all.forEach(([up, right], i) => {
+    const [u, r] = kickAt(WEAPONS.ak.kick!, i + 1);
+    assert.ok(Math.hypot(up - u / deg, right - r / deg) < 0.55, `tiro ${i + 1}: ${up} ${right}`);
+  });
+});
+
+test('mover la vista al revés que el patrón deja los tiros de la AK en el blanco', () => {
+  const { g, me } = rifle();
+  for (let k = 0; k < 3 / TICK; k++) {
+    const [up, right] = me.arms.kick;
+    advance(g, { ...idle, hold: true, look: right, pitch: -up });
+  }
+  const all = shots(g).map(way);
+  assert.ok(all.length > 20);
+  for (const [up, right] of all) assert.ok(Math.hypot(up, right) < 0.55, `${up} ${right}`);
+});
+
+test('al soltar, la mira de la AK vuelve a los 0,4 s, y un tiro a medias sigue por donde iba', () => {
+  const { g, me } = rifle();
+  run(g, 0.7, { hold: true });
+  const top = me.arms.kick[0];
+  assert.ok(top > 4 * deg);
+  run(g, 0.25 - me.arms.since);
+  const half = me.arms.kick[0];
+  assert.ok(half > 0 && half < top * 0.7, `${half / deg}`);
+  run(g, TICK, { tap: true });
+  const next = me.arms.kick[0];
+  assert.ok(next > half && next < top + 1 * deg, `${next / deg}`);
+  run(g, 0.38);
+  assert.ok(me.arms.kick[0] > 0);
+  run(g, 0.04);
+  assert.deepEqual([me.arms.heat, ...me.arms.kick], [0, 0, 0]);
+});
+
+test('cambiar de arma, quedarse sin balas o morir quitan el retroceso', () => {
+  const a = rifle();
+  run(a.g, 0.7, { hold: true });
+  run(a.g, TICK, { swap: true });
+  assert.deepEqual(a.me.arms.kick, [0, 0]);
+  const b = rifle();
+  b.me.arms.ammo = 4;
+  run(b.g, 0.45, { hold: true });
+  assert.equal(b.me.arms.gun, null);
+  assert.deepEqual(b.me.arms.kick, [0, 0]);
+  const {
+    g,
+    me,
+    them: [it],
+  } = rifle([0, 3.01, 1]);
+  equip(it!.arms, 'ak');
+  spend(it!.arms);
+  assert.ok(it!.arms.kick[0] > 0);
+  it!.health = 1;
+  run(g, TICK, { tap: true, pitch: -0.15 });
+  assert.equal(me.kills, 1);
+  assert.deepEqual(it!.arms.kick, [0, 0]);
+});
+
+test('el retroceso no da la vuelta a la vista al mirar arriba, y las demás armas no tienen', () => {
+  assert.equal(kicked([8 * deg, 0], 0, 1.55)[1], 1.55);
+  for (const gun of ['smg', 'shotgun'] as const) {
+    const { g, me } = range(gun);
+    run(g, 2, { hold: true });
+    assert.deepEqual(me.arms.kick, [0, 0]);
+  }
 });
