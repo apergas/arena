@@ -1,6 +1,6 @@
 # Arena
 
-Juego de disparos en primera persona, rápido y arcade, en el navegador, sin conexión y contra bots. Nombre provisional. Los diez pasos están hechos: una partida completa contra tres bots, con pistola, ametralladora, escopeta, botiquines y armadura, en dos modos (todos contra todos y último en pie) y dos mapas: una nave industrial y la plaza de la Virgen de Valencia. El diseño está en [docs/specs/2026-12-27-arena.md](docs/specs/2026-12-27-arena.md) y el estado de cada paso, en [docs/plans/README.md](docs/plans/README.md).
+Juego de disparos en primera persona, rápido y arcade, en el navegador, sin conexión y contra bots. Nombre provisional. Los doce pasos están hechos: una partida completa contra tres bots, con Desert Eagle, UMP, SPAS-12, AK-47, botiquines y armadura, en dos modos (todos contra todos y último en pie) y dos mapas: una nave industrial y la plaza de la Virgen de Valencia. El diseño está en [docs/specs/2026-12-27-arena.md](docs/specs/2026-12-27-arena.md) y el estado de cada paso, en [docs/plans/README.md](docs/plans/README.md).
 
 ## Jugar
 
@@ -53,7 +53,7 @@ node scripts/matches.ts normal   # detrás, partidas, mapa y modo: veinte partid
 El menú, el marcador, los bots y las pruebas recorren estas listas. Si falta algo, lo dicen los tipos o `tests/lists.test.ts`.
 
 - **Modo:** una entrada en `LIST`, en `sim/modes.ts`. Obligatorio: título, texto y por qué se puntúa. Opcional: tiempo y puntos, arma con la que se aparece, qué objetos hay, si se vuelve tras caer, qué pasa con cada baja y cuándo acaba. Con dos o más, el menú enseña los botones para elegir. Aún no hay equipos ni zonas: un modo que los use necesita además reglas nuevas en `game.ts` y en `bot.ts`.
-- **Arma:** sus números y cómo la usan los bots, en `LIST` (`sim/weapons.ts`); cómo se ve y suena, en `LOOK` (`view/fight/armoury.ts`); su modelo, en `guns.glb` (`scripts/blender/`), con los nodos que dice `Look`; y dónde aparece, en `makeItems` (`sim/items.ts`) para la nave y en `scripts/place.ts` para Valencia. Puede usar un sonido que ya haya; uno nuevo se apunta en `view/sound/takes.ts` y en `NOISES` (`view/assets.ts`).
+- **Arma:** sus números, cómo la usan los bots y, si tiene retroceso, su patrón en `kick`, en `LIST` (`sim/weapons.ts`); cómo se ve y suena, en `LOOK` (`view/fight/armoury.ts`); su modelo, en `guns.glb` (`scripts/blender/`), con los nodos que dice `Look`; y dónde aparece, en `makeItems` (`sim/items.ts`) para la nave y en `scripts/place.ts` para Valencia. Puede usar un sonido que ya haya; uno nuevo se apunta en `view/sound/takes.ts` y en `NOISES` (`view/assets.ts`).
 - **Mapa:** su nombre y sus cajas, apariciones y objetos, en `LIST` (`sim/maps.ts`), qué recursos pide, en `KITS` (`view/assets.ts`), y cómo se dibuja, en `DRAW` (`view/maps.ts`). La imagen de la portada, `assets/cover/<mapa>.webp`, la hace `node scripts/covers.ts` con un punto de vista en `VIEWS`; para la primera vez vale cualquier imagen con ese nombre. Los caminos de los bots se calculan al abrirlo; si tarda, se guardan como los de Valencia.
 
 Si cambian Valencia o el movimiento, hay que rehacer los caminos guardados: `node scripts/paths.ts`, y su huella en `assets/LICENCIAS.md`. Si se olvida, falla `tests/paths.test.ts`.
@@ -103,6 +103,7 @@ La etiqueta anotada `vX.Y.Z` es la referencia de cada versión. Cada paso que se
 | `v1.1.1` | Lo mismo, con la caída de los bots corregida |
 | `v1.1.2` | Lo mismo, con Valencia más rápida de cargar |
 | `v1.2.0` | Entrada y portada al instante, carga solo del mapa elegido, y música y botones con sonido en el menú |
+| `v1.3.0` | La AK-47, con retroceso que se aprende, y la UMP, la SPAS-12 y la Desert Eagle |
 
 Cómo sale una versión:
 
