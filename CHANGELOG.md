@@ -7,6 +7,7 @@
 - **UMP, SPAS-12 y Desert Eagle**: la ametralladora, la escopeta y la pistola pasan a ser armas reales, con modelo y nombre nuevos. Su daño y su ritmo no cambian.
 - **Soltar el arma** con la E, en vez de cambiarla por la del suelo: se queda ahí con sus balas, y cualquiera puede cogerla al pasar por encima.
 - En la nave, la armadura se aparta un poco del centro para dejar sitio a la AK-47.
+- En la nave, un bot ya no se queda enganchado en la esquina de las cajas de la losa del centro.
 
 ## 1.2.0 (2026-12-29)
 

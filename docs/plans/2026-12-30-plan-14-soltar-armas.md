@@ -7,4 +7,4 @@ Diseño: [`../specs/2026-12-30-soltar-armas.md`](../specs/2026-12-30-soltar-arma
 - [x] **Lo que se ve:** soltadas en `view/fight/items.ts`; fuera el aviso `#offer`; controles en `view/index.html` y `README.md`.
 - [x] **Comprobar:** `npm run check`, `matches.ts` en los dos mapas y `look.ts`, y mirar la captura.
 - [x] **Guardar** y mezclar en `test/test-arena`.
-- [ ] **Parada: el usuario lo prueba.**
+- [x] **Parada: el usuario lo prueba.**
