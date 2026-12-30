@@ -97,6 +97,21 @@ export const makeGame = (menu: Menu): Game => {
     shelf: ReturnType<typeof makeShelf>;
   }
   const worlds = new Map<MapName, World>();
+  /** Dibuja una vez la escena entera, también lo oculto y lo que queda fuera de la vista. Las luces no se tocan: cambiarían los materiales. */
+  const drawAll = (scene: T.Scene): void => {
+    const were: [T.Object3D, boolean, boolean][] = [];
+    scene.traverse(o => {
+      if (o instanceof T.Light) return;
+      were.push([o, o.visible, o.frustumCulled]);
+      o.visible = true;
+      o.frustumCulled = false;
+    });
+    renderer.render(scene, camera);
+    for (const [o, visible, culled] of were) {
+      o.visible = visible;
+      o.frustumCulled = culled;
+    }
+  };
   /** Leer los ficheros es más o menos la mitad de la espera; el resto son los pasos de montar el mapa. */
   const READING = 0.5;
   const load: Game['load'] = async (name, signal, show) => {
@@ -121,10 +136,13 @@ export const makeGame = (menu: Menu): Game => {
       fight = await step(0.7, () => makeFight(scene, camera, kit, arena, sunAt, settle)),
       shelf = await step(0.75, () => makeShelf(scene, makeItems(arena.items), kit)),
       made: World = { name, arena, nav, scene, frame, spot, fight, shelf };
-    // La primera imagen sube las texturas y prepara los materiales: mejor aquí que en la salida.
+    // Los materiales y las texturas de todo el mapa se preparan aquí: si no, cada zona nueva para el juego un momento al verla.
+    signal.throwIfAborted();
+    await renderer.compileAsync(scene, camera);
     await step(1, () => {
       enter(made);
       draw(0);
+      drawAll(scene);
     });
     worlds.set(name, made);
   };

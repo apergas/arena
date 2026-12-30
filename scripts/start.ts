@@ -3,6 +3,14 @@ import type { Page } from 'playwright';
 
 /** Pasa la entrada, si está. */
 export const enter = async (page: Page): Promise<void> => {
+  // El juego pide el ratón sin aceleración, y en Windows así se lee el de verdad: si alguien lo mueve durante la prueba, gira la vista.
+  await page.evaluate(() => {
+    const { prototype } = HTMLCanvasElement,
+      real = prototype.requestPointerLock;
+    prototype.requestPointerLock = function () {
+      return real.call(this);
+    };
+  });
   if (await page.isVisible('#enter')) await page.click('#enter');
 };
 /** Da los segundos que ha tardado en poder jugarse. */

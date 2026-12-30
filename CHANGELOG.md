@@ -8,6 +8,7 @@
 - **En pantalla**: el objetivo y su cuenta, una marca con los metros que faltan, la vida del jefe y, con el tabulador, la lista de objetivos.
 - **Progreso**: el menú recuerda qué misiones has cumplido, en qué dificultad y tu mejor tiempo.
 - Los dos modos de siempre no cambian.
+- **Sin parones en Valencia**: el juego se paraba hasta 0,7 s la primera vez que se veía cada zona. Ahora todo el mapa se prepara durante la carga.
 - `npm start` abre el juego también en Windows.
 
 ## 1.3.0 (2026-12-30)
