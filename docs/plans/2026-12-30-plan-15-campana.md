@@ -148,4 +148,5 @@ export const missionMode = (m: Mission): Mode;
 - [x] Las cinco misiones con veinte semillas en cada dificultad, sin atascos.
 - [ ] El usuario las completa en normal; se ajustan enemigos y botiquines.
   Hecho sin paradas, a petición del usuario. Como referencia se probó un bot difícil que sí puede morir, sesenta veces por misión: en normal gana la 1 el 88 % de las veces, la 4 el 5 % y las demás nunca; con los enemigos de uno en uno, la 4 el 25 %, la 2 el 5 %, la 5 el 3 % y la 3 nunca. No se cubre ni espera a curarse, así que no sirve para ajustar. Los números son los del diseño.
+  El usuario jugó la misión 2 y la encontró dificilísima incluso en fácil cuando se juntaban muchos. Los enemigos se reparten ahora los tiros (`SHARE`, en `sim/bot.ts`). El mismo bot, cuarenta veces, pasa en fácil de ganar 6 a ganar 38 en la misión 2 y de 3 a 39 en la 3; en normal, con cinco a la vez recibe 8 de daño por segundo en la última oleada en vez de 30.
 - [x] `README.md`, `CHANGELOG.md`, `package.json` en `1.4.0` y la tabla de `docs/plans/README.md`.

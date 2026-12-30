@@ -4,7 +4,7 @@
 
 - **Campaña**: cinco misiones para un jugador, en la nave y en Valencia, para recuperar la receta robada de la paella. Eco te guía por radio. Se abren por orden, y si te eliminan se repite la misión.
 - **Misiones**: subir, coger un arma y eliminar a tres; aguantar cuatro oleadas; despejar la plaza hasta dar con Nova; llevarse un maletín con Kilo detrás, y acabar con Brasa.
-- **Enemigos en equipo**: en la campaña van todos contra ti. Unos vigilan su zona y otros te persiguen; nunca hay más de cinco a la vez.
+- **Enemigos en equipo**: en la campaña van todos contra ti. Unos vigilan su zona y otros te persiguen; nunca hay más de cinco a la vez, y cuantos más pelean, menos dispara y peor apunta cada uno.
 - **En pantalla**: el objetivo y su cuenta, una marca con los metros que faltan, la vida del jefe y, con el tabulador, la lista de objetivos.
 - **Progreso**: el menú recuerda qué misiones has cumplido, en qué dificultad y tu mejor tiempo.
 - Los dos modos de siempre no cambian.

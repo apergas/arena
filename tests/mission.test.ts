@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { makeMind } from '../sim/bot.ts';
+import { crowd, makeMind } from '../sim/bot.ts';
 import { HEALTH, RESPAWN, advance, makeGame, sees } from '../sim/game.ts';
 import type { Fighter, Game, Intent } from '../sim/game.ts';
 import { makeArena } from '../sim/map.ts';
@@ -102,6 +102,29 @@ test('un bot no elige ni oye a un compañero', () => {
     advance(g, { ...idle, look: 1.5, tap: true });
     assert.equal(it.mind.last === null, same);
   }
+});
+
+test('en la campaña, cuantos más pelean más se reparten los tiros; sin órdenes, no', () => {
+  const g = squad(5),
+    [me, ...them] = g.fighters as [Fighter, ...Fighter[]],
+    one = them[0]!;
+  for (const f of them) {
+    f.side = 1;
+    f.order = { kind: 'hunt' };
+  }
+  one.mind!.foe = me.id;
+  assert.equal(crowd(g, one), 1);
+  let last = 1;
+  for (const f of them.slice(1)) {
+    f.mind!.foe = me.id;
+    assert.ok(crowd(g, one) > last);
+    last = crowd(g, one);
+  }
+  // Los caídos no cuentan, y en los otros modos nadie espera por los demás.
+  them[4]!.dead = Infinity;
+  assert.ok(crowd(g, one) < last);
+  one.order = undefined;
+  assert.equal(crowd(g, one), 1);
 });
 
 test('un guardia se queda cerca de su puesto; si oye un tiro va, y luego vuelve', () => {

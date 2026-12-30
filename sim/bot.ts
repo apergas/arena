@@ -30,6 +30,8 @@ export const SKILL: Record<
   normal: { react: 0.42, miss: 0.07, pace: 0.5, turn: 6, hop: 0.2, run: 0.66, fight: 0.48, swap: 0.9, still: 0.1 },
   hard: { react: 0.24, miss: 0.045, pace: 0.38, turn: 10, hop: 0.4, run: 0.78, fight: 0.62, swap: 0.6, still: 0 },
 };
+/** En la campaña, cuántos disparan a su ritmo a la vez. Si son más los que ven al jugador, se reparten los tiros: cada uno espera más y apunta peor. */
+const SHARE: Record<Level, number> = { easy: 0.7, normal: 1, hard: 2 };
 const VIEW = 1.05,
   HEARING = 32,
   MEMORY = 6;
@@ -135,6 +137,16 @@ const beat = (g: Game, here: number, post: Vec): number => {
   }
   return nearest(g.nav, post);
 };
+
+/** Por cuánto se multiplica la espera entre tiros de quien tiene órdenes, según cuántos de los suyos están peleando. */
+export const crowd = (g: Game, me: Fighter): number =>
+  me.order
+    ? Math.max(
+        1,
+        g.fighters.filter(f => f.side === me.side && !f.dead && (f.mind?.foe ?? null) !== null).length /
+          SHARE[me.mind!.level],
+      )
+    : 1;
 
 export const think = (g: Game, me: Fighter): Intent => {
   const m = me.mind!,
@@ -352,7 +364,7 @@ export const think = (g: Game, me: Fighter): Intent => {
   // A dónde mira. Apunta con un error que va cambiando, y no gira de golpe.
   m.shift -= TICK;
   if (m.shift <= 0) {
-    const wild = foe ? 1 + Math.hypot(foe.body.vel[0], foe.body.vel[2]) / 20 : 0;
+    const wild = foe ? (1 + Math.hypot(foe.body.vel[0], foe.body.vel[2]) / 20) * Math.sqrt(crowd(g, me)) : 0;
     m.shift = 0.2 + random(g) * 0.25;
     m.aim = [bell(g) * skill.miss * wild, bell(g) * skill.miss * 0.6 * wild];
   }
@@ -387,7 +399,7 @@ export const think = (g: Game, me: Fighter): Intent => {
       if (m.burst <= 0) m.burst = burst[0] + Math.floor(random(g) * (burst[1] - burst[0] + 1));
       m.burst--;
     } else m.burst = 0;
-    m.rest = m.burst > 0 ? 0 : skill.pace * (0.75 + random(g) * 0.6);
+    m.rest = m.burst > 0 ? 0 : skill.pace * (0.75 + random(g) * 0.6) * crowd(g, me);
   }
   return {
     forward: x || z ? 1 : 0,

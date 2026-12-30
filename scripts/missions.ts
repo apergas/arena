@@ -71,11 +71,16 @@ for (const [i, mission] of MISSIONS.entries()) {
           from[n.who] = { at: [...f.body.pos], t };
         }
       }
-      // Atascado: cinco segundos vivo, a solas y sin salir de un metro.
+      // Atascado: cinco segundos vivo, a solas y sin salir de un metro. Entre oleadas, sin enemigos, el jugador puede esperar quieto.
       if (m.phase === 'play')
         for (const f of g.fighters) {
           const w = from[f.id]!;
-          if (f.dead || f.mind!.foe !== null || Math.hypot(...f.body.pos.map((v, k) => v - w.at[k]!)) > 1)
+          if (
+            f.dead ||
+            !alive.length ||
+            f.mind!.foe !== null ||
+            Math.hypot(...f.body.pos.map((v, k) => v - w.at[k]!)) > 1
+          )
             from[f.id] = { at: [...f.body.pos], t };
           else if (t - w.t > 5) {
             fail(`${name}: atascado ${f.name} en ${f.body.pos.map(v => v.toFixed(1)).join(' ')}`);
