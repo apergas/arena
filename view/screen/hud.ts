@@ -6,6 +6,7 @@ import { MAX } from '../../sim/move.ts';
 import { WEAPONS, isGun } from '../../sim/weapons.ts';
 import { LOOK } from '../fight/armoury.ts';
 import { $ } from './dom.ts';
+import { pin } from './pin.ts';
 
 /** Un arma puede no gastarse, según el modo. */
 const count = (n: number): string => (Number.isFinite(n) ? String(n) : '∞');
@@ -24,6 +25,14 @@ export interface Hud {
   kill(by: string, victim: string, head: boolean): void;
   /** `ammo`: las balas, si el arma estaba soltada. */
   take(kind: ItemKind, ammo?: number): void;
+  /** Se ha cumplido un objetivo de la campaña. */
+  goal(): void;
+  /** Le hablan por radio. */
+  radio(text: string): void;
+  /** A dónde hay que ir, como lo da la cámara, y a cuántos metros; o nada. */
+  head(to: { x: number; y: number; behind: boolean; far: number } | null): void;
+  /** El jefe al que se ha visto y la vida que le queda, de 0 a 1; o nadie. */
+  boss(name: string | null, left?: number): void;
   clear(): void;
 }
 
@@ -34,7 +43,13 @@ export const makeHud = (): Hud => {
     from = $('#from'),
     blood = $('#blood'),
     feed = $('#feed'),
-    taken = $('#take');
+    taken = $('#take'),
+    voice = $('#radio'),
+    way = $('#way'),
+    metres = $('#way b'),
+    chief = $('#boss'),
+    called = $('#boss b'),
+    rest = $('#boss u');
   const life = $('#health'),
     health = $('#health b'),
     vest = $('#health span'),
@@ -68,9 +83,10 @@ export const makeHud = (): Hud => {
     },
     kill: (by, victim, head) => {
       const line = document.createElement('div');
-      line.textContent = `${by} elimina a ${victim}${head ? ' (en la cabeza)' : ''}`
+      const said = `${by} elimina a ${victim}${head ? ' (en la cabeza)' : ''}`
         .replace('Tú elimina a', 'Eliminas a')
         .replace('elimina a Tú', 'te elimina');
+      line.textContent = said[0]!.toUpperCase() + said.slice(1);
       feed.append(line);
       setTimeout(() => line.remove(), 4000);
     },
@@ -82,6 +98,35 @@ export const makeHud = (): Hud => {
       }
       pulse(taken, 1.3);
     },
-    clear: () => feed.replaceChildren(),
+    goal: () => {
+      taken.textContent = 'Objetivo cumplido';
+      pulse(taken, 1.3);
+    },
+    radio: text => {
+      const who = document.createElement('b');
+      who.textContent = 'Eco: ';
+      voice.replaceChildren(who, text);
+      voice.getAnimations().forEach(a => a.cancel());
+      // Se lee entero hasta el final, y entonces se va.
+      voice.animate([{ opacity: 1 }, { opacity: 1, offset: 0.92 }, { opacity: 0 }], 6000);
+    },
+    head: to => {
+      way.hidden = !to;
+      if (!to) return;
+      const { x, y, off } = pin(to.x, to.y, to.behind, innerWidth, innerHeight, 140);
+      way.style.transform = `translate(${x}px, ${y}px)`;
+      way.classList.toggle('off', off);
+      metres.textContent = `${Math.round(to.far)} m`;
+    },
+    boss: (name, left = 0) => {
+      chief.hidden = !name;
+      if (!name) return;
+      called.textContent = name;
+      rest.style.transform = `scaleX(${left})`;
+    },
+    clear: () => {
+      feed.replaceChildren();
+      voice.getAnimations().forEach(a => a.cancel());
+    },
   };
 };

@@ -1,4 +1,4 @@
-/** Lo que decide un bot. Solo sabe lo que ve, lo que oye y quién le ha dado: nunca mira a través de las paredes. */
+/** Lo que decide un bot. Solo sabe lo que ve, lo que oye y quién le ha dado: nunca mira a través de las paredes. En la campaña, a quien persigue le dicen cada poco dónde está el jugador. */
 import { dropOf, eyeOf, random, sees } from './game.ts';
 import type { Fighter, Game, Intent } from './game.ts';
 import { ARMOUR, near, wants } from './items.ts';
@@ -30,6 +30,8 @@ export const SKILL: Record<
   normal: { react: 0.42, miss: 0.07, pace: 0.5, turn: 6, hop: 0.2, run: 0.66, fight: 0.48, swap: 0.9, still: 0.1 },
   hard: { react: 0.24, miss: 0.045, pace: 0.38, turn: 10, hop: 0.4, run: 0.78, fight: 0.62, swap: 0.6, still: 0 },
 };
+/** En la campaña, cuántos disparan a su ritmo a la vez. Si son más los que ven al jugador, se reparten los tiros: cada uno espera más y apunta peor. */
+const SHARE: Record<Level, number> = { easy: 0.7, normal: 1, hard: 2 };
 const VIEW = 1.05,
   HEARING = 32,
   MEMORY = 6;
@@ -37,6 +39,9 @@ const VIEW = 1.05,
 const HUNGRY = 60,
   WEAK = 35,
   FORGET = 10;
+/** Hasta dónde llega la ronda de un guardia, en metros, y cada cuántos segundos avisan a un perseguidor. */
+const BEAT = 10,
+  CALL = 5;
 
 export interface Mind {
   level: Level;
@@ -60,6 +65,7 @@ export interface Mind {
   /** Objetos que encontró vacíos, y cuánto falta para volver a probar. */ gone: Map<number, number>;
   pick: number;
   /** Tiros que le quedan a la ráfaga. */ burst: number;
+  /** Lo que falta para que le digan por radio dónde está el jugador. */ call: number;
 }
 export const makeMind = (level: Level): Mind => ({
   level,
@@ -83,6 +89,7 @@ export const makeMind = (level: Level): Mind => ({
   gone: new Map(),
   pick: 0,
   burst: 0,
+  call: 0,
 });
 
 const wrap = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
@@ -116,6 +123,31 @@ const choose = (g: Game, me: Fighter, sort: (kind: ItemKind) => boolean): number
   return best;
 };
 
+/** El siguiente punto de la ronda de un guardia. Todo el camino queda cerca del puesto; si se ha alejado, vuelve. */
+const beat = (g: Game, here: number, post: Vec): number => {
+  const far = (k: number): number => Math.hypot(...g.nav.at[k]!.map((v, i) => v - post[i]!));
+  if (far(here) < BEAT) {
+    const { path } = survey(g.nav, here),
+      near = g.nav.at.map((_, k) => k).filter(k => k !== here && far(k) < BEAT);
+    for (let k = 0; k < 8 && near.length; k++) {
+      const to = near[Math.floor(random(g) * near.length)]!,
+        way = path(to);
+      if (way.length && way.every(l => far(l.to) < BEAT + 1)) return to;
+    }
+  }
+  return nearest(g.nav, post);
+};
+
+/** Por cuánto se multiplica la espera entre tiros de quien tiene órdenes, según cuántos de los suyos están peleando. */
+export const crowd = (g: Game, me: Fighter): number =>
+  me.order
+    ? Math.max(
+        1,
+        g.fighters.filter(f => f.side === me.side && !f.dead && (f.mind?.foe ?? null) !== null).length /
+          SHARE[me.mind!.level],
+      )
+    : 1;
+
 export const think = (g: Game, me: Fighter): Intent => {
   const m = me.mind!,
     skill = SKILL[m.level],
@@ -126,7 +158,7 @@ export const think = (g: Game, me: Fighter): Intent => {
     kept: Fighter | null = null,
     far = 0;
   for (const f of g.fighters)
-    if (f !== me && !f.dead) {
+    if (f.side !== me.side && !f.dead) {
       const dx = f.body.pos[0] - p[0],
         dz = f.body.pos[2] - p[2],
         d = Math.hypot(dx, dz, f.body.pos[1] - p[1]),
@@ -161,6 +193,16 @@ export const think = (g: Game, me: Fighter): Intent => {
     m.age += TICK;
     if (m.age > MEMORY) m.last = null;
   }
+  if (me.order?.kind === 'hunt' && (m.call -= TICK) <= 0) {
+    m.call = CALL;
+    const prey = foe ? null : g.fighters.find(f => f.side !== me.side && !f.dead);
+    if (prey) {
+      m.last = [...prey.body.pos];
+      // Sabe dónde buscar, pero no lo ha visto: con menos apuntaría a través de la pared.
+      m.age = 2;
+      m.plan = 0;
+    }
+  }
   m.rest -= TICK;
   m.jump -= TICK;
   m.pick -= TICK;
@@ -178,7 +220,7 @@ export const think = (g: Game, me: Fighter): Intent => {
     }
     if (m.fetch < 0) m.path = [];
   }
-  if (me.health < (foe ? WEAK : HUNGRY) && m.pick <= 0 && (m.fetch < 0 || !heals(g.items[m.fetch]!.kind))) {
+  if (!me.boss && me.health < (foe ? WEAK : HUNGRY) && m.pick <= 0 && (m.fetch < 0 || !heals(g.items[m.fetch]!.kind))) {
     const k = choose(g, me, heals);
     m.pick = 0.5;
     if (k >= 0) {
@@ -246,7 +288,9 @@ export const think = (g: Game, me: Fighter): Intent => {
           m.last = null;
           to = -1;
         }
-        if (to < 0) {
+        if (to < 0 && me.order?.kind === 'guard') {
+          if (!m.path.length) to = beat(g, here, me.order.at);
+        } else if (to < 0) {
           // De ronda: una de cada tres veces, a por un arma si no lleva otra; y si no, una de cada tres a por la armadura.
           if (!m.path.length && !arms.gun && random(g) < 1 / 3) m.fetch = choose(g, me, isGun);
           if (!m.path.length && m.fetch < 0 && me.armour < ARMOUR && random(g) < 1 / 3) m.fetch = choose(g, me, isVest);
@@ -320,7 +364,7 @@ export const think = (g: Game, me: Fighter): Intent => {
   // A dónde mira. Apunta con un error que va cambiando, y no gira de golpe.
   m.shift -= TICK;
   if (m.shift <= 0) {
-    const wild = foe ? 1 + Math.hypot(foe.body.vel[0], foe.body.vel[2]) / 20 : 0;
+    const wild = foe ? (1 + Math.hypot(foe.body.vel[0], foe.body.vel[2]) / 20) * Math.sqrt(crowd(g, me)) : 0;
     m.shift = 0.2 + random(g) * 0.25;
     m.aim = [bell(g) * skill.miss * wild, bell(g) * skill.miss * 0.6 * wild];
   }
@@ -355,7 +399,7 @@ export const think = (g: Game, me: Fighter): Intent => {
       if (m.burst <= 0) m.burst = burst[0] + Math.floor(random(g) * (burst[1] - burst[0] + 1));
       m.burst--;
     } else m.burst = 0;
-    m.rest = m.burst > 0 ? 0 : skill.pace * (0.75 + random(g) * 0.6);
+    m.rest = m.burst > 0 ? 0 : skill.pace * (0.75 + random(g) * 0.6) * crowd(g, me);
   }
   return {
     forward: x || z ? 1 : 0,

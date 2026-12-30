@@ -3,6 +3,8 @@ import type { Level } from './bot.ts';
 import { advance, makeGame } from './game.ts';
 import type { Fighter, Game, Intent } from './game.ts';
 import type { Arena } from './map.ts';
+import { MOST, enlist, missionMode } from './mission.ts';
+import type { Mission } from './missions.ts';
 import { MODES } from './modes.ts';
 import type { Mode } from './modes.ts';
 import { TICK } from './move.ts';
@@ -25,7 +27,7 @@ export interface Match {
   phase: Phase;
   left: number;
   rules: Rules;
-  winner: Fighter | null;
+  /** Nadie, si se falla una misión. */ winner: Fighter | null;
 }
 
 /** Sin jugador, su sitio lo ocupa un cuarto bot: sirve para simular partidas. */
@@ -54,6 +56,16 @@ export const makeMatch = (
   };
 };
 
+/** Una misión de la campaña: el jugador, en el sitio 0, contra los cinco puestos. */
+export const makeMission = (arena: Arena, nav: Nav, level: Level, seed: number, mission: Mission): Match => {
+  const mode = missionMode(mission),
+    rules = rulesOf(mode),
+    posts = Array.from({ length: MOST }, () => ({ name: 'un guardia', level })),
+    game = makeGame(arena, nav, posts, seed, 'Tú', mode);
+  enlist(game, mission);
+  return { game, phase: 'ready', left: rules.ready, rules, winner: null };
+};
+
 export const ranking = (g: Game): Fighter[] => {
   const { score } = g.mode;
   return [...g.fighters].sort((a, b) => score(b) - score(a) || a.deaths - b.deaths || b.kills - a.kills);
@@ -77,6 +89,13 @@ export const play = (m: Match, player: Intent | null): void => {
     return;
   }
   advance(m.game, player);
+  const { mission } = m.game;
+  if (mission) {
+    if (!mission.result) return;
+    m.phase = 'end';
+    m.winner = mission.result === 'won' ? m.game.fighters[0]! : null;
+    return;
+  }
   const over = m.game.mode.over?.(m.game),
     { score } = m.game.mode,
     [first, second] = ranking(m.game),

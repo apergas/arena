@@ -24,8 +24,13 @@
       <div id="clock"></div>
       <div id="score"></div>
     </div>
+    <div id="boss" hidden>
+      <b></b><i><u></u></i>
+    </div>
+    <div id="way" hidden><i></i><b></b></div>
     <div id="count"></div>
     <div id="take" role="status"></div>
+    <div id="radio" role="status"></div>
     <div id="table"></div>
     <div id="feed" role="log"></div>
     <div id="dead"><b>Te han eliminado</b><span>Vuelves enseguida</span></div>
@@ -43,6 +48,7 @@
         <section id="home">
           <h1 tabindex="-1">Arena</h1>
           <button id="play">Jugar</button>
+          <button id="story" class="plain" data-page="campaign">Campaña</button>
           <button id="leave" class="plain">Dejar esta partida</button>
           <button class="plain" data-page="options">Opciones</button>
           <p id="note" role="status"></p>
@@ -75,6 +81,17 @@
             >, con licencia ODbL.
           </p>
         </section>
+        <section id="campaign" hidden>
+          <h1 tabindex="-1">Campaña</h1>
+          <fieldset>
+            <legend>Dificultad</legend>
+            <label><input type="radio" name="rank" value="easy" />Fácil</label
+            ><label><input type="radio" name="rank" value="normal" />Normal</label
+            ><label><input type="radio" name="rank" value="hard" />Difícil</label>
+          </fieldset>
+          <div id="missions"></div>
+          <button class="back" data-page="home">Volver</button>
+        </section>
         <section id="controls" hidden>
           <h1 tabindex="-1">Controles</h1>
           <dl>
@@ -95,7 +112,7 @@
               Soltar tu arma. Se queda en el suelo con sus balas; con el hueco libre, coges otra al pasar por encima
             </dd>
             <dt>Tab</dt>
-            <dd>Clasificación, mientras lo mantienes</dd>
+            <dd>Clasificación, mientras lo mantienes. En la campaña, los objetivos</dd>
             <dt>Esc</dt>
             <dd>Pausa</dd>
           </dl>
