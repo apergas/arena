@@ -1,5 +1,9 @@
 # Cambios
 
+## Sin publicar
+
+- En la nave, un bot ya no se queda enganchado en la esquina de las cajas de la losa del centro.
+
 ## 1.2.0 (2026-12-29)
 
 - **Entrada** al abrir: «Pulsa cualquier tecla», y salen el menú y su música a la vez.

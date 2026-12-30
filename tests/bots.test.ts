@@ -190,3 +190,18 @@ test('a los bots se les acierta más ancho que al jugador', () => {
   assert.ok(!hit(false, 0.46));
   assert.ok(!hit(true, 0.6));
 });
+
+test('solo en la nave, un bot nunca se queda enganchado en la esquina de una caja', () => {
+  // Con estas semillas pasaba rozando las cajas de la losa y se quedaba empujándolas, en cuatro de ellas más de cien segundos.
+  for (const seed of [2, 13, 20, 25, 39, 49, 50, 60]) {
+    const g = makeGame(arena, nav, [{ name: 'Bot', level: 'normal' }], seed),
+      [me, it] = g.fighters as [Fighter, Fighter];
+    me.dead = Infinity;
+    let still = 0;
+    for (let k = 0; k < 120 / TICK; k++) {
+      advance(g, null);
+      still = Math.hypot(it.body.vel[0], it.body.vel[2]) < 1 ? still + TICK : 0;
+      assert.ok(still < 1.5, `semilla ${seed}: parado en ${it.body.pos.map(v => v.toFixed(1))}`);
+    }
+  }
+});
