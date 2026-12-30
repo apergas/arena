@@ -1,4 +1,4 @@
-"""Hace la ametralladora y la escopeta, de diseño propio, y los brazos del soldado que las sujetan.
+"""Hace la ametralladora y la escopeta, de diseño propio, la AK-47 y los brazos del soldado que las sujetan.
 blender -b --factory-startup -P scripts/blender/guns.py -- assets/source assets/source/soldier/soldier.glb assets/guns.glb
 Antes hay que pasar soldier.py. Se modela como la pistola: cañón hacia +y y el origen en la empuñadura."""
 import os
@@ -9,7 +9,7 @@ import numpy as np
 from mathutils import Matrix, Vector
 
 sys.path.insert(0, os.path.dirname(__file__))
-from shop import SIDE, black, box, bright, count, cut, dress, final, grain, handle, join, pick, polymer, rod, scene, sheet, sheets, shine, slab, sleeves, steel, unwrap, white
+from shop import SIDE, black, box, bright, count, cut, dress, final, grain, handle, join, pick, polymer, rod, scene, sheet, sheets, shine, slab, sleeves, steel, unwrap, white, wood
 
 SRC, SOLDIER, OUT = sys.argv[sys.argv.index('--') + 1:]
 ARMS = 16500
@@ -88,7 +88,55 @@ shotgun = [case, *hold2, stock, pipe,
            rod('bead', (0, .588, .0530), (0, .588, .0575), .0014, bright, 12, .0002), rod('dot', (0, .588, .0583), (0, .5895, .0583), .0022, white, 14, .0004),
            rod('pin', (-.0206, .060, .004), (.0206, .060, .004), .0026, bright, 14, .0003), rod('pin', (-.0206, -.046, .006), (.0206, -.046, .006), .0026, bright, 14, .0003), rod('safety', (-.0215, .0790, .001), (.0215, .0790, .001), .0030, bright, 14, .0005)]
 
-GUNS = [('Smg', smg, 'Bolt', bolt, trigger, (0, .404, BORE), (.020, .090, .040)), ('Shotgun', shotgun, 'Pump', [pump], trigger2, (0, .602, BARREL), (.022, .072, .042))]
+# --- AK-47: cajón de chapa con tapa redonda, cargador curvo, madera en culata y guardamanos, tubo de gases encima del cañón y punto de mira alto.
+GAS = .0600
+
+
+def curve(y, z, turn, n=9):
+    """Los dos cantos del cargador: baja `turn` metros echándose hacia delante, cada vez más."""
+    t = [k / n for k in range(n + 1)]
+    back = [(y + .062 * k ** 1.7, z - turn * k) for k in t]
+    front = [(y + .049 + .058 * k ** 1.7, z - turn * k + .020 * k) for k in t]
+    return back + front[::-1]
+
+
+frame = slab('frame', [(-.104, .0400), (-.104, .0040), (-.094, -.0040), (-.030, -.0068), (.086, -.0068), (.090, -.0100), (.146, -.0100), (.180, .0040), (.180, .0400)], .0165, steel, .0014)
+cut(frame, box('t', .012, .03, .066, .124, .0290, .0410, black, 0))
+lid = bar('lid', [(-.0160, .0385), (.0160, .0385), (.0160, .0500), (.0125, .0590), (.0060, .0635), (-.0060, .0635), (-.0125, .0590), (-.0160, .0500)], -.100, .150, steel, .0010)
+cut(lid, box('t', .010, .03, .062, .126, .0370, .0500, black, 0))
+guard = bar('guard', oval(.0225, -.0020, .0400, .0100), .184, .338, wood, .0030)
+cut(guard, *[box('t', s * .0225 - .0016, s * .0225 + .0016, .204, .322, .0170, .0215, black, 0) for s in (-1, 1)])
+upper3 = bar('upper3', oval(.0165, .0470, .0745, .0085), .200, .326, wood, .0024)
+rifle = ring('rifle', .170, .560, .0083, BORE, steel, 28, .0005)
+brake = ring('brake', .552, .588, .0112, BORE, steel, 28, .0010)
+cut(brake, ring('t', .570, .60, .0062, BORE, black, 20, 0), slab('t', [(.572, .0380), (.60, .0380), (.60, .06), (.584, .06)], .03, black, 0))
+clip = slab('clip', curve(.094, -.004, .182), .0118, steel, .0016)
+cut(clip, *[slab('t', [(y + .0115 + k, z) for y, z in curve(.094, -.030, .135)[:10]] + [(y + .0145 + k, z) for y, z in curve(.094, -.030, .135)[:10]][::-1], .0006, black, 0, x) for k in (0, .0130) for x in (-.0118, .0118)])
+butt = slab('butt', [(-.098, .0390), (-.098, -.0010), (-.130, -.0070), (-.205, -.0310), (-.330, -.0720), (-.338, .0250), (-.205, .0330), (-.135, .0400)], .0185, wood, .0065)
+hold3, trigger3 = handle()
+# La empuñadura es la de todas, forrada de madera.
+for o in hold3[2:4]:
+    o.data.materials[0] = wood
+ak = [frame, lid, *hold3, guard, upper3, rifle, brake, clip, butt,
+      slab('plate', [(-.329, -.0735), (-.336, -.0740), (-.3440, .0255), (-.337, .0265)], .0180, steel, .0014),
+      box('tang', -.0150, .0150, -.112, -.092, .0050, .0420, steel, .0012),
+      box('ferrule', -.0215, .0215, .176, .187, -.0010, .0420, steel, .0014), box('cap', -.0205, .0205, .336, .350, .0010, .0430, steel, .0014),
+      ring('gas', .185, .404, .0088, GAS, steel, 24, .0005), slab('block', [(.386, .0260), (.410, .0260), (.410, .0560), (.404, .0700), (.386, .0700)], .0100, steel, .0012),
+      ring('sleeve', .383, .412, .0125, BORE, steel, 24, .0008), rod('clean', (0, .345, .0220), (0, .545, .0220), .0026, steel, 12, .0003),
+      # Miras: alza sobre el cajón y punto alto entre dos orejas.
+      box('leaf', -.0135, .0135, .150, .200, .0400, .0660, steel, .0016), slab('ramp', [(.128, .0700), (.194, .0655), (.194, .0690), (.128, .0735)], .0065, steel, .0005),
+      *[box('tooth', x - .0022, x + .0022, .128, .132, .0725, .0785, steel, .0003) for x in (-.0045, .0045)],
+      ring('band', .494, .524, .0128, BORE, steel, 24, .0008), slab('tower', [(.496, .0420), (.522, .0420), (.516, .0700), (.502, .0700)], .0062, steel, .0008),
+      *[slab('ear', [(.500, .0680), (.518, .0680), (.516, .0850), (.502, .0850)], .0012, steel, .0004, x) for x in (-.0075, .0075)], box('shelf', -.0087, .0087, .500, .518, .0670, .0700, steel, .0004),
+      rod('post', (0, .509, .0690), (0, .509, .0790), .0012, steel, 12, .0002), rod('dot', (0, .5074, .0776), (0, .5082, .0776), .0010, white, 12, 0),
+      # Palanca del seguro, remaches y retén del cargador.
+      slab('lever', [(-.036, .0080), (-.030, .0040), (.052, .0205), (.060, .0270), (.052, .0285), (-.030, .0130)], .0010, steel, .0004, .0178), rod('pivot', (.0160, -.032, .0085), (.0200, -.032, .0085), .0050, steel, 16, .0005),
+      *[rod('rivet', (-.0175, y, z), (.0175, y, z), .0026, steel, 12, .0005) for y, z in ((-.084, .0110), (-.084, .0290), (.154, .0040), (.166, .0270), (.072, .0010))],
+      box('catch', -.0060, .0060, .080, .0885, -.0300, -.0080, steel, .0008), box('slot', -.0100, .0140, .064, .125, .0300, .0480, black, 0)]
+# Lo que se mueve: el portacierres y su palanca.
+slider = [box('slider', .0080, .0158, .078, .124, .0310, .0475, bright, .0006), rod('stem', (.0140, .116, .0420), (.0330, .116, .0420), .0036, bright, 14, .0004), rod('knob', (.0300, .116, .0420), (.0420, .119, .0450), .0052, steel, 16, .0014)]
+
+GUNS = [('Smg', smg, 'Bolt', bolt, trigger, (0, .404, BORE), (.020, .090, .040)), ('Shotgun', shotgun, 'Pump', [pump], trigger2, (0, .602, BARREL), (.022, .072, .042)), ('Ak', ak, 'Bolt', slider, trigger3, (0, .590, BORE), (.020, .094, .041))]
 sets = []
 for name, still, part, moving, pull, mouth, port in GUNS:
     body, move, pull = join(name, still), join(name + part, moving), join(name + 'Trigger', [pull])
