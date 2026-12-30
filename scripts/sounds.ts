@@ -19,7 +19,7 @@ const collect = (dir: string): void => {
       files.set(basename(f.name, extname(f.name)), join(f.parentPath, f.name));
 };
 for (const [name, only] of [
-  ['firearm/prepared.7z', ['*Walther*', '*Bersa*', '*1911/*', '*Carl Gustav*', '*Mossberg*', '*Model 12*']],
+  ['firearm/prepared.7z', ['*Walther*', '*Bersa*', '*1911/*', '*Carl Gustav*', '*Mossberg*', '*Model 12*', '*AK-47/*']],
   ['steps/metal.7z', []],
   ['kenney/kenney_impact-sounds.zip', []],
 ] as const)
@@ -154,6 +154,12 @@ const made: Record<Noise, Float32Array[]> = {
     await gun(['N_26P', 0.7], ['N_30P', 1.6], 0.9, 0.75),
     await gun(['N_26P', 4.5], ['N_30P', 4.9], 0.9, 0.75),
     await gun(['K_22P', 0.75], ['N_30P', 1.6], 0.9, 0.75),
+  ],
+  ak: [
+    await gun(['C_28P', 0.5], ['C_31P', 0.2], 0.5, 0.9),
+    await gun(['C_28P', 3.1], ['C_31P', 4.2], 0.5, 0.9),
+    await gun(['C_28P', 5.9], ['C_31P', 0.2], 0.5, 0.9),
+    await gun(['C_28P', 9], ['C_31P', 4.2], 0.5, 0.9),
   ],
   concrete: await kenney('impactMining', [0, 1, 3], 0.5, 0.25, true),
   metal: await kenney('impactPlate_medium', [0, 1, 2], 0.5, 0.25),

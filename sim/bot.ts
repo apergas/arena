@@ -4,7 +4,7 @@ import type { Fighter, Game, Intent } from './game.ts';
 import { ARMOUR, near, wants } from './items.ts';
 import type { ItemKind } from './items.ts';
 import type { Vec } from './map.ts';
-import { TICK } from './move.ts';
+import { TICK, blocked } from './move.ts';
 import { nearest, reach, route, survey } from './nav.ts';
 import type { Link } from './nav.ts';
 import { WEAPONS, isGun } from './weapons.ts';
@@ -172,7 +172,7 @@ export const think = (g: Game, me: Fighter): Intent => {
   const goal = g.items[m.fetch];
   if (goal) {
     if (!wants(goal.kind, me)) m.fetch = -1;
-    else if (goal.wait && near(goal, p)) {
+    else if (goal.wait && near(goal.at, p)) {
       m.gone.set(m.fetch, FORGET);
       m.fetch = -1;
     }
@@ -286,6 +286,17 @@ export const think = (g: Game, me: Fighter): Intent => {
         m.path = [];
         m.slow = -0.3;
         if (g.arena.blocks?.length) m.dodge = ([0, 1, -1] as const)[Math.floor(random(g) * 3)]!;
+        // Rozando una cara casi de frente apenas se desliza, y el centro del punto queda detrás: sale por el lado que esté libre.
+        else {
+          const far = Math.hypot(x, z) || 1,
+            free = (side: number): boolean =>
+              !blocked(
+                [p[0] + ((x - z * side) / far) * 0.3, p[1] + 0.01, p[2] + ((z + x * side) / far) * 0.3],
+                g.arena.boxes,
+              ),
+            left = free(-1);
+          m.dodge = left === free(1) ? 0 : left ? -1 : 1;
+        }
       }
       // Entre sillas y maceteros eso puede no bastar: a veces sale de lado, por donde no iba.
       if (m.slow < 0) {

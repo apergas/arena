@@ -30,9 +30,13 @@ type Mob = {
 };
 type Hook = {
   match: { phase: string; left: number; rules: { goal: number } };
-  game: { fighters: Mob[]; items: { kind: string; wait: number; at: number[] }[] };
+  game: {
+    fighters: Mob[];
+    items: { kind: string; wait: number; at: number[] }[];
+    drops: { kind: string; ammo: number; body: { pos: number[] } }[];
+  };
   me: Mob;
-  camera: { position: { y: number; clone(): object } };
+  camera: { position: { y: number; clone(): object }; rotation: { x: number } };
   yaw: number;
   frames: number;
   sound: { meter(): { peak: number; voices: number }; shot(at: number[] | null, weapon: string): void };
@@ -322,7 +326,7 @@ try {
   await page.waitForTimeout(700);
   await page.keyboard.up('KeyW');
   if ((await see()).health !== 90) fail(`el botiquín grande deja ${(await see()).health}`);
-  await go([0, 3.01, 3], 0, -0.2);
+  await go([-1.5, 3.01, 3], 0, -0.2);
   await page.waitForTimeout(300);
   await shot('armadura');
   await page.keyboard.down('KeyW');
@@ -393,13 +397,26 @@ try {
   if (left > 53 || left < 44) fail(`tras una ráfaga quedan ${left}`);
   await go([16.5, 0.01, 6], 0, 0);
   await page.waitForTimeout(300);
-  if ((await page.textContent('#offer')) !== 'E: cambiar por escopeta') fail('no sale el aviso de cambiar');
-  await shot('aviso-cambiar');
+  if (/E:/.test(await page.evaluate(() => document.body.innerText))) fail('sale un aviso de la E');
   await page.keyboard.press('KeyE');
   await page.waitForTimeout(500);
   await is('shotgun 8 shotgun', 'con E');
   await clear('la escopeta');
-  if (await page.textContent('#offer')) fail('el aviso no se quita');
+  // La soltada queda delante, con sus balas, y se vuelve a coger cuando se suelta la otra.
+  const lying = () =>
+    page.evaluate(() =>
+      (window as unknown as { arena: Hook }).arena.game.drops.map(d => ({
+        kind: d.kind,
+        ammo: d.ammo,
+        at: d.body.pos,
+      })),
+    );
+  await page.waitForTimeout(800);
+  const [left1] = await lying();
+  if (left1?.kind !== 'smg' || left1.ammo > left) fail(`en el suelo queda ${JSON.stringify(left1)}`);
+  await go([16.5, 0.01, 6.6], 0, -0.6);
+  await page.waitForTimeout(200);
+  await shot('soltada');
   await go([0, 0.01, 14], Math.PI, 0);
   await page.waitForTimeout(100);
   await page.mouse.down();
@@ -413,10 +430,33 @@ try {
   await page.mouse.up();
   await page.waitForTimeout(400);
   await shot('escopeta-bombeo');
+  // La AK: sobre ella, la E suelta la que se lleva y la coge; la vista sube al mantener y vuelve al soltar.
+  await go([1.5, 3.01, 3.5], 0, -0.25);
+  await page.waitForTimeout(300);
+  await shot('ak-mapa');
+  await go([1.5, 3.01, 0], 0, 0);
+  await page.waitForTimeout(300);
+  await page.keyboard.press('KeyE');
+  await page.waitForTimeout(500);
+  await is('ak 30 ak', 'con E en la AK');
+  await clear('la AK');
+  await go([0, 3.01, 14], 0, 0);
+  await page.waitForTimeout(300);
+  await shot('ak');
+  const tilt = () => page.evaluate(() => (window as unknown as { arena: Hook }).arena.camera.rotation.x);
+  await page.mouse.down();
+  await page.waitForTimeout(900);
+  const high = await tilt();
+  await shot('ak-rafaga');
+  await page.mouse.up();
+  await page.waitForTimeout(600);
+  const back = await tilt();
+  if (high < 0.06 || Math.abs(back) > 0.002) fail(`la vista sube ${high.toFixed(3)} y vuelve a ${back.toFixed(3)}`);
   // Un rival a cuatro metros con cada arma. Sin cabeza mira siempre a -z: se le clava la mirada de medio lado.
   for (const [held, name] of [
     ['smg', 'ametralladora'],
     ['shotgun', 'escopeta'],
+    ['ak', 'ak'],
   ] as const) {
     await go([0, 3.01, 4], 0, -0.1);
     await pin([0, 3.01, 0], Math.PI * 0.85);
@@ -462,6 +502,7 @@ try {
   for (const [held, name] of [
     ['smg', 'ametralladora'],
     ['shotgun', 'escopeta'],
+    ['ak', 'ak'],
   ] as const) {
     await page.evaluate(h => {
       const a = (window as unknown as { arena: Hook }).arena.me.arms;

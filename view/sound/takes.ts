@@ -4,6 +4,7 @@ export const TAKES = {
   shot: 4,
   smg: 4,
   shotgun: 3,
+  ak: 4,
   concrete: 3,
   metal: 3,
   wood: 3,

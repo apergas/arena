@@ -39,6 +39,7 @@ import die from '../assets/sound/die.wav';
 import hurt from '../assets/sound/hurt.wav';
 import land from '../assets/sound/land.wav';
 import metal from '../assets/sound/metal.wav';
+import ak from '../assets/sound/ak.wav';
 import shot from '../assets/sound/shot.wav';
 import shotgun from '../assets/sound/shotgun.wav';
 import smg from '../assets/sound/smg.wav';
@@ -255,6 +256,7 @@ const noises: Jobs<Record<Noise, AudioBuffer[]>> = {
   shot: takes(shot, 'shot'),
   smg: takes(smg, 'smg'),
   shotgun: takes(shotgun, 'shotgun'),
+  ak: takes(ak, 'ak'),
   concrete: takes(concrete, 'concrete'),
   metal: takes(metal, 'metal'),
   wood: takes(wood, 'wood'),

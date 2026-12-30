@@ -32,7 +32,7 @@ const slide =
 
 export const LOOK: Record<Weapon, Look> = {
   pistol: {
-    name: 'pistola',
+    name: 'Desert Eagle',
     model: 'Gun',
     prefix: '',
     moving: 'Slide',
@@ -45,7 +45,7 @@ export const LOOK: Record<Weapon, Look> = {
     sound: ['shot', 0.75, 1.3],
   },
   smg: {
-    name: 'ametralladora',
+    name: 'UMP',
     model: 'Smg',
     prefix: 'Smg',
     moving: 'SmgBolt',
@@ -58,7 +58,7 @@ export const LOOK: Record<Weapon, Look> = {
     sound: ['smg', 0.5, 0.95],
   },
   shotgun: {
-    name: 'escopeta',
+    name: 'SPAS-12',
     model: 'Shotgun',
     prefix: 'Shotgun',
     moving: 'ShotgunPump',
@@ -71,5 +71,18 @@ export const LOOK: Record<Weapon, Look> = {
     travel: t => (t > 0.3 && t < 0.65 ? 0.09 * sin(((t - 0.3) / 0.35) * PI) ** 0.8 : 0),
     // La mano está hecha para el guardamanos de la ametralladora: el de la escopeta queda algo más adelante y más abajo.
     pump: { hand: new T.Vector3(0, -0.012, -0.038), wait: 0.35 },
+  },
+  ak: {
+    name: 'AK-47',
+    model: 'Ak',
+    prefix: 'Ak',
+    moving: 'AkBolt',
+    rest: new T.Vector3(0.13, -0.15, -0.3),
+    back: 0.035,
+    turn: 0.03,
+    calm: 18,
+    flash: 1.2,
+    travel: slide(0.06, 0.06),
+    sound: ['ak', 0.75, 1.35],
   },
 };

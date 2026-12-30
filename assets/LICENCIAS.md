@@ -9,8 +9,8 @@ Los originales se descargan en `assets/source/`, que no se guarda en git. Aquí 
 | `cover/valencia.webp` | Imagen de la portada, hecha con el propio juego, desde el mapa de Valencia, con `scripts/covers.ts` | Proyecto Arena | Propio (mapa: © OpenStreetMap contributors, ODbL) | 2026-12-29 | e6f2a3eb6db09af5 |
 | `street.glb` | Contenedores, terraza, bancos, pilares y verja, modelados por el usuario, con `scripts/blender/street.py` | Usuario | Propio | 2026-12-28 | f6696532f1db976a |
 | `plants.glb` | Naranjos, limonero, seto y rosal, modelados por el usuario, con `scripts/blender/plants.py` | Usuario | Propio | 2026-12-28 | 8778aa1cc9169d44 |
-| `hands.glb` | Pistola propia y brazos del mismo [Soldier](https://grab3d.com/models/characters/soldier/), con `scripts/blender/hands.py` | Proyecto Arena y Grab3D | Propio y CC0 1.0 | 2026-12-27 | ae1c82932336d2fc |
-| `guns.glb` | Ametralladora y escopeta propias y brazos del mismo [Soldier](https://grab3d.com/models/characters/soldier/), con `scripts/blender/guns.py` | Proyecto Arena y Grab3D | Propio y CC0 1.0 | 2026-12-28 | 414e6d95c97dc2bc |
+| `hands.glb` | Desert Eagle de modelado propio y brazos del mismo [Soldier](https://grab3d.com/models/characters/soldier/), con `scripts/blender/hands.py` | Proyecto Arena y Grab3D | Propio y CC0 1.0 | 2026-12-30 | f7089f9012a375ea |
+| `guns.glb` | UMP, SPAS-12 y AK-47 de modelado propio y brazos del mismo [Soldier](https://grab3d.com/models/characters/soldier/), con `scripts/blender/guns.py` | Proyecto Arena y Grab3D | Propio y CC0 1.0 | 2026-12-30 | 6322d03db5fd51ef |
 | `sky.hdr` | [Empty Warehouse 01](https://polyhaven.com/a/empty_warehouse_01), sin cambios | Poly Haven | CC0 1.0 | 2026-12-27 | 9b3d611cadc32c3a |
 | `fountain.glb` | La fuente del Turia, diseño del usuario, aligerada y con el agua preparada para moverse con `scripts/blender/fountain.py` | Usuario | Propio | 2026-12-28 | 7aedc063c5eccc76 |
 | `plaza.glb` | Los edificios, los peldaños y la terraza de l'Almoina de la plaza de la Virgen, y la calle del Micalet hasta la plaza de la Reina, diseño del usuario, colocados y aligerados con `scripts/blender/plaza.py` | Usuario, sobre un trazado de © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) | Propio; el trazado, ODbL 1.0 | 2026-12-29 | 293cf5163f1ccd30 |
@@ -18,7 +18,7 @@ Los originales se descargan en `assets/source/`, que no se guarda en git. Aquí 
 | `items.glb` | Botiquín y chaleco propios, con `scripts/sculta/items.sculta` | Proyecto Arena | Propio | 2026-12-27 | 0caa8368c0873d96 |
 | `props.glb` | Cajas, contenedores, plataformas, focos, rejillas y abrazaderas propios, con `scripts/sculta/props.sculta` | Proyecto Arena | Propio | 2026-12-27 | 3fc297325758ae99 |
 | `light.jpg` | Luz calculada con `scripts/atlas.ts` y `scripts/blender/light.py` | Proyecto Arena | Propio | 2026-12-27 | 2e7121dde47e1ea0 |
-| `valencia.json` | Edificios, calles, árboles y bancos de [OpenStreetMap](https://www.openstreetmap.org/copyright), con `scripts/place.ts` | © OpenStreetMap contributors | ODbL 1.0; este fichero se publica con esa misma licencia | 2026-12-28 | 070fd0881ccb1ce1 |
+| `valencia.json` | Edificios, calles, árboles y bancos de [OpenStreetMap](https://www.openstreetmap.org/copyright), con `scripts/place.ts` | © OpenStreetMap contributors | ODbL 1.0; este fichero se publica con esa misma licencia | 2026-12-28 | 5017ace843e53146 |
 | `paths.json` | Por dónde pueden ir los bots en Valencia, calculado desde `valencia.json` con `scripts/paths.ts` | © OpenStreetMap contributors | ODbL 1.0, como `valencia.json` | 2026-12-29 | af563e779cb10bb5 |
 | `map/floor_map.jpg` | [concrete_floor_02](https://polyhaven.com/a/concrete_floor_02), con `scripts/maps.py` | Poly Haven | CC0 1.0 | 2026-12-27 | 46dfd01b48e0a8c3 |
 | `map/floor_normal.jpg` | [concrete_floor_02](https://polyhaven.com/a/concrete_floor_02), con `scripts/maps.py` | Poly Haven | CC0 1.0 | 2026-12-27 | 5ac0d4801f0219c4 |
@@ -51,6 +51,7 @@ Los originales se descargan en `assets/source/`, que no se guarda en git. Aquí 
 | `sound/shot.wav` | [The Free Firearm Sound Library](https://opengameart.org/content/the-free-firearm-sound-library), con `scripts/sounds.ts` | Ben Jaszczak y otros | CC0 1.0 | 2026-12-27 | 42614e0866719a81 |
 | `sound/shotgun.wav` | [The Free Firearm Sound Library](https://opengameart.org/content/the-free-firearm-sound-library), con `scripts/sounds.ts` | Ben Jaszczak y otros | CC0 1.0 | 2026-12-27 | bcf5b9effce80f9e |
 | `sound/smg.wav` | [The Free Firearm Sound Library](https://opengameart.org/content/the-free-firearm-sound-library), con `scripts/sounds.ts` | Ben Jaszczak y otros | CC0 1.0 | 2026-12-27 | df22041ebe13ec90 |
+| `sound/ak.wav` | [The Free Firearm Sound Library](https://opengameart.org/content/the-free-firearm-sound-library), con `scripts/sounds.ts` | Ben Jaszczak y otros | CC0 1.0 | 2026-12-30 | c1e6d395cf2dc06a |
 | `sound/step_concrete.wav` | [Impact Sounds](https://kenney.nl/assets/impact-sounds), con `scripts/sounds.ts` | Kenney | CC0 1.0 | 2026-12-27 | c034c6476a9c5cdd |
 | `sound/step_metal.wav` | [Metal footsteps on concrete](https://opengameart.org/content/metal-footsteps-on-concrete), con `scripts/sounds.ts` | Thimras | CC0 1.0 | 2026-12-27 | bed6faaf24a42409 |
 | `sound/step_wood.wav` | [Impact Sounds](https://kenney.nl/assets/impact-sounds), con `scripts/sounds.ts` | Kenney | CC0 1.0 | 2026-12-27 | c4786e70263d346c |

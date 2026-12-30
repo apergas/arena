@@ -11,6 +11,7 @@ import { BODY, RUN, TICK, blocked, makeBody, move } from '../sim/move.ts';
 import { makeNav, nearest, survey } from '../sim/nav.ts';
 import { makePlace, seam } from '../sim/place.ts';
 import type { Place } from '../sim/place.ts';
+import { isGun } from '../sim/weapons.ts';
 
 const plan: Plan = {
   name: 'Prueba',
@@ -150,7 +151,7 @@ test('en Valencia se llega andando de cada aparición a todo, y nada está dentr
   const a = makePlace(real),
     nav = makeNav(a);
   assert.equal(real.spawns.length, 8);
-  assert.equal(real.items.length, 12);
+  assert.equal(real.items.length, 13);
   assert.ok(nav.at.length > 4000, String(nav.at.length));
   for (const s of real.spawns) {
     const { cost } = survey(nav, nearest(nav, s.at));
@@ -160,8 +161,7 @@ test('en Valencia se llega andando de cada aparición a todo, y nada está dentr
     }
   }
   for (const i of real.items)
-    if (i.kind === 'smg' || i.kind === 'shotgun')
-      for (const s of real.spawns) assert.ok(Math.hypot(i.at[0] - s.at[0], i.at[2] - s.at[2]) > 6);
+    if (isGun(i.kind)) for (const s of real.spawns) assert.ok(Math.hypot(i.at[0] - s.at[0], i.at[2] - s.at[2]) > 6);
 });
 
 test('los edificios de Valencia están donde dice OpenStreetMap', t => {

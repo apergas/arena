@@ -6,12 +6,12 @@ import type { MapName } from '../sim/maps.ts';
 import { MODES } from '../sim/modes.ts';
 import { dropOf } from '../sim/game.ts';
 import type { Fighter, Happening } from '../sim/game.ts';
-import { GIVES, makeItems, offer } from '../sim/items.ts';
+import { GIVES, makeItems } from '../sim/items.ts';
 import { makeMatch, play } from '../sim/match.ts';
 import type { Match } from '../sim/match.ts';
 import type { Nav } from '../sim/nav.ts';
 import { BODY, TICK, makeBody } from '../sim/move.ts';
-import { isGun } from '../sim/weapons.ts';
+import { isGun, kicked } from '../sim/weapons.ts';
 import { makeBoard } from './screen/board.ts';
 import { makeControls } from './screen/controls.ts';
 import { $ } from './screen/dom.ts';
@@ -133,6 +133,7 @@ export const makeGame = (menu: Menu): Game => {
     eye = 0,
     dip = 0,
     stoop = 0,
+    kick: [number, number] = [0, 0],
     time = 0,
     frames = 0;
   const enter = (to: World): void => {
@@ -195,7 +196,7 @@ export const makeGame = (menu: Menu): Game => {
       sound.die(place(n.victim));
     } else if (n.type === 'take') {
       if (n.who === me.id) {
-        hud.take(n.kind);
+        hud.take(n.kind, n.ammo);
         sound.take(!isGun(n.kind) && GIVES[n.kind].armour > 0);
       }
     } else if (n.who === me.id) {
@@ -260,13 +261,16 @@ export const makeGame = (menu: Menu): Game => {
     stoop += (dropOf(me) - stoop) * (1 - Math.exp(-dt * 16));
     const down = me.dead ? 1.2 : 0;
     camera.position.set(p[0], eye + BODY.eye - stoop - dip - down, p[2]);
-    camera.rotation.set(pitch, yaw, me.dead ? 0.25 : 0);
+    // La mira enseña adónde irá el siguiente tiro, y llega en un par de imágenes.
+    for (const i of [0, 1] as const) kick[i] += (me.arms.kick[i] - kick[i]) * (1 - Math.exp(-dt * 40));
+    const [aim, rise] = kicked(kick, yaw, pitch);
+    camera.rotation.set(rise, aim, me.dead ? 0.25 : 0);
     sound.listen(camera.position.toArray(), yaw);
     const s = Math.hypot(me.body.vel[0], me.body.vel[2]);
-    hud.frame(me, s, playing ? offer(game.items, me) : null);
+    hud.frame(me, s);
     const { fight, shelf, frame, scene } = world;
     fight.frame(game.fighters, me.id, between, dt, yaw, pitch, s, me.body.ground, dip);
-    shelf(game.items, time);
+    shelf(game.items, game.drops, time);
     board.frame(match);
     frame(time, camera);
     renderer.render(scene, camera);
