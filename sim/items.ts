@@ -39,7 +39,9 @@ export const makeItems = (spots?: { kind: ItemKind; at: Vec }[]): Item[] =>
           { kind: 'small', at: [-x, y, -z], wait: 0 },
         ]),
         { kind: 'big', at: [0, 0, 0], wait: 0 },
-        { kind: 'armour', at: [0, 3, 0], wait: 0 },
+        // En la losa del centro, a la misma distancia de las dos mitades. Son las únicas sin gemela.
+        { kind: 'armour', at: [-1.5, 3, 0], wait: 0 },
+        { kind: 'ak', at: [1.5, 3, 0], wait: 0 },
         // Ametralladoras en los balcones bajos y escopetas en el suelo.
         { kind: 'smg', at: [0, 3, -16.5], wait: 0 },
         { kind: 'smg', at: [0, 3, 16.5], wait: 0 },

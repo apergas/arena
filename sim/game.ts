@@ -10,7 +10,7 @@ import type { Body, Input } from './move.ts';
 import { MODES } from './modes.ts';
 import type { Mode } from './modes.ts';
 import type { Nav } from './nav.ts';
-import { WEAPONS, makeArms, ready, rest, spend, stray, toggle } from './weapons.ts';
+import { WEAPONS, kicked, makeArms, ready, rest, spend, steady, stray, toggle } from './weapons.ts';
 import type { Arms, Weapon } from './weapons.ts';
 
 export const HEALTH = FULL,
@@ -307,7 +307,7 @@ const shoot = (g: Game, f: Fighter): void => {
   const weapon = f.arms.held,
     { body, head, pellets } = WEAPONS[weapon],
     o = eyeOf(f),
-    d = facing(f.look, f.pitch),
+    d = facing(...kicked(f.arms.kick, f.look, f.pitch)),
     wide = spend(f.arms),
     harm = new Map<number, number>();
   const rays = Array.from({ length: pellets }, () =>
@@ -336,6 +336,7 @@ const shoot = (g: Game, f: Fighter): void => {
     hurt(e, damage);
     if (e.health > 0) continue;
     e.health = 0;
+    steady(e.arms);
     e.deaths++;
     f.kills++;
     e.dead = g.mode.out?.(e) ? Infinity : RESPAWN;
