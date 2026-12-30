@@ -1,5 +1,15 @@
 # Cambios
 
+## 1.4.0 (2026-12-30)
+
+- **Campaña**: cinco misiones para un jugador, en la nave y en Valencia, para recuperar la receta robada de la paella. Eco te guía por radio. Se abren por orden, y si te eliminan se repite la misión.
+- **Misiones**: subir, coger un arma y eliminar a tres; aguantar cuatro oleadas; despejar la plaza hasta dar con Nova; llevarse un maletín con Kilo detrás, y acabar con Brasa.
+- **Enemigos en equipo**: en la campaña van todos contra ti. Unos vigilan su zona y otros te persiguen; nunca hay más de cinco a la vez.
+- **En pantalla**: el objetivo y su cuenta, una marca con los metros que faltan, la vida del jefe y, con el tabulador, la lista de objetivos.
+- **Progreso**: el menú recuerda qué misiones has cumplido, en qué dificultad y tu mejor tiempo.
+- Los dos modos de siempre no cambian.
+- `npm start` abre el juego también en Windows.
+
 ## 1.3.0 (2026-12-30)
 
 - **AK-47**, un arma nueva: mata en dos tiros, o en uno a la cabeza, de cerca y de lejos. Hay una sola por mapa: en la losa del centro de la nave y en la plaza de Valencia.

@@ -181,6 +181,99 @@ body {
   opacity: 0;
   text-shadow: 0 1px 4px #000c;
 }
+[hidden] {
+  display: none !important;
+}
+#table ol {
+  margin: 0;
+  padding-left: 24px;
+  font-size: 18px;
+}
+#table s {
+  color: #a9b8c9;
+}
+#boss {
+  position: fixed;
+  top: 100px;
+  left: 50%;
+  translate: -50% 0;
+  width: min(420px, 60vw);
+  text-align: center;
+  text-shadow: 0 1px 3px #000a;
+}
+#boss i {
+  display: block;
+  height: 10px;
+  margin-top: 4px;
+  border-radius: 5px;
+  background: #000a;
+  overflow: hidden;
+}
+#boss u {
+  display: block;
+  height: 100%;
+  background: #ff4b3a;
+  transform-origin: left;
+}
+/* La marca de destino: un rombo en el sitio y, debajo, los metros. */
+#way {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 0;
+  pointer-events: none;
+  text-shadow: 0 1px 3px #000c;
+  font-variant-numeric: tabular-nums;
+}
+#way i {
+  position: absolute;
+  left: -8px;
+  top: -8px;
+  width: 16px;
+  height: 16px;
+  rotate: 45deg;
+  background: #ffc53d;
+  border: 2px solid #1b1400;
+}
+#way b {
+  position: absolute;
+  top: 14px;
+  translate: -50% 0;
+  white-space: nowrap;
+}
+#way.off i {
+  background: transparent;
+  border: 4px solid #ffc53d;
+}
+.mission {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0 12px;
+  align-items: baseline;
+  text-align: left;
+}
+.mission small {
+  font-weight: 400;
+}
+.mission small:last-child {
+  grid-column: 1 / -1;
+}
+#radio {
+  position: fixed;
+  left: 50%;
+  bottom: 160px;
+  translate: -50% 0;
+  width: max-content;
+  max-width: min(620px, 80vw);
+  padding: 10px 18px;
+  border-radius: 8px;
+  background: #101824b3;
+  font-size: 19px;
+  opacity: 0;
+}
+#radio b {
+  color: #ffc53d;
+}
 #table {
   position: fixed;
   left: 50%;
@@ -256,6 +349,9 @@ button:disabled {
 }
 body.begun #leave {
   display: block;
+}
+body.begun #story {
+  display: none;
 }
 fieldset:disabled {
   opacity: 0.5;
@@ -422,7 +518,8 @@ body.intro #enter {
 body:is(.playing, .loading, .intro) #menu {
   display: none;
 }
-body:not(.playing) :is(#cross, #speed, #mark, #from, #health, #arms, #top, #count, #take, #table, #feed, #dead) {
+body:not(.playing)
+  :is(#cross, #speed, #mark, #from, #health, #arms, #top, #count, #take, #radio, #way, #boss, #table, #feed, #dead) {
   display: none;
 }
 main {

@@ -1,6 +1,7 @@
-/** Dibuja botiquines, armadura y armas: flotan y giran, y dejan la base cuando faltan. Las armas soltadas, tumbadas en el suelo. */
+/** Dibuja botiquines, armadura, armas y el maletín de la campaña: flotan y giran, y dejan la base cuando faltan. Las armas soltadas, tumbadas en el suelo. */
 import * as T from 'three';
 import type { Drop } from '../../sim/drops.ts';
+import type { Vec } from '../../sim/map.ts';
 import type { Aid, Item, ItemKind } from '../../sim/items.ts';
 import { isGun } from '../../sim/weapons.ts';
 import type { Gun } from '../../sim/weapons.ts';
@@ -68,11 +69,35 @@ const wrap = (shape: T.BufferGeometry): void => {
   shape.setAttribute('uv', new T.BufferAttribute(uv, 2));
 };
 
+/** El maletín de la receta: cuero, cantos y cierres de latón. */
+const makeBag = (): T.Group => {
+  const o = new T.Group(),
+    skin = (color: number, roughness: number, metalness = 0): T.Material =>
+      new T.MeshStandardMaterial({ color, roughness, metalness, emissive: color, emissiveIntensity: 0.25 }),
+    leather = skin(0x7a3b1c, 0.6),
+    dark = skin(0x2b1810, 0.7),
+    brass = skin(0xd9a53a, 0.3, 0.8);
+  const add = (shape: T.BufferGeometry, of: T.Material, x: number, y: number, z = 0): T.Mesh => {
+    const m = new T.Mesh(shape, of);
+    m.position.set(x, y, z);
+    m.castShadow = true;
+    o.add(m);
+    return m;
+  };
+  add(new T.BoxGeometry(0.62, 0.42, 0.16), leather, 0, 0);
+  add(new T.BoxGeometry(0.64, 0.02, 0.18), dark, 0, 0.06);
+  for (const x of [-0.3, 0.3]) for (const y of [-0.2, 0.2]) add(new T.BoxGeometry(0.07, 0.07, 0.18), brass, x, y);
+  for (const x of [-0.17, 0.17]) add(new T.BoxGeometry(0.06, 0.08, 0.19), brass, x, 0.06);
+  add(new T.TorusGeometry(0.09, 0.018, 8, 20, Math.PI), dark, 0, 0.21);
+  o.scale.setScalar(1.3);
+  return o;
+};
+
 export const makeShelf = (
   scene: T.Scene,
   items: Item[],
   kit: Kit,
-): ((items: Item[], drops: Drop[], time: number) => void) => {
+): ((items: Item[], drops: Drop[], time: number, bag: Vec | null) => void) => {
   const weave = cloth(),
     models = Object.fromEntries(
       Object.entries(PAINT).map(([model, paint]) => [
@@ -113,22 +138,23 @@ export const makeShelf = (
     o.scale.setScalar(SIZE[kind]);
     return o;
   };
+  const ring = (color: number, [x, y, z]: Vec): T.Mesh<T.RingGeometry, T.MeshBasicMaterial> => {
+    const base = new T.Mesh(
+      new T.RingGeometry(0.42, 0.5, 40),
+      new T.MeshBasicMaterial({ color, transparent: true, opacity: 0.8, depthWrite: false }),
+    );
+    base.rotation.x = -Math.PI / 2;
+    base.position.set(x, y + 0.02, z);
+    return base;
+  };
   const all = items.map(i => {
     const body = make(i.kind),
-      base = new T.Mesh(
-        new T.RingGeometry(0.42, 0.5, 40),
-        new T.MeshBasicMaterial({
-          color: isGun(i.kind) ? GOLD : GLOW[i.kind],
-          transparent: true,
-          opacity: 0.8,
-          depthWrite: false,
-        }),
-      );
-    base.rotation.x = -Math.PI / 2;
-    base.position.set(i.at[0], i.at[1] + 0.02, i.at[2]);
+      base = ring(isGun(i.kind) ? GOLD : GLOW[i.kind], i.at);
     scene.add(body, base);
     return { at: i.at.join(), body, base };
   });
+  /** El maletín. Se hace la primera vez que hace falta. */
+  let bag: { body: T.Group; base: T.Mesh } | null = null;
   /** Las soltadas de cada clase que se han dibujado alguna vez: se reutilizan. */
   const flat = new Map<Gun, T.Object3D[]>();
   const lay = (kind: Gun): T.Object3D => {
@@ -144,7 +170,17 @@ export const makeShelf = (
     return o;
   };
   // Un modo puede no poner todos los del mapa: los que faltan no se dibujan.
-  return (now, drops, time) => {
+  return (now, drops, time, bagAt) => {
+    if (bagAt && !bag) {
+      bag = { body: makeBag(), base: ring(GOLD, bagAt) };
+      scene.add(bag.body, bag.base);
+    }
+    if (bag) bag.body.visible = bag.base.visible = !!bagAt;
+    if (bag && bagAt) {
+      bag.base.position.set(bagAt[0], bagAt[1] + 0.02, bagAt[2]);
+      bag.body.position.set(bagAt[0], bagAt[1] + 0.85 + Math.sin(time * 2.2) * 0.07, bagAt[2]);
+      bag.body.rotation.y = time * 1.6;
+    }
     for (const pile of flat.values()) for (const o of pile) o.visible = false;
     const used = new Map<Gun, number>();
     for (const { kind, body, look } of drops) {

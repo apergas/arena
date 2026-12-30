@@ -39,7 +39,8 @@ const home = (): void => {
   going?.abort();
   going = null;
   document.body.classList.remove('loading');
-  $('#play').focus();
+  menu.quit();
+  ($('#home').hidden ? $('#menu section:not([hidden]) h1') : $('#play')).focus();
 };
 const play = async (): Promise<void> => {
   // Ya cargado, se coge el ratón en la misma pulsación.

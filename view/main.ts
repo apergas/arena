@@ -4,11 +4,13 @@ import type { Arena, Vec } from '../sim/map.ts';
 import { MAPS, navOf } from '../sim/maps.ts';
 import type { MapName } from '../sim/maps.ts';
 import { MODES } from '../sim/modes.ts';
-import { dropOf } from '../sim/game.ts';
+import { dropOf, sees } from '../sim/game.ts';
 import type { Fighter, Happening } from '../sim/game.ts';
 import { GIVES, makeItems } from '../sim/items.ts';
-import { makeMatch, play } from '../sim/match.ts';
+import { makeMatch, makeMission, play } from '../sim/match.ts';
 import type { Match } from '../sim/match.ts';
+import { bagAt, headTo } from '../sim/mission.ts';
+import { MISSIONS } from '../sim/missions.ts';
 import type { Nav } from '../sim/nav.ts';
 import { BODY, TICK, makeBody } from '../sim/move.ts';
 import { isGun, kicked } from '../sim/weapons.ts';
@@ -148,8 +150,14 @@ export const makeGame = (menu: Menu): Game => {
   const renew = (): void => {
     begun = false;
     menu.begun(false);
-    if (!world) return;
-    match = makeMatch(world.arena, world.nav, menu.level, (Math.random() * 2 ** 31) | 0, 'Tú', MODES[menu.mode]);
+    // La misión siguiente puede ser en otro mapa: se prepara al entrar en él.
+    if (!world || (menu.mission !== null && MISSIONS[menu.mission]!.map !== world.name)) return;
+    const { arena, nav } = world,
+      seed = (Math.random() * 2 ** 31) | 0;
+    match =
+      menu.mission === null
+        ? makeMatch(arena, nav, menu.level, seed, 'Tú', MODES[menu.mode])
+        : makeMission(arena, nav, menu.level, seed, MISSIONS[menu.mission]!);
     game = match.game;
     me = game.fighters[0]!;
     game.news.length = 0;
@@ -157,13 +165,14 @@ export const makeGame = (menu: Menu): Game => {
     eye = me.body.pos[1];
     dip = 0;
     debt = 0;
+    known.clear();
     hud.clear();
     world.fight.reset();
     if (!controls.playing) hush();
   };
   const finish = (): void => {
     board.end(match);
-    menu.over();
+    menu.over(game.mission);
     document.exitPointerLock();
   };
 
@@ -199,12 +208,41 @@ export const makeGame = (menu: Menu): Game => {
         hud.take(n.kind, n.ammo);
         sound.take(!isGun(n.kind) && GIVES[n.kind].armour > 0);
       }
-    } else if (n.who === me.id) {
+    } else if (n.type === 'goal') {
+      hud.goal();
+      sound.take(true);
+    } else if (n.type === 'radio') hud.radio(n.text);
+    else if (n.who === me.id) {
       controls.face(me.look);
       controls.drop();
       eye = me.body.pos[1];
       dip = 0;
     }
+  };
+  /** Los jefes que el jugador ya ha visto. */
+  const known = new Set<number>(),
+    spot = new T.Vector3();
+  /** Lo de la campaña que va encima del juego: a dónde ir y el jefe. Con la cámara ya en su sitio. */
+  const guide = (): void => {
+    const to = game.mission && headTo(game.mission);
+    let head: Parameters<typeof hud.head>[0] = null;
+    if (to) {
+      const far = Math.hypot(to[0] - me.body.pos[0], to[1] - me.body.pos[1], to[2] - me.body.pos[2]);
+      // Si hay que eliminar, la marca solo lleva hasta la zona.
+      if (game.mission!.mission.goals[game.mission!.goal]!.kind === 'reach' || far > 18) {
+        camera.updateMatrixWorld();
+        spot.set(to[0], to[1] + 1.6, to[2]).applyMatrix4(camera.matrixWorldInverse);
+        const behind = spot.z > 0;
+        spot.applyMatrix4(camera.projectionMatrix);
+        head = { x: spot.x, y: spot.y, behind, far };
+      }
+    }
+    hud.head(head);
+    const boss = game.fighters.find(f => f.boss && !f.dead);
+    if (boss && !known.has(boss.id) && Math.abs(bearing(boss.body.pos)) < 0.8 && sees(game, me, boss))
+      known.add(boss.id);
+    if (boss && known.has(boss.id)) hud.boss(boss.name, boss.health / boss.full);
+    else hud.boss(null);
   };
   /** Metros que lleva cada uno desde su último paso. */
   const tread = new Map<number, number>();
@@ -270,7 +308,8 @@ export const makeGame = (menu: Menu): Game => {
     hud.frame(me, s);
     const { fight, shelf, frame, scene } = world;
     fight.frame(game.fighters, me.id, between, dt, yaw, pitch, s, me.body.ground, dip);
-    shelf(game.items, game.drops, time);
+    shelf(game.items, game.drops, time, game.mission ? bagAt(game.mission) : null);
+    guide();
     board.frame(match);
     frame(time, camera);
     renderer.render(scene, camera);

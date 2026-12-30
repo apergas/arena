@@ -2,12 +2,12 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, relative } from 'node:path';
 
 const root = join(import.meta.dirname, '../assets');
 const files = readdirSync(root, { recursive: true, withFileTypes: true })
   .filter(f => f.isFile() && !f.name.startsWith('.'))
-  .map(f => join(f.parentPath, f.name).slice(root.length + 1))
+  .map(f => relative(root, join(f.parentPath, f.name)).replaceAll('\\', '/'))
   .filter(f => f !== 'LICENCIAS.md' && !f.startsWith('source/'));
 
 test('todo recurso consta en LICENCIAS.md con la huella del fichero que hay', () => {

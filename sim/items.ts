@@ -78,7 +78,8 @@ export const collect = (items: Item[], who: Taker): ItemKind[] => {
         continue;
       }
       const g = GIVES[i.kind];
-      who.health = Math.min(FULL, who.health + g.health);
+      // A quien tiene más vida de la normal no se le recorta.
+      who.health = Math.max(who.health, Math.min(FULL, who.health + g.health));
       who.armour = Math.min(ARMOUR, who.armour + g.armour);
       i.wait = g.back;
       got.push(i.kind);
