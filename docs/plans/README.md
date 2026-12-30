@@ -18,4 +18,5 @@ Cada paso acaba en algo que se puede jugar, y se para para que el usuario lo pru
 | 10 | La plaza completa: los modelos de la plaza del usuario sobre el trazado real. [Diseño](../specs/2026-12-29-plaza-completa.md) y [plan](2026-12-29-plan-10-plaza-completa.md) | `v1.0.0` | Hecho |
 | 11 | Portada al instante y carga por mapa. [Diseño](../specs/2026-12-29-portada.md) y [plan](2026-12-29-plan-11-portada.md) | `v1.2.0` | Hecho |
 | 12 | AK-47, con retroceso que se aprende, y UMP, SPAS-12 y Desert Eagle. [Diseño](../specs/2026-12-30-ak47.md) y [plan](2026-12-30-plan-12-ak47.md) | `v1.3.0` | Hecho |
-| 14 | Soltar el arma con la E. [Diseño](../specs/2026-12-30-soltar-armas.md) y [plan](2026-12-30-plan-14-soltar-armas.md) | `v1.3.0` | Hecho, por probar |
+| 13 | Bots que se enganchaban en las cajas de la losa de la nave. Sin plan aparte | `v1.3.0` | Hecho |
+| 14 | Soltar el arma con la E. [Diseño](../specs/2026-12-30-soltar-armas.md) y [plan](2026-12-30-plan-14-soltar-armas.md) | `v1.3.0` | Hecho |
